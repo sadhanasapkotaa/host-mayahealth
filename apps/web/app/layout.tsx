@@ -14,14 +14,15 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "MayaHealth — Your care, connected",
-  description: "A secure, thoughtful home for your MayaHealth identity and personal health information.",
+  description:
+    "A secure, thoughtful home for your MayaHealth identity and personal health information.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full bg-background antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
