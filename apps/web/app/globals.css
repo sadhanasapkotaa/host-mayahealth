@@ -1,26 +1,13 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+:root { --background: #f7f9f6; --foreground: #19312d; --card: #ffffff; --card-foreground: #19312d; --primary: #137a67; --primary-foreground: #ffffff; --secondary: #e8f0ed; --muted-foreground: #6d7d79; --border: #dce7e2; --radius: 1rem; }
+@theme inline { --color-background: var(--background); --color-foreground: var(--foreground); --color-card: var(--card); --color-card-foreground: var(--card-foreground); --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground); --color-secondary: var(--secondary); --color-muted-foreground: var(--muted-foreground); --color-border: var(--border); --font-sans: var(--font-geist-sans); --font-serif: Georgia, serif; --font-mono: var(--font-geist-mono); }
+* { box-sizing: border-box; } body { background: var(--background); color: var(--foreground); font-family: Arial, Helvetica, sans-serif; }
+.brand-mark { display:flex; align-items:center; justify-content:center; width:2rem; height:2rem; border-radius:999px; background:var(--primary); transform:rotate(45deg); } .brand-mark span { width:.7rem; height:.7rem; border-radius:999px; background:#dcefe7; }
+.eyebrow { font-size:.68rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--muted-foreground); } .avatar { display:flex; align-items:center; justify-content:center; width:2.25rem; height:2.25rem; border-radius:999px; background:var(--secondary); font-size:.72rem; font-weight:700; color:var(--primary); }
+.nav-item { display:flex; align-items:center; gap:.75rem; border-radius:.75rem; padding:.75rem .8rem; color:var(--muted-foreground); font-size:.875rem; text-align:left; transition:.2s; } .nav-item:hover,.nav-item-active { background:var(--secondary); color:var(--foreground); } .nav-item-active { font-weight:600; } .nav-dot { width:.4rem; height:.4rem; border-radius:999px; background:currentColor; opacity:.45; }
+.button-primary,.button-dark,.button-quiet { display:inline-flex; align-items:center; justify-content:center; gap:.65rem; border-radius:999px; padding:.75rem 1.1rem; font-size:.8rem; font-weight:700; transition:.2s; } .button-primary { background:var(--primary); color:var(--primary-foreground); box-shadow:0 5px 15px #137a6720; } .button-primary:hover { filter:brightness(.92); transform:translateY(-1px); } .button-dark { background:var(--foreground); color:var(--primary-foreground); } .button-dark:hover { background:var(--primary); } .button-quiet { padding-left:0; padding-right:0; color:var(--primary); }
+.hero-card { position:relative; border-radius:1.25rem; background:#dfeee8; } .hero-orbit { position:absolute; right:-2rem; bottom:-4rem; display:flex; align-items:center; justify-content:center; width:17rem; height:17rem; border:1px solid #137a6730; border-radius:999px; } .orbit-ring { position:absolute; inset:2rem; border:1px solid #137a6740; border-radius:999px; } .orbit-core { display:flex; align-items:center; justify-content:center; width:5rem; height:5rem; border-radius:999px; background:var(--primary); color:white; font-family:Georgia,serif; font-size:2rem; box-shadow:0 0 0 1rem #137a6715; }
+.panel { border:1px solid var(--border); border-radius:1.25rem; background:var(--card); } .status-dot { width:.7rem; height:.7rem; border-radius:999px; background:#d79d43; box-shadow:0 0 0 .3rem #d79d431c; } .progress-track { height:.45rem; overflow:hidden; border-radius:999px; background:var(--secondary); } .progress-value { height:100%; width:40%; border-radius:inherit; background:var(--primary); } .account-card { padding:1.4rem; transition:.2s; } .account-card:hover { border-color:#9fc8ba; transform:translateY(-2px); box-shadow:0 12px 24px #19312d0b; } .card-number { color:var(--primary); font-family:var(--font-geist-mono); font-size:.7rem; font-weight:700; }
+.modal-backdrop { position:fixed; inset:0; z-index:10; display:flex; align-items:center; justify-content:center; padding:1.25rem; background:#19312d66; } .id-modal { position:relative; width:100%; max-width:25rem; border-radius:1.5rem; background:var(--card); padding:2rem; box-shadow:0 24px 80px #19312d30; } .modal-close { position:absolute; top:1rem; right:1rem; font-size:1.5rem; color:var(--muted-foreground); } .qr-placeholder { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.5rem; width:12rem; height:12rem; margin:1.5rem auto; border:8px solid var(--foreground); background:repeating-linear-gradient(45deg,#fff 0 5px,#19312d 5px 9px); color:white; } .qr-placeholder span { background:var(--primary); padding:.5rem; font-family:Georgia,serif; font-size:1.5rem; } .qr-placeholder small { background:var(--foreground); padding:.2rem .4rem; font:700 .6rem var(--font-geist-mono); }
+@media (max-width:640px) { .hero-orbit { right:-5rem; opacity:.75; } .hero-card { min-height:20rem; } }
