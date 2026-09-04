@@ -178,7 +178,7 @@ body {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  border-radius: 999px;
+  border-radius: 0.50rem;
   padding: 0.7rem 0.75rem;
   color: var(--muted-foreground);
   font-size: 0.875rem;

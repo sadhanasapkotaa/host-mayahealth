@@ -15,6 +15,7 @@ export function MayaIdCard({ member }: { member: Member | null }) {
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1600);
   };
+  const firstInitial = member?.fullName?.trim().charAt(0).toUpperCase() || "M";
 
   return (
     <section className="hero-card" aria-labelledby="maya-id-title">
@@ -70,7 +71,7 @@ export function MayaIdCard({ member }: { member: Member | null }) {
         <div className="orbit-ring orbit-ring-one" />
         <div className="orbit-ring orbit-ring-two" />
         <div className="orbit-ring orbit-ring-three" />
-        <div className="orbit-core">M</div>
+        <div className="orbit-core capitalize">{firstInitial}</div>
       </div>
     </section>
   );

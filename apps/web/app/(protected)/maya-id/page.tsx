@@ -35,6 +35,8 @@ export default function MayaIdPage() {
     ? `${mayaId.slice(0, 5)}${"*".repeat(Math.max(mayaId.length - 5, 0))}`
     : "MAYA-*****";
 
+  const firstInitial = member?.fullName?.trim().charAt(0).toUpperCase() || "M";
+
   return (
     <main className="mx-auto w-full max-w-4xl">
       <Link
@@ -134,7 +136,7 @@ export default function MayaIdPage() {
 
         <div className="hero-orbit" aria-hidden="true">
           <div className="orbit-ring" />
-          <div className="orbit-core">M</div>
+          <div className="orbit-core">{firstInitial}</div>
         </div>
       </section>
 
