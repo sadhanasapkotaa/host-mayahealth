@@ -3,7 +3,11 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { createHash, randomBytes } from 'crypto';
+import {
+  createHash,
+  randomBytes,
+  randomUUID,
+} from 'crypto';
 import { Model, Types } from 'mongoose';
 
 import {
@@ -20,8 +24,10 @@ export class RefreshTokenService {
     private readonly refreshTokenModel: Model<RefreshTokenDocument>,
   ) {}
 
-  async create(memberId: string) {
+  async create(memberId: string, sessionId?: string) {
     const rawToken = randomBytes(64).toString('hex');
+
+    const currentSessionId = sessionId ?? randomUUID();
 
     const tokenHash = this.hashToken(rawToken);
 
@@ -33,6 +39,7 @@ export class RefreshTokenService {
 
     await this.refreshTokenModel.create({
       memberId: new Types.ObjectId(memberId),
+      sessionId: currentSessionId,
       tokenHash,
       expiresAt,
       revokedAt: null,
@@ -42,6 +49,7 @@ export class RefreshTokenService {
     return {
       token: rawToken,
       expiresAt,
+      sessionId: currentSessionId,
     };
   }
 
@@ -51,15 +59,14 @@ export class RefreshTokenService {
       .digest('hex');
   }
 
-  
-
   async validate(token: string) {
     const tokenHash = this.hashToken(token);
 
-    const refreshToken = await this.refreshTokenModel.findOne({
-      tokenHash,
-      revokedAt: null,
-    });
+    const refreshToken =
+      await this.refreshTokenModel.findOne({
+        tokenHash,
+        revokedAt: null,
+      });
 
     if (!refreshToken) {
       throw new UnauthorizedException(
@@ -81,9 +88,11 @@ export class RefreshTokenService {
 
     const newToken = await this.create(
       storedToken.memberId.toString(),
+      storedToken.sessionId,
     );
 
     storedToken.revokedAt = new Date();
+
     storedToken.replacedByTokenHash =
       this.hashToken(newToken.token);
 
@@ -93,30 +102,71 @@ export class RefreshTokenService {
       refreshToken: newToken.token,
       expiresAt: newToken.expiresAt,
       memberId: storedToken.memberId.toString(),
+      sessionId: storedToken.sessionId,
     };
   }
 
   async revoke(token: string) {
-  const tokenHash = this.hashToken(token);
+    const tokenHash = this.hashToken(token);
 
-  const refreshToken =
+    const refreshToken =
+      await this.refreshTokenModel.findOne({
+        tokenHash,
+        revokedAt: null,
+      });
+
+    if (!refreshToken) {
+      throw new UnauthorizedException(
+        'Invalid refresh token',
+      );
+    }
+
+    refreshToken.revokedAt = new Date();
+
+    await refreshToken.save();
+
+    return {
+      success: true,
+    };
+  }
+
+  async revokeAllForMember(memberId: string) {
+    await this.refreshTokenModel.updateMany(
+      {
+        memberId: new Types.ObjectId(memberId),
+        revokedAt: null,
+      },
+      {
+        $set: {
+          revokedAt: new Date(),
+        },
+      },
+    );
+
+    return {
+      success: true,
+    };
+  }
+
+  async validateSession(
+  memberId: string,
+  sessionId: string,
+) {
+  const activeSession =
     await this.refreshTokenModel.findOne({
-      tokenHash,
+      memberId: new Types.ObjectId(memberId),
+      sessionId,
       revokedAt: null,
+      expiresAt: { $gt: new Date() },
     });
 
-  if (!refreshToken) {
+  if (!activeSession) {
     throw new UnauthorizedException(
-      'Invalid refresh token',
+      'Session has expired. Please log in again.',
     );
   }
 
-  refreshToken.revokedAt = new Date();
-
-  await refreshToken.save();
-
-  return {
-    success: true,
-  };
+  return true;
 }
 }
+

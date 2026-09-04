@@ -1,63 +1,103 @@
 "use client";
+
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api/client";
 import { getMember } from "@/lib/auth/session";
-import { ComingSoon } from "@/components/ui/comming-soon";
-import type { Member } from "@/types";
+import {
+  MayaIdCard,
+  MayaIdSkeleton,
+} from "@/components/dashboard/maya-id-card";
+import {
+  HealthOverviewCards,
+  HealthOverviewSkeleton,
+} from "@/components/dashboard/health-overview";
+import { RecentActivity } from "@/components/dashboard/recent-activity";
+import type { HealthOverview, Member } from "@/types";
+
+const emptyOverview: HealthOverview = {
+  records: 0,
+  medicines: 0,
+  allergies: 0,
+  recentActivity: [],
+};
+
 export default function DashboardPage() {
   const [member, setMember] = useState<Member | null>(getMember());
+  const [overview, setOverview] = useState<HealthOverview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
   useEffect(() => {
-    api<Member>("/members/me")
-      .then((data) => setMember((x) => ({ ...x, ...data })))
-      .catch(() => null);
+    let cancelled = false;
+
+    const loadDashboard = async () => {
+      try {
+        const [memberData, overviewData] = await Promise.all([
+          api<Member>("/members/me"),
+          api<HealthOverview>("/health/overview"),
+        ]);
+
+        if (cancelled) return;
+
+        setMember((current) =>
+          current ? { ...current, ...memberData } : memberData,
+        );
+
+        setOverview(overviewData);
+      } catch {
+        if (!cancelled) {
+          setError("We couldn't load your health overview. Please try again.");
+        }
+      }
+    };
+
+    loadDashboard();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  const firstName = member?.fullName?.split(" ")[0] || "there";
+
   return (
     <>
       <div className="mb-10">
-        <p className="eyebrow">Wednesday, September 3, 2026</p>
+        <p className="eyebrow">Wednesday, September 4, 2026</p>
+
         <h1 className="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">
-          Good morning, {member?.fullName?.split(" ")[0] || "there"}.
+          Good morning, {firstName}.
         </h1>
+
         <p className="mt-3 max-w-xl text-base leading-7 text-muted-foreground">
-          Your health information, thoughtfully organized in one secure place.
+          Your MayaHealth, thoughtfully organized in one secure place.
         </p>
       </div>
-      <section className="hero-card overflow-hidden p-7 sm:p-9">
-        <div className="relative z-10 max-w-lg">
-          <p className="eyebrow text-primary">Your digital identity</p>
-          <h2 className="mt-5 font-serif text-3xl leading-tight tracking-tight">
-            One identity.
-            <br />A lifetime of care.
-          </h2>
-          <p className="mt-4 text-sm leading-6 text-muted-foreground">
-            Your MayaID connects your care journey securely wherever you go.
-          </p>
-          <p className="mt-7 font-mono text-sm font-semibold text-primary">
-            {member?.mayaId || "MAYA-ID"}
-          </p>
-        </div>
-        <div className="hero-orbit" aria-hidden="true">
-          <div className="orbit-ring" />
-          <div className="orbit-core">M</div>
-        </div>
-      </section>
-      <div className="mt-10 flex items-end justify-between">
-        <div>
-          <p className="eyebrow">Your care roadmap</p>
-          <h2 className="mt-2 font-serif text-2xl">
-            More, when you&apos;re ready
-          </h2>
-        </div>
+
+      {member ? <MayaIdCard member={member} /> : <MayaIdSkeleton />}
+
+      <div className="mt-10">
+        {error ? (
+          <div role="alert" className="panel p-6 text-sm text-destructive">
+            {error}
+          </div>
+        ) : overview ? (
+          <HealthOverviewCards overview={overview} />
+        ) : (
+          <HealthOverviewSkeleton />
+        )}
       </div>
-      <div className="mt-5 grid gap-4 md:grid-cols-2">
-        <ComingSoon
-          title="Appointments"
-          copy="View and manage your upcoming care visits in one place."
-        />
-        <ComingSoon
-          title="Health records"
-          copy="Securely access the information that matters to your care."
-        />
+
+      <div className="mt-10">
+        {overview ? (
+          <RecentActivity
+            activities={overview.recentActivity || emptyOverview.recentActivity}
+          />
+        ) : (
+          <div
+            className="panel h-64 animate-pulse"
+            aria-label="Loading recent health activity"
+          />
+        )}
       </div>
     </>
   );

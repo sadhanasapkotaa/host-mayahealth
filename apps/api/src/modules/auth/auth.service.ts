@@ -64,63 +64,67 @@ export class AuthService {
     };
   }
 
-  async login(loginDto: LoginDto) {
-    const email = loginDto.email.toLowerCase().trim();
+async login(loginDto: LoginDto) {
+  const email = loginDto.email.toLowerCase().trim();
 
-    const member = await this.memberModel
-      .findOne({ email })
-      .select('+passwordHash');
+  const member = await this.memberModel
+    .findOne({ email })
+    .select('+passwordHash');
 
-    if (!member) {
-      throw new UnauthorizedException(
-        'Invalid email or password',
-      );
-    }
-
-    const passwordMatches = await bcrypt.compare(
-      loginDto.password,
-      member.passwordHash,
+  if (!member) {
+    throw new UnauthorizedException(
+      'Invalid email or password',
     );
-
-    if (!passwordMatches) {
-      throw new UnauthorizedException(
-        'Invalid email or password',
-      );
-    }
-
-    if (!member.isActive) {
-      throw new UnauthorizedException(
-        'Account is inactive',
-      );
-    }
-
-    const payload = {
-      sub: member._id.toString(),
-      mayaId: member.mayaId,
-    };
-
-    const accessToken = await this.jwtService.signAsync(
-      payload,
-    );
-
-    const refreshToken =
-      await this.refreshTokenService.create(
-        member._id.toString(),
-      );
-
-    return {
-      accessToken,
-
-      refreshToken: refreshToken.token,
-
-      member: {
-        mayaId: member.mayaId,
-        fullName: member.fullName,
-        email: member.email,
-        preferredLanguage: member.preferredLanguage,
-      },
-    };
   }
+
+  const passwordMatches = await bcrypt.compare(
+    loginDto.password,
+    member.passwordHash,
+  );
+
+  if (!passwordMatches) {
+    throw new UnauthorizedException(
+      'Invalid email or password',
+    );
+  }
+
+  if (!member.isActive) {
+    throw new UnauthorizedException(
+      'Account is inactive',
+    );
+  }
+
+  await this.refreshTokenService.revokeAllForMember(
+    member._id.toString(),
+  );
+
+  const refreshToken =
+    await this.refreshTokenService.create(
+      member._id.toString(),
+    );
+
+  const payload = {
+    sub: member._id.toString(),
+    mayaId: member.mayaId,
+    sessionId: refreshToken.sessionId,
+  };
+
+  const accessToken = await this.jwtService.signAsync(
+    payload,
+  );
+
+  return {
+    accessToken,
+    refreshToken: refreshToken.token,
+
+    member: {
+      mayaId: member.mayaId,
+      fullName: member.fullName,
+      email: member.email,
+      preferredLanguage: member.preferredLanguage,
+    },
+  };
+}
 
   async refresh(refreshToken: string) {
     const rotatedToken =
@@ -141,6 +145,7 @@ export class AuthService {
     const payload = {
       sub: member._id.toString(),
       mayaId: member.mayaId,
+      sessionId: rotatedToken.sessionId,
     };
 
     const accessToken = await this.jwtService.signAsync(
@@ -153,8 +158,11 @@ export class AuthService {
       refreshTokenExpiresAt: rotatedToken.expiresAt,
     };
   }
+
   async logout(refreshToken: string) {
-  return this.refreshTokenService.revoke(refreshToken);
-}
+    return this.refreshTokenService.revoke(
+      refreshToken,
+    );
+  }
 }
 

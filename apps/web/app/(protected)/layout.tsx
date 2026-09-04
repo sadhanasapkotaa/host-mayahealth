@@ -1,22 +1,37 @@
 "use client";
-import { useEffect } from "react";
+
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/app-shell";
 import { tokenStore } from "@/lib/api/client";
+
 export default function ProtectedLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
+
   useEffect(() => {
-    if (!tokenStore.access && !tokenStore.refresh) router.replace("/login");
+    const timer = setTimeout(() => {
+      setMounted(true);
+    }, 0);
+
+    if (!tokenStore.access && !tokenStore.refresh) {
+      router.replace("/login");
+    }
+
+    return () => clearTimeout(timer);
   }, [router]);
-  if (
-    typeof window !== "undefined" &&
-    !tokenStore.access &&
-    !tokenStore.refresh
-  )
+
+  if (!mounted) {
     return null;
+  }
+
+  if (!tokenStore.access && !tokenStore.refresh) {
+    return null;
+  }
+
   return <AppShell>{children}</AppShell>;
 }

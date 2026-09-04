@@ -2,12 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
+import { RefreshTokenService } from '../refresh-token.service';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
-    private readonly configService: ConfigService,
-  ) {
+  private readonly configService: ConfigService,
+  private readonly refreshTokenService: RefreshTokenService,
+) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
 
@@ -18,13 +20,20 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: {
-    sub: string;
-    mayaId: string;
-  }) {
-    return {
-      memberId: payload.sub,
-      mayaId: payload.mayaId,
-    };
-  }
+async validate(payload: {
+  sub: string;
+  mayaId: string;
+  sessionId: string;
+}) {
+  await this.refreshTokenService.validateSession(
+    payload.sub,
+    payload.sessionId,
+  );
+
+  return {
+    memberId: payload.sub,
+    mayaId: payload.mayaId,
+    sessionId: payload.sessionId,
+  };
+}
 }

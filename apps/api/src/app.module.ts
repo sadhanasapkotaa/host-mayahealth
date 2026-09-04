@@ -7,6 +7,7 @@ import { AppService } from './app.service';
 
 import { AuthModule } from './modules/auth/auth.module';
 import { IdentityModule } from './modules/identity/identity.module';
+import { HealthModule } from './modules/health/health.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { IdentityModule } from './modules/identity/identity.module';
 
     IdentityModule,
     AuthModule,
+    HealthModule,
   ],
 
   controllers: [AppController],

@@ -17,6 +17,12 @@ export class RefreshToken {
   memberId: Types.ObjectId;
 
   @Prop({
+  required: true,
+  index: true,
+  })
+  sessionId: string;
+
+  @Prop({
     required: true,
     unique: true,
     index: true,
