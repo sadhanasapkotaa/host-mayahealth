@@ -93,13 +93,13 @@ body {
 }
 
 .role-toggle button,
-.language-toggle span {
+.language-toggle button {
   padding: 0.42rem 0.7rem;
   border-radius: 999px;
 }
 
 .role-toggle .active,
-.language-toggle span:first-child {
+.language-toggle button[aria-pressed="true"] {
   background: var(--secondary);
   color: var(--foreground);
 }

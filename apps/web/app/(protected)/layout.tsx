@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/app-shell";
+import { LanguageProvider } from "@/components/language/language-provider";
 import { tokenStore } from "@/lib/api/client";
 
 export default function ProtectedLayout({
@@ -33,5 +34,9 @@ export default function ProtectedLayout({
     return null;
   }
 
-  return <AppShell>{children}</AppShell>;
+  return (
+    <LanguageProvider>
+      <AppShell>{children}</AppShell>
+    </LanguageProvider>
+  );
 }

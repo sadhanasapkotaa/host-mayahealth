@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { logout } from "@/lib/api/client";
 import { getMember } from "@/lib/auth/session";
+import { useLanguage } from "@/components/language/language-provider";
 const items = [
   ["dashboard", "Overview"],
   ["records", "Health records"],
@@ -16,6 +17,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const member = getMember();
+  const { language, setLanguage } = useLanguage();
   const initials =
     member?.fullName
       ?.split(" ")
@@ -32,9 +34,35 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <span className="font-serif text-xl">MayaHealth</span>
         </Link>
         <div className="topbar-actions">
-          <div className="language-toggle">
-            <span>EN</span>
-            <span>नेपाली</span>
+          <div
+            className="language-toggle"
+            role="group"
+            aria-label="Language selection"
+          >
+            <button
+              type="button"
+              className={
+                language === "en"
+                  ? "font-semibold text-primary"
+                  : "text-muted-foreground"
+              }
+              onClick={() => setLanguage("en")}
+              aria-pressed={language === "en"}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              className={
+                language === "ne"
+                  ? "font-semibold text-primary"
+                  : "text-muted-foreground"
+              }
+              onClick={() => setLanguage("ne")}
+              aria-pressed={language === "ne"}
+            >
+              नेपाली
+            </button>
           </div>
           <button
             className="profile-button"
