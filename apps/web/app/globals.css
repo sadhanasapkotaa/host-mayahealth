@@ -698,3 +698,324 @@ body {
     margin-left: 2rem;
   }
 }
+
+/* =========================
+   MAYA PHYSICAL CARD MODAL
+   ========================= */
+
+.maya-card-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(24, 50, 45, 0.45);
+}
+
+
+/* =========================
+   PHYSICAL CARD
+   ========================= */
+
+.maya-physical-card {
+  position: relative;
+  width: 360px;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 1.25rem 2.5rem -1rem rgba(24, 50, 45, 0.22);
+}
+
+
+/* =========================
+   CLOSE BUTTON
+   ========================= */
+
+.maya-physical-card-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 28px;
+  height: 28px;
+
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--foreground);
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.maya-physical-card-close:hover {
+  background: var(--card);
+  transform: scale(1.05);
+}
+
+
+/* =========================
+   CARD HEADER / BRAND BAND
+   ========================= */
+
+.maya-physical-card-band {
+  padding: 1rem 1.25rem 2.5rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+
+.maya-physical-card-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+
+.maya-physical-card-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 26px;
+  height: 26px;
+
+  border-radius: 8px;
+
+  background: rgba(255, 255, 255, 0.15);
+  color: var(--primary-foreground);
+
+  font-size: 14px;
+  font-weight: 700;
+}
+
+
+.maya-physical-card-brand-name {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+
+.maya-physical-card-tag {
+  margin: 4px 0 0;
+
+  font-size: 11px;
+  font-weight: 600;
+
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+
+  opacity: 0.75;
+}
+
+
+/* =========================
+   INFORMATION PANEL
+   ========================= */
+
+.maya-physical-card-panel {
+  position: relative;
+
+  margin: -28px 20px 0;
+  padding: 16px;
+
+  border: 1px solid var(--border);
+  border-radius: 1.1rem;
+
+  background: var(--card);
+
+  box-shadow: 0 0.7rem 1.5rem -1.5rem rgba(49, 88, 77, 0.35);
+}
+
+
+/* =========================
+   PATIENT / MEMBER HEADER
+   ========================= */
+
+.maya-physical-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+
+.maya-physical-card-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 56px;
+  height: 56px;
+
+  flex-shrink: 0;
+
+  border-radius: 999px;
+
+  background: var(--secondary);
+  color: var(--primary);
+
+  font-size: 22px;
+  font-weight: 700;
+}
+
+
+.maya-physical-card-name {
+  margin: 0;
+
+  color: var(--foreground);
+
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+
+.maya-physical-card-id {
+  margin: 3px 0 0;
+
+  color: var(--primary);
+
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 12px;
+  font-weight: 600;
+
+  letter-spacing: 0.08em;
+}
+
+
+/* =========================
+   DETAILS
+   ========================= */
+
+.maya-physical-card-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+
+  gap: 10px 16px;
+
+  margin-top: 14px;
+  padding-top: 12px;
+
+  border-top: 1px solid var(--border);
+}
+
+
+.maya-physical-card-details dt {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  margin: 0;
+
+  color: var(--muted-foreground);
+
+  font-size: 11px;
+  font-weight: 600;
+}
+
+
+.maya-physical-card-details dd {
+  margin: 3px 0 0;
+
+  color: var(--foreground);
+
+  font-size: 13px;
+  font-weight: 500;
+}
+
+
+.maya-physical-card-detail-full {
+  grid-column: 1 / -1;
+}
+
+
+/* =========================
+   FOOTER
+   ========================= */
+
+.maya-physical-card-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 16px 20px 20px;
+}
+
+
+/* =========================
+   QR CODE
+   ========================= */
+
+.maya-physical-card-qr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 60px;
+  height: 60px;
+
+  flex-shrink: 0;
+
+  border: 1px solid var(--border);
+  border-radius: 8px;
+
+  background: var(--background);
+  color: var(--muted-foreground);
+
+  font-size: 28px;
+}
+
+
+/* =========================
+   FOOTER NOTE
+   ========================= */
+
+.maya-physical-card-note {
+  margin: 0;
+
+  color: var(--muted-foreground);
+
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+
+/* =========================
+   MOBILE
+   ========================= */
+
+@media (max-width: 600px) {
+  .maya-card-modal-overlay {
+    padding: 0.75rem;
+  }
+
+  .maya-physical-card {
+    width: 100%;
+    max-width: 360px;
+  }
+
+  .maya-physical-card-panel {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+
+  .maya-physical-card-footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+

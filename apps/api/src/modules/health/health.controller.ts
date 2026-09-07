@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  Param,
+  Patch,
   Post,
   Req,
   UseGuards,
@@ -67,4 +69,39 @@ createRecord(
     },
   );
 }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('rewards')
+  getRewards(@Req() request: AuthenticatedRequest) {
+    return this.healthService.getRewards(request.user.memberId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('medications')
+  getMedications(@Req() request: AuthenticatedRequest) {
+    return this.healthService.getMedications(request.user.memberId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('medications')
+  createMedication(
+    @Req() request: AuthenticatedRequest,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.healthService.createMedication(request.user.memberId, body);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('medications/:id')
+  updateMedication(
+    @Req() request: AuthenticatedRequest,
+    @Body() body: Record<string, unknown>,
+    @Param('id') id: string,
+  ) {
+    return this.healthService.updateMedication(
+      request.user.memberId,
+      id,
+      body,
+    );
+  }
 }

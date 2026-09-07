@@ -43,10 +43,32 @@ export class Member {
   })
   preferredLanguage: 'en' | 'ne';
 
-  @Prop({
-    default: true,
-  })
+  @Prop({ default: true })
   isActive: boolean;
+
+  @Prop({ type: String, index: true })
+  primaryMemberId?: string;
+
+  @Prop({ trim: true })
+  relationship?: string;
+
+  @Prop({ trim: true })
+  phone?: string;
+
+  @Prop({ type: Date })
+  dateOfBirth?: Date;
+
+  @Prop({ trim: true })
+  invitationTokenHash?: string;
+
+  @Prop({ type: Date })
+  invitationExpiresAt?: Date;
+
+  @Prop({
+    default: 'active',
+    enum: ['active', 'pending'],
+  })
+  familyStatus: 'active' | 'pending';
 }
 
 export const MemberSchema = SchemaFactory.createForClass(Member);

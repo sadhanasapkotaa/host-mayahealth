@@ -12,11 +12,24 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
+function formatDateTime(value: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(value));
+}
+
 export default function RecordsPage() {
   const [records, setRecords] = useState<HealthRecord[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [selectedRecord, setSelectedRecord] = useState<HealthRecord | null>(
+    null,
+  );
 
   useEffect(() => {
     api<HealthRecord[]>("/health/records")
@@ -28,7 +41,7 @@ export default function RecordsPage() {
   const filtered = useMemo(
     () =>
       records.filter((record) =>
-        `${record.title} ${record.type}`
+        `${record.title} ${record.type} ${record.notes ?? ""}`
           .toLowerCase()
           .includes(query.toLowerCase()),
       ),
@@ -36,74 +49,284 @@ export default function RecordsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <header className="mb-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="eyebrow">Your care history</p>
-          <h1 className="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">
-            Medical records
-          </h1>
-          <p className="mt-3 max-w-xl text-base leading-7 text-muted-foreground">
-            A secure, organized view of the information that shapes your care.
-          </p>
-        </div>
-        <label className="flex w-full max-w-xs flex-col gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-          <span>Find a record</span>
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search records"
-            className="h-11 rounded-xl border border-border bg-card px-4 text-sm font-normal normal-case tracking-normal text-foreground outline-none transition focus:border-primary"
-          />
-        </label>
-      </header>
-      {loading ? (
+    <>
+      <div className="mx-auto max-w-5xl">
+        <header className="mb-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="eyebrow">Your care history</p>
+
+            <h1 className="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">
+              Medical records
+            </h1>
+
+            <p className="mt-3 max-w-xl text-base leading-7 text-muted-foreground">
+              A secure, organized view of the information that shapes your care.
+            </p>
+          </div>
+
+          <label className="flex w-full max-w-xs flex-col gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            <span>Find a record</span>
+
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search records"
+              className="h-11 rounded-xl border border-border bg-card px-4 text-sm font-normal normal-case tracking-normal text-foreground outline-none transition focus:border-primary"
+            />
+          </label>
+        </header>
+
+        {loading ? (
+          <div
+            className="flex flex-col gap-3"
+            aria-label="Loading medical records"
+          >
+            {[1, 2, 3].map((item) => (
+              <div key={item} className="panel h-24 animate-pulse" />
+            ))}
+          </div>
+        ) : error ? (
+          <div role="alert" className="panel p-8 text-sm text-destructive">
+            We couldn&apos;t load your records right now. Please try again.
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="panel flex flex-col items-center px-6 py-20 text-center">
+            <p className="eyebrow">Nothing here yet</p>
+
+            <h2 className="mt-3 font-serif text-2xl">
+              Your records will appear here
+            </h2>
+
+            <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
+              When a record is added to your MayaHealth profile, you&apos;ll be
+              able to securely review it from this space.
+            </p>
+          </div>
+        ) : (
+          <section aria-label="Medical records" className="flex flex-col gap-3">
+            {filtered.map((record) => (
+              <button
+                key={record._id}
+                type="button"
+                onClick={() => setSelectedRecord(record)}
+                className="panel group flex w-full flex-col gap-4 p-5 text-left transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg sm:flex-row sm:items-center sm:justify-between sm:px-6"
+              >
+                <div className="flex items-start gap-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                      <path d="M14 2v6h6" />
+                      <path d="M8 13h8" />
+                      <path d="M8 17h5" />
+                    </svg>
+                  </div>
+
+                  <div>
+                    <p className="text-base font-semibold text-foreground">
+                      {record.title}
+                    </p>
+
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {record.type}
+                    </p>
+
+                    {record.notes && (
+                      <p className="mt-2 line-clamp-1 max-w-xl text-sm text-muted-foreground">
+                        {record.notes}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 sm:shrink-0">
+                  <time
+                    dateTime={record.recordDate}
+                    className="text-sm text-muted-foreground"
+                  >
+                    {formatDate(record.recordDate)}
+                  </time>
+
+                  <svg
+                    className="text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </div>
+              </button>
+            ))}
+          </section>
+        )}
+      </div>
+
+      {/* Record Details Modal */}
+      {selectedRecord && (
         <div
-          className="flex flex-col gap-3"
-          aria-label="Loading medical records"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(24,50,45,0.45)] p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="record-details-title"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setSelectedRecord(null);
+            }
+          }}
         >
-          {[1, 2, 3].map((item) => (
-            <div key={item} className="panel h-24 animate-pulse" />
-          ))}
-        </div>
-      ) : error ? (
-        <div role="alert" className="panel p-8 text-sm text-destructive">
-          We couldn&apos;t load your records right now. Please try again.
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="panel flex flex-col items-center px-6 py-20 text-center">
-          <p className="eyebrow">Nothing here yet</p>
-          <h2 className="mt-3 font-serif text-2xl">
-            Your records will appear here
-          </h2>
-          <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
-            When a record is added to your MayaHealth profile, you&apos;ll be
-            able to securely review it from this space.
-          </p>
-        </div>
-      ) : (
-        <section aria-label="Medical records" className="flex flex-col gap-3">
-          {filtered.map((record) => (
-            <article
-              key={record._id}
-              className="panel flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6"
-            >
-              <div>
-                <p className="text-base font-semibold">{record.title}</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {record.type}
+          <div className="w-full max-w-lg overflow-hidden rounded-[var(--radius)] border border-border bg-card shadow-[0_1.5rem_4rem_-1rem_rgba(24,50,45,0.3)]">
+            {/* Modal Header */}
+            <div className="border-b border-border bg-secondary/60 px-6 py-5">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-start gap-4">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                    <svg
+                      width="22"
+                      height="22"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                      <path d="M14 2v6h6" />
+                      <path d="M8 13h8" />
+                      <path d="M8 17h5" />
+                    </svg>
+                  </div>
+
+                  <div>
+                    <p className="eyebrow">Medical record</p>
+
+                    <h2
+                      id="record-details-title"
+                      className="mt-1 font-serif text-2xl text-foreground"
+                    >
+                      {selectedRecord.title}
+                    </h2>
+
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {selectedRecord.type}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedRecord(null)}
+                  aria-label="Close record details"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition hover:bg-secondary hover:text-foreground"
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  >
+                    <path d="M6 6l12 12" />
+                    <path d="M18 6 6 18" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Body */}
+            <div className="max-h-[70vh] overflow-y-auto px-6 py-6">
+              {/* What happened */}
+              <div className="rounded-2xl border border-border bg-background p-5">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  What happened
+                </p>
+
+                <p className="mt-3 text-sm leading-7 text-foreground">
+                  {selectedRecord.notes ||
+                    "No additional notes were provided for this record."}
                 </p>
               </div>
-              <time
-                dateTime={record.recordDate}
-                className="text-sm text-muted-foreground"
+
+              {/* Record Information */}
+              <div className="mt-6">
+                <p className="eyebrow">Record information</p>
+
+                <dl className="mt-4 divide-y divide-border rounded-2xl border border-border">
+                  <div className="grid grid-cols-2 gap-4 px-4 py-3">
+                    <dt className="text-sm text-muted-foreground">
+                      Record type
+                    </dt>
+                    <dd className="text-right text-sm font-medium text-foreground">
+                      {selectedRecord.type}
+                    </dd>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4 px-4 py-3">
+                    <dt className="text-sm text-muted-foreground">
+                      Record date
+                    </dt>
+                    <dd className="text-right text-sm font-medium text-foreground">
+                      {formatDate(selectedRecord.recordDate)}
+                    </dd>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4 px-4 py-3">
+                    <dt className="text-sm text-muted-foreground">Added</dt>
+                    <dd className="text-right text-sm font-medium text-foreground">
+                      {formatDateTime(selectedRecord.createdAt)}
+                    </dd>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4 px-4 py-3">
+                    <dt className="text-sm text-muted-foreground">
+                      Last updated
+                    </dt>
+                    <dd className="text-right text-sm font-medium text-foreground">
+                      {formatDateTime(selectedRecord.updatedAt)}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              {/* Record ID */}
+              <div className="mt-6">
+                <p className="eyebrow">Record ID</p>
+
+                <p className="mt-2 break-all rounded-xl bg-secondary px-4 py-3 font-mono text-xs text-foreground">
+                  {selectedRecord._id}
+                </p>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="flex justify-end border-t border-border px-6 py-4">
+              <button
+                type="button"
+                onClick={() => setSelectedRecord(null)}
+                className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
               >
-                {formatDate(record.recordDate)}
-              </time>
-            </article>
-          ))}
-        </section>
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
       )}
-    </div>
+    </>
   );
 }

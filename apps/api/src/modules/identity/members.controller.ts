@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Param,
   Patch,
   Post,
   Req,
@@ -29,6 +30,30 @@ export class MembersController {
   constructor(
     private readonly membersService: MembersService,
   ) {}
+
+  @UseGuards(JwtAuthGuard)
+  @Get('family')
+  getFamily(@Req() request: AuthenticatedRequest) {
+    return this.membersService.getFamily(request.user.memberId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('family')
+  createFamilyMember(@Req() request: AuthenticatedRequest, @Body() body: {
+    fullName: string;
+    email: string;
+    relationship: string;
+    phone?: string;
+    dateOfBirth?: string;
+  }) {
+    return this.membersService.createFamilyMember(request.user.memberId, body);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('family/:id/resend-invite')
+  resendFamilyInvite(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
+    return this.membersService.resendFamilyInvite(request.user.memberId, id);
+  }
 
   @UseGuards(JwtAuthGuard)
   @Get('me')

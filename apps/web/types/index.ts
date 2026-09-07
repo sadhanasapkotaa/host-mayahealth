@@ -1,4 +1,16 @@
-export type Member = { memberId?: string; mayaId: string; fullName: string; email: string; preferredLanguage?: string; isActive?: boolean }
+export type Member = {
+  memberId?: string;
+  mayaId: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  dob?: string;
+  age?: number;
+  address?: string;
+  bloodGroup?: string;
+  preferredLanguage?: string;
+  isActive?: boolean;
+};
 export type Session = { accessToken: string; refreshToken: string; member: Member }
 export type ApiError = { message?: string | string[] }
 export type ProfileUpdate = { fullName?: string; preferredLanguage?: string }
@@ -18,8 +30,38 @@ export type HealthOverview = {
 }
 
 export type HealthRecord = {
+  _id: string;
+  title: string;
+  type: string;
+  notes?: string;
+  recordDate: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Medication = {
   _id: string
-  title: string
-  type: string
-  recordDate: string
+  name: string
+  dosage?: string
+  frequency?: string
+  instructions?: string
+  form?: string
+  prescriber?: string
+  pharmacy?: string
+  quantity?: number
+  refillsRemaining?: number
+  refillDate?: string
+  times: string[]
+  startDate?: string
+  endDate?: string
+  notes?: string
+  status: 'active' | 'inactive'
 }
+
+export type MedicationInput = Omit<Medication, '_id' | 'status'> & {
+  status?: Medication['status']
+}
+
+export type RewardType = 'profile' | 'family' | 'hospital'
+export type RewardActivity = { _id: string; type: RewardType; title: string; points: number; description?: string; createdAt: string }
+export type RewardSummary = { points: number; tier: string; nextTier: string; nextTierAt: number; activities: RewardActivity[] }

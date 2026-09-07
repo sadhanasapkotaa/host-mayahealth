@@ -80,13 +80,10 @@ export default function AskMayaPage() {
   }
 
   return (
-    <main className="flex min-h-[calc(100vh-8rem)] min-w-0 flex-col">
-      {/* Chat area */}
-      <section className="surface flex min-h-[600px] flex-1 flex-col overflow-hidden">
-        {/* Chat header */}
-
+    <main className="flex h-full min-h-0 min-w-0 flex-col">
+      <section className="surface flex min-h-0 flex-1 flex-col overflow-hidden">
         {/* Messages */}
-        <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-8">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
           {messages.length === 0 ? (
             <EmptyState onQuestion={startQuestion} />
           ) : (
@@ -107,7 +104,7 @@ export default function AskMayaPage() {
         </div>
 
         {/* Composer */}
-        <div className=" bg-background/40 p-4 sm:p-5">
+        <div className="sticky bottom-0 z-20 shrink-0 border-t border-border bg-background/95 p-4 backdrop-blur-sm sm:p-5">
           <form onSubmit={askMaya} className="mx-auto max-w-3xl">
             <div className="relative rounded-2xl border border-input bg-card shadow-sm transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/10">
               <textarea
@@ -119,13 +116,13 @@ export default function AskMayaPage() {
                 rows={3}
                 disabled={loading}
                 className="
-                  min-h-[88px] w-full resize-none
-                  bg-transparent px-4 pb-14 pt-4
-                  text-sm outline-none
-                  placeholder:text-muted-foreground
-                  disabled:cursor-not-allowed
-                  disabled:opacity-60
-                "
+                min-h-[88px] w-full resize-none
+                bg-transparent px-4 pb-14 pt-4
+                text-sm outline-none
+                placeholder:text-muted-foreground
+                disabled:cursor-not-allowed
+                disabled:opacity-60
+              "
               />
 
               <div className="absolute bottom-3 left-4 text-xs text-muted-foreground">
@@ -137,17 +134,17 @@ export default function AskMayaPage() {
                 disabled={!question.trim() || loading}
                 aria-label="Ask Maya"
                 className="
-                  absolute bottom-3 right-3
-                  inline-flex size-9 items-center justify-center
-                  rounded-xl bg-primary
-                  text-primary-foreground
-                  transition-all
-                  hover:-translate-y-0.5
-                  hover:shadow-sm
-                  disabled:cursor-not-allowed
-                  disabled:opacity-40
-                  disabled:hover:translate-y-0
-                "
+                absolute bottom-3 right-3
+                inline-flex size-9 items-center justify-center
+                rounded-xl bg-primary
+                text-primary-foreground
+                transition-all
+                hover:-translate-y-0.5
+                hover:shadow-sm
+                disabled:cursor-not-allowed
+                disabled:opacity-40
+                disabled:hover:translate-y-0
+              "
               >
                 {loading ? (
                   <span className="size-4 animate-spin rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground" />

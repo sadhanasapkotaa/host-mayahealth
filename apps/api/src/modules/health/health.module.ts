@@ -19,6 +19,7 @@ import {
   Allergy,
   AllergySchema,
 } from './allergy.schema';
+import { Reward, RewardSchema } from './reward.schema';
 
 @Module({
   imports: [
@@ -38,6 +39,10 @@ import {
       {
         name: Allergy.name,
         schema: AllergySchema,
+      },
+      {
+        name: Reward.name,
+        schema: RewardSchema,
       },
     ]),
   ],

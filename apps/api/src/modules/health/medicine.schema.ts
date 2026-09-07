@@ -27,10 +27,41 @@ export class Medicine {
   })
   dosage?: string;
 
-  @Prop({
-    trim: true,
-  })
+  @Prop({ trim: true })
   frequency?: string;
+
+  @Prop({ trim: true })
+  instructions?: string;
+
+  @Prop({ trim: true })
+  form?: string;
+
+  @Prop({ trim: true })
+  prescriber?: string;
+
+  @Prop({ trim: true })
+  pharmacy?: string;
+
+  @Prop({ type: Number, min: 0 })
+  quantity?: number;
+
+  @Prop({ type: Number, min: 0 })
+  refillsRemaining?: number;
+
+  @Prop({ type: Date })
+  refillDate?: Date;
+
+  @Prop({ type: [String], default: [] })
+  times: string[];
+
+  @Prop({ type: Date })
+  startDate?: Date;
+
+  @Prop({ type: Date })
+  endDate?: Date;
+
+  @Prop({ trim: true })
+  notes?: string;
 
   @Prop({
     default: 'active',
