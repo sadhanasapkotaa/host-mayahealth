@@ -11,11 +11,10 @@ import { HealthModule } from './modules/health/health.module';
 import { AiModule } from './modules/ai/ai.module';
 
 @Module({
-  imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-      envFilePath: '../../.env',
-    }),
+imports: [
+  ConfigModule.forRoot({
+    isGlobal: true,
+  }),
 
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
