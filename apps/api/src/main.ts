@@ -14,6 +14,7 @@ async function createApp() {
       'http://localhost:8081',
       'http://10.75.75.95:8081',
       'https://web-nine-flame-26.vercel.app',
+      'https://web-8qauvbygq-kapil-dev-sapkotas-projects.vercel.app',
     ],
     credentials: true,
   });
