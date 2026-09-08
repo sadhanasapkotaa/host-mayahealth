@@ -1,9 +1,4 @@
 {
   "version": 2,
-  "buildCommand": "pnpm build",
-  "functions": {
-    "dist/main.js": {
-      "runtime": "nodejs22.x"
-    }
-  }
+  "buildCommand": "pnpm build"
 }
