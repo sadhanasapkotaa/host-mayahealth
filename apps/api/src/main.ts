@@ -1,9 +1,11 @@
+import type { Request, Response } from 'express';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-
 import { AppModule } from './app.module.js';
 
-async function bootstrap() {
+let appPromise: Promise<ReturnType<typeof createApp>> | undefined;
+
+async function createApp() {
   const app = await NestFactory.create(AppModule);
 
   app.enableCors({
@@ -12,7 +14,6 @@ async function bootstrap() {
       'http://localhost:8081',
       'http://10.75.75.95:8081',
       'https://web-nine-flame-26.vercel.app',
-      'https://web-git-main-kapil-dev-sapkotas-projects.vercel.app',
     ],
     credentials: true,
   });
@@ -25,7 +26,15 @@ async function bootstrap() {
     }),
   );
 
-  await app.listen(process.env.PORT ?? 3001);
+  await app.init();
+
+  return app.getHttpAdapter().getInstance();
 }
 
-bootstrap();
+export default async function handler(req: Request, res: Response) {
+  appPromise ??= createApp();
+
+  const expressApp = await appPromise;
+
+  return expressApp(req, res);
+}
