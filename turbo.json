@@ -3,7 +3,19 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": [".next/**", "dist/**"]
+      "outputs": [".next/**", "dist/**"],
+      "env": [
+        "MONGODB_URI",
+        "REDIS_URL",
+        "NODE_ENV",
+        "GROQ_API_KEY",
+        "GROQ_MODEL",
+        "GEMINI_API_KEY",
+        "JWT_SECRET",
+        "JWT_REFRESH_SECRET",
+        "password",
+        "newPassword"
+      ]
     },
     "dev": {
       "cache": false,
