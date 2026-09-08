@@ -11,12 +11,12 @@ import * as bcrypt from 'bcrypt';
 import {
   Member,
   MemberDocument,
-} from '../identity/member.schema';
+} from '../identity/member.schema.js';
 
-import { generateMayaId } from '../identity/mayaid.util';
-import { LoginDto } from './dto/login.dto';
-import { RegisterDto } from './dto/register.dto';
-import { RefreshTokenService } from '../auth/refresh-token.service';
+import { generateMayaId } from '../identity/mayaid.util.js';
+import { LoginDto } from './dto/login.dto.js';
+import { RegisterDto } from './dto/register.dto.js';
+import { RefreshTokenService } from '../auth/refresh-token.service.js';
 
 @Injectable()
 export class AuthService {

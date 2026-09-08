@@ -13,7 +13,7 @@ import { Model, Types } from 'mongoose';
 import {
   RefreshToken,
   RefreshTokenDocument,
-} from './refresh-token.schema';
+} from './refresh-token.schema.js';
 
 @Injectable()
 export class RefreshTokenService {

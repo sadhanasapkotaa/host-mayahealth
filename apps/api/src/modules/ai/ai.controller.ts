@@ -1,6 +1,6 @@
 import { Body, Controller, Post } from "@nestjs/common";
-import { AiService } from "./ai.service";
-import { AskAiDto } from "./dto/ask-ai.dto";
+import { AiService } from "./ai.service.js";
+import { AskAiDto } from "./dto/ask-ai.dto.js";
 
 @Controller("ai")
 export class AiController {

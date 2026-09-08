@@ -13,10 +13,10 @@ import * as bcrypt from 'bcrypt';
 import {
   Member,
   MemberDocument,
-} from './member.schema';
+} from './member.schema.js';
 
-import { UpdateProfileDto } from '../auth/dto/update-profile.dto';
-import { ChangePasswordDto } from '../auth/dto/change-password.dto';
+import { UpdateProfileDto } from '../auth/dto/update-profile.dto.js';
+import { ChangePasswordDto } from '../auth/dto/change-password.dto.js';
 
 @Injectable()
 export class MembersService {

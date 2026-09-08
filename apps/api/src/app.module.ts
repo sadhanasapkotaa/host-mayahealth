@@ -2,18 +2,19 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
+import { AppController } from './app.controller.js';
+import { AppService } from './app.service.js';
 
-import { AuthModule } from './modules/auth/auth.module';
-import { IdentityModule } from './modules/identity/identity.module';
-import { HealthModule } from './modules/health/health.module';
-import { AiModule } from './modules/ai/ai.module';
+import { AuthModule } from './modules/auth/auth.module.js';
+import { IdentityModule } from './modules/identity/identity.module.js';
+import { HealthModule } from './modules/health/health.module.js';
+import { AiModule } from './modules/ai/ai.module.js';
 
 @Module({
 imports: [
   ConfigModule.forRoot({
     isGlobal: true,
+    envFilePath: '../../.env',
   }),
 
     MongooseModule.forRootAsync({

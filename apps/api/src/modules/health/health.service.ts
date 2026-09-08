@@ -1,23 +1,23 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { SupportTicket, SupportTicketDocument } from './support-ticket.schema';
+import { SupportTicket, SupportTicketDocument } from './support-ticket.schema.js';
 
 import {
   MedicalRecord,
   MedicalRecordDocument,
-} from './medical-record.schema';
+} from './medical-record.schema.js';
 
 import {
   Medicine,
   MedicineDocument,
-} from './medicine.schema';
+} from './medicine.schema.js';
 
 import {
   Allergy,
   AllergyDocument,
-} from './allergy.schema';
-import { Reward, RewardDocument } from './reward.schema';
+} from './allergy.schema.js';
+import { Reward, RewardDocument } from './reward.schema.js';
 
 @Injectable()
 export class HealthService {

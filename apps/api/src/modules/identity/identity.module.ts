@@ -2,9 +2,9 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { PassportModule } from '@nestjs/passport';
 
-import { Member, MemberSchema } from './member.schema';
-import { MembersController } from './members.controller';
-import { MembersService } from './members.service';
+import { Member, MemberSchema } from './member.schema.js';
+import { MembersController } from './members.controller.js';
+import { MembersService } from './members.service.js';
 @Module({
   imports: [
     PassportModule.register({

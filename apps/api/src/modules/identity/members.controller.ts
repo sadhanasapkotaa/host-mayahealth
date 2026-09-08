@@ -11,12 +11,12 @@ import {
 
 import { Request } from 'express';
 
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 
-import { UpdateProfileDto } from '../auth/dto/update-profile.dto';
-import { ChangePasswordDto } from '../auth/dto/change-password.dto';
+import { UpdateProfileDto } from '../auth/dto/update-profile.dto.js';
+import { ChangePasswordDto } from '../auth/dto/change-password.dto.js';
 
-import { MembersService } from './members.service';
+import { MembersService } from './members.service.js';
 
 interface AuthenticatedRequest extends Request {
   user: {

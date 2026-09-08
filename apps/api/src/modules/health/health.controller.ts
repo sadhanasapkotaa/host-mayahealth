@@ -13,9 +13,9 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Request } from 'express';
 
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { HealthService } from './health.service';
-import { MedicationOcrService } from './medication-ocr.service';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { HealthService } from './health.service.js';
+import { MedicationOcrService } from './medication-ocr.service.js';
 
 interface AuthenticatedRequest extends Request {
   user: {

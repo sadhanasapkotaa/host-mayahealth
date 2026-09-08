@@ -7,17 +7,17 @@ import { PassportModule } from '@nestjs/passport';
 import {
   Member,
   MemberSchema,
-} from '../identity/member.schema';
+} from '../identity/member.schema.js';
 
 import {
   RefreshToken,
   RefreshTokenSchema,
-} from './refresh-token.schema';
+} from './refresh-token.schema.js';
 
-import { AuthController } from './auth.controller';
-import { AuthService } from './auth.service';
-import { RefreshTokenService } from './refresh-token.service';
-import { JwtStrategy } from './strategies/jwt.strategy';
+import { AuthController } from './auth.controller.js';
+import { AuthService } from './auth.service.js';
+import { RefreshTokenService } from './refresh-token.service.js';
+import { JwtStrategy } from './strategies/jwt.strategy.js';
 
 @Module({
   imports: [

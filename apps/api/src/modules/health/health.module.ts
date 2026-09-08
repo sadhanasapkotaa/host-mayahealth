@@ -2,26 +2,26 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { PassportModule } from '@nestjs/passport';
 
-import { HealthController } from './health.controller';
-import { HealthService } from './health.service';
-import { MedicationOcrService } from './medication-ocr.service';
-import { SupportTicket, SupportTicketSchema } from './support-ticket.schema';
+import { HealthController } from './health.controller.js';
+import { HealthService } from './health.service.js';
+import { MedicationOcrService } from './medication-ocr.service.js';
+import { SupportTicket, SupportTicketSchema } from './support-ticket.schema.js';
 
 import {
   MedicalRecord,
   MedicalRecordSchema,
-} from './medical-record.schema';
+} from './medical-record.schema.js';
 
 import {
   Medicine,
   MedicineSchema,
-} from './medicine.schema';
+} from './medicine.schema.js';
 
 import {
   Allergy,
   AllergySchema,
-} from './allergy.schema';
-import { Reward, RewardSchema } from './reward.schema';
+} from './allergy.schema.js';
+import { Reward, RewardSchema } from './reward.schema.js';
 
 @Module({
   imports: [
