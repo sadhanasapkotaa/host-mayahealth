@@ -1,8 +1,7 @@
 {
   "compilerOptions": {
-    "module": "nodenext",
+   "module": "nodenext",
     "moduleResolution": "nodenext",
-    "resolvePackageJsonExports": true,
     "esModuleInterop": true,
     "isolatedModules": true,
     "declaration": true,
@@ -20,3 +19,4 @@
     "strictPropertyInitialization": false
   }
 }
+
