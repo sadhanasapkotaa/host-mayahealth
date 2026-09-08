@@ -11,7 +11,7 @@ app.enableCors({
     'http://localhost:3000',
     'http://localhost:8081',
     'http://10.75.75.95:8081',
-    'https://api-sandy-six-23.vercel.app',
+    'https://web-nine-flame-26.vercel.app',
   ],
   credentials: true,
 });
