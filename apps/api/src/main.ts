@@ -8,14 +8,22 @@ let appPromise: Promise<ReturnType<typeof createApp>> | undefined;
 async function createApp() {
   const app = await NestFactory.create(AppModule);
 
+  const allowedOrigins = new Set([
+    'http://localhost:3000',
+    'http://localhost:8081',
+    'http://10.75.75.95:8081',
+    'https://web-nine-flame-26.vercel.app',
+    'https://web-8qauvbygq-kapil-dev-sapkotas-projects.vercel.app',
+  ]);
+
   app.enableCors({
-    origin: [
-      'http://localhost:3000',
-      'http://localhost:8081',
-      'http://10.75.75.95:8081',
-      'https://web-nine-flame-26.vercel.app',
-      'https://web-8qauvbygq-kapil-dev-sapkotas-projects.vercel.app',
-    ],
+    origin: (origin: string, callback: (arg0: Error | null, arg1: boolean | undefined) => void) => {
+      if (!origin || allowedOrigins.has(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error(`Origin not allowed: ${origin}`), false);
+      }
+    },
     credentials: true,
   });
 
