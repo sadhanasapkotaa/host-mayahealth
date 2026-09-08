@@ -1,5 +1,5 @@
-import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { Tabs } from "expo-router";
 import { Platform, StyleSheet, View } from "react-native";
 
 import { colors, radius } from "@/constants/theme";

@@ -6,12 +6,16 @@ import {
   Patch,
   Post,
   Req,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { Request } from 'express';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { HealthService } from './health.service';
+import { MedicationOcrService } from './medication-ocr.service';
 
 interface AuthenticatedRequest extends Request {
   user: {
@@ -24,6 +28,7 @@ interface AuthenticatedRequest extends Request {
 export class HealthController {
   constructor(
     private readonly healthService: HealthService,
+    private readonly medicationOcrService: MedicationOcrService,
   ) {}
 
   @UseGuards(JwtAuthGuard)
@@ -77,6 +82,23 @@ createRecord(
   }
 
   @UseGuards(JwtAuthGuard)
+  @Get('support/tickets')
+  getSupportTickets(@Req() request: AuthenticatedRequest) {
+    return this.healthService.getSupportTickets(request.user.memberId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('support/tickets')
+  createSupportTicket(@Req() request: AuthenticatedRequest, @Body() body: {
+    subject: string;
+    message: string;
+    category: string;
+    priority?: string;
+  }) {
+    return this.healthService.createSupportTicket(request.user.memberId, body);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Get('medications')
   getMedications(@Req() request: AuthenticatedRequest) {
     return this.healthService.getMedications(request.user.memberId);
@@ -103,5 +125,12 @@ createRecord(
       id,
       body,
     );
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('medications/ocr')
+  @UseInterceptors(FileInterceptor('file'))
+  ocrMedication(@UploadedFile() file: Express.Multer.File) {
+    return this.medicationOcrService.processPrescription(file);
   }
 }

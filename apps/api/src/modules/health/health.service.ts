@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { SupportTicket, SupportTicketDocument } from './support-ticket.schema';
 
 import {
   MedicalRecord,
@@ -32,6 +33,8 @@ export class HealthService {
 
     @InjectModel(Reward.name)
     private readonly rewardModel: Model<RewardDocument>,
+    @InjectModel(SupportTicket.name)
+    private readonly supportTicketModel: Model<SupportTicketDocument>,
   ) {}
 
   async getOverview(memberId: string) {
@@ -152,6 +155,26 @@ async createRecord(
       .findOneAndUpdate({ _id: id, memberId }, updates, { new: true })
       .select('-memberId')
       .lean();
+  }
+
+   async getSupportTickets(memberId: string) {
+    return this.supportTicketModel.find({ memberId }).sort({ createdAt: -1 }).select('-memberId').lean();
+  }
+
+  async createSupportTicket(memberId: string, data: {
+    subject: string;
+    message: string;
+    category: string;
+    priority?: string;
+  }) {
+    return this.supportTicketModel.create({
+      memberId,
+      subject: data.subject.trim(),
+      message: data.message.trim(),
+      category: data.category,
+      priority: data.priority ?? 'normal',
+      status: 'open',
+    });
   }
 }
 

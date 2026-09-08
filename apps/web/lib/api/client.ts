@@ -135,6 +135,51 @@ export async function api<T>(
   return data as T;
 }
 
+export async function apiUpload<T>(
+  path: string,
+  formData: FormData,
+  retry = true,
+): Promise<T> {
+  const headers = new Headers();
+
+  const accessToken = tokenStore.access;
+
+  if (accessToken) {
+    headers.set(
+      "Authorization",
+      `Bearer ${accessToken}`,
+    );
+  }
+
+  const response = await fetch(`${API_URL}${path}`, {
+    method: "POST",
+    headers,
+    body: formData,
+  });
+
+  if (response.status === 401 && retry) {
+    const refreshed = await refresh();
+
+    if (refreshed) {
+      return apiUpload<T>(path, formData, false);
+    }
+
+    forceLogout();
+
+    throw new Error("Your session has expired. Please sign in again.");
+  }
+
+  const data = await response
+    .json()
+    .catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(message(data));
+  }
+
+  return data as T;
+}
+
 export async function logout() {
   const refreshToken = tokenStore.refresh;
 

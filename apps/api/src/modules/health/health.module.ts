@@ -4,6 +4,8 @@ import { PassportModule } from '@nestjs/passport';
 
 import { HealthController } from './health.controller';
 import { HealthService } from './health.service';
+import { MedicationOcrService } from './medication-ocr.service';
+import { SupportTicket, SupportTicketSchema } from './support-ticket.schema';
 
 import {
   MedicalRecord,
@@ -44,12 +46,16 @@ import { Reward, RewardSchema } from './reward.schema';
         name: Reward.name,
         schema: RewardSchema,
       },
+       {
+        name: SupportTicket.name,
+        schema: SupportTicketSchema,
+      },
     ]),
   ],
 
   controllers: [HealthController],
 
-  providers: [HealthService],
+  providers: [HealthService, MedicationOcrService],
 
   exports: [HealthService],
 })

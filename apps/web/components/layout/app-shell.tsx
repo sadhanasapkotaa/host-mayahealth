@@ -121,12 +121,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               Our care team answers in Nepali or English, every day 7am–9pm.
             </p>
 
-            <button
-              type="button"
-              className="mt-4 text-sm font-semibold text-primary"
+            <Link
+              href="/support"
+              className="mt-4 inline-block text-sm font-semibold text-primary"
             >
               Contact support →
-            </button>
+            </Link>
           </div>
         </aside>
 

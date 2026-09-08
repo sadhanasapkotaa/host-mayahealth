@@ -1,506 +1,282 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { colors, radius, spacing } from "@/constants/theme";
+import { clearSession, getSession, saveSession } from "@/lib/auth-storage";
+import { logout, updateProfile } from "@/services/auth.service";
+import type { Member, Session } from "@/types/auth";
+import { router } from "expo-router";
+import { useEffect, useState } from "react";
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
 export default function ProfileScreen() {
+  const [member, setMember] = useState<Member | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState("");
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    getSession().then((current) => {
+      setSession(current);
+      setMember(current?.member ?? null);
+      setName(current?.member.fullName ?? "");
+    });
+  }, []);
+  async function save() {
+    if (!name.trim() || !session) return;
+    setSaving(true);
+    try {
+      const next = await updateProfile({ fullName: name.trim() });
+      const nextSession = { ...session, member: next };
+      await saveSession(nextSession);
+      setSession(nextSession);
+      setMember(next);
+      setEditing(false);
+    } catch {
+      Alert.alert("Unable to save", "Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  async function signOut() {
+    if (session?.refreshToken) await logout(session.refreshToken);
+    else await clearSession();
+    router.replace("/(auth)/login");
+  }
+  const initial = member?.fullName?.charAt(0).toUpperCase() ?? "M";
   return (
     <ScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* Header */}
       <View style={styles.header}>
         <View>
           <Text style={styles.eyebrow}>YOUR ACCOUNT</Text>
           <Text style={styles.title}>Profile</Text>
         </View>
-
-        <Pressable style={styles.editButton}>
-          <Text style={styles.editButtonText}>Edit</Text>
+        <Pressable
+          style={styles.edit}
+          onPress={() => (editing ? save() : setEditing(true))}
+        >
+          <Text style={styles.editText}>
+            {saving ? "Saving" : editing ? "Save" : "Edit"}
+          </Text>
         </Pressable>
       </View>
-
-      {/* Profile Card */}
       <View style={styles.profileCard}>
         <View style={styles.profileTop}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>A</Text>
+            <Text style={styles.avatarText}>{initial}</Text>
           </View>
-
-          <View style={styles.profileIdentity}>
-            <Text style={styles.name}>Alex Morgan</Text>
-            <Text style={styles.email}>alex@example.com</Text>
-
-            <View style={styles.activeBadge}>
-              <View style={styles.activeDot} />
-              <Text style={styles.activeText}>Active member</Text>
-            </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.name}>{member?.fullName ?? "Loading…"}</Text>
+            <Text style={styles.email}>{member?.email ?? ""}</Text>
+            <Text style={styles.active}>● Active member</Text>
           </View>
         </View>
-
         <View style={styles.divider} />
-
-        <View style={styles.mayaIdRow}>
-          <View>
-            <Text style={styles.mayaIdLabel}>MAYA ID</Text>
-            <Text style={styles.mayaId}>MYA-••••••</Text>
-          </View>
-
-          <Pressable style={styles.copyButton}>
-            <Text style={styles.copyText}>Copy</Text>
-          </Pressable>
-        </View>
+        <Text style={styles.label}>MAYA ID</Text>
+        <Text style={styles.mayaId}>{member?.mayaId ?? "—"}</Text>
       </View>
-
-      {/* Personal Information */}
+      {editing ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Edit profile</Text>
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            style={styles.input}
+            placeholder="Full name"
+            placeholderTextColor={colors.mutedForeground}
+          />
+        </View>
+      ) : null}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Personal information</Text>
-
-        <View style={styles.settingsCard}>
-          <ProfileRow label="Full name" value="Alex Morgan" icon="A" />
-
-          <View style={styles.rowDivider} />
-
-          <ProfileRow label="Email address" value="alex@example.com" icon="@" />
-
-          <View style={styles.rowDivider} />
-
-          <ProfileRow label="Preferred language" value="English" icon="文" />
-        </View>
-      </View>
-
-      {/* Account & Security */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Account & security</Text>
-
-        <View style={styles.settingsCard}>
-          <SettingRow
-            icon="⌁"
-            title="Change password"
-            subtitle="Keep your account secure"
-          />
-
-          <View style={styles.rowDivider} />
-
-          <SettingRow
-            icon="◉"
-            title="Privacy & security"
-            subtitle="Manage your personal information"
-          />
-
-          <View style={styles.rowDivider} />
-
-          <SettingRow
-            icon="?"
-            title="Help & support"
-            subtitle="Get help with MayaHealth"
+        <View style={styles.card}>
+          <Row icon="A" label="Full name" value={member?.fullName ?? "—"} />
+          <Row icon="@" label="Email address" value={member?.email ?? "—"} />
+          <Row
+            icon="文"
+            label="Preferred language"
+            value={
+              member?.preferredLanguage === "en"
+                ? "English"
+                : (member?.preferredLanguage ?? "—")
+            }
           />
         </View>
       </View>
-
-      {/* Privacy Card */}
-      <View style={styles.privacyCard}>
-        <View style={styles.privacyIcon}>
-          <Text style={styles.privacyIconText}>✓</Text>
-        </View>
-
-        <View style={styles.privacyContent}>
+      <View style={styles.privacy}>
+        <Text style={styles.privacyMark}>✓</Text>
+        <View style={{ flex: 1 }}>
           <Text style={styles.privacyTitle}>Your information is private.</Text>
-
           <Text style={styles.privacyText}>
-            MayaHealth is designed to give you a secure and thoughtful space for
-            your health information.
+            MayaHealth keeps your health information secure.
           </Text>
         </View>
       </View>
-
-      {/* Sign Out */}
-      <Pressable
-        style={({ pressed }) => [
-          styles.signOutButton,
-          pressed && styles.signOutPressed,
-        ]}
-      >
+      <Pressable style={styles.signOut} onPress={signOut}>
         <Text style={styles.signOutText}>Sign out</Text>
       </Pressable>
-
       <Text style={styles.version}>MayaHealth · Version 1.0.0</Text>
     </ScrollView>
   );
 }
-
-function ProfileRow({
+function Row({
+  icon,
   label,
   value,
-  icon,
 }: {
+  icon: string;
   label: string;
   value: string;
-  icon: string;
 }) {
   return (
-    <View style={styles.profileRow}>
+    <View style={styles.row}>
       <View style={styles.rowIcon}>
         <Text style={styles.rowIconText}>{icon}</Text>
       </View>
-
-      <View style={styles.rowContent}>
+      <View style={{ flex: 1 }}>
         <Text style={styles.rowLabel}>{label}</Text>
         <Text style={styles.rowValue}>{value}</Text>
       </View>
-
-      <Text style={styles.chevron}>›</Text>
     </View>
   );
 }
-
-function SettingRow({
-  icon,
-  title,
-  subtitle,
-}: {
-  icon: string;
-  title: string;
-  subtitle: string;
-}) {
-  return (
-    <Pressable
-      style={({ pressed }) => [styles.settingRow, pressed && styles.rowPressed]}
-    >
-      <View style={styles.rowIcon}>
-        <Text style={styles.rowIconText}>{icon}</Text>
-      </View>
-
-      <View style={styles.rowContent}>
-        <Text style={styles.rowLabel}>{title}</Text>
-        <Text style={styles.rowValue}>{subtitle}</Text>
-      </View>
-
-      <Text style={styles.chevron}>›</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-
-  content: {
-    paddingHorizontal: spacing.xxl,
-    paddingTop: 24,
-    paddingBottom: 44,
-  },
-
-  /* Header */
-
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.xxl, paddingTop: 24, paddingBottom: 44 },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 24,
   },
-
   eyebrow: {
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 2,
     color: colors.mutedForeground,
-    marginBottom: 8,
   },
-
   title: {
+    marginTop: 8,
     fontFamily: "Georgia",
     fontSize: 36,
-    lineHeight: 42,
-    letterSpacing: -0.7,
     color: colors.foreground,
   },
-
-  editButton: {
-    height: 38,
+  edit: {
     paddingHorizontal: 17,
+    height: 38,
     borderRadius: radius.pill,
-    backgroundColor: colors.secondary,
-    alignItems: "center",
     justifyContent: "center",
+    backgroundColor: colors.secondary,
   },
-
-  editButtonText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: colors.primary,
-  },
-
-  /* Profile Card */
-
+  editText: { color: colors.primary, fontWeight: "700", fontSize: 12 },
   profileCard: {
+    padding: 20,
     borderRadius: radius.card,
     backgroundColor: colors.hero,
-    padding: 20,
-    marginBottom: 30,
+    marginBottom: 28,
   },
-
-  profileTop: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
+  profileTop: { flexDirection: "row", alignItems: "center" },
   avatar: {
-    width: 72,
-    height: 72,
+    width: 70,
+    height: 70,
     borderRadius: radius.pill,
-    backgroundColor: colors.card,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.card,
     marginRight: 16,
   },
-
-  avatarText: {
-    fontFamily: "Georgia",
-    fontSize: 27,
-    color: colors.primary,
-  },
-
-  profileIdentity: {
-    flex: 1,
-  },
-
-  name: {
-    fontFamily: "Georgia",
-    fontSize: 23,
-    color: colors.foreground,
-  },
-
-  email: {
-    marginTop: 4,
-    fontSize: 12,
-    color: colors.mutedForeground,
-  },
-
-  activeBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    marginTop: 9,
-    paddingHorizontal: 9,
-    height: 24,
-    borderRadius: radius.pill,
-    backgroundColor: "rgba(255,255,255,0.65)",
-  },
-
-  activeDot: {
-    width: 6,
-    height: 6,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-    marginRight: 6,
-  },
-
-  activeText: {
+  avatarText: { fontFamily: "Georgia", fontSize: 28, color: colors.primary },
+  name: { fontFamily: "Georgia", fontSize: 23, color: colors.foreground },
+  email: { marginTop: 4, fontSize: 12, color: colors.mutedForeground },
+  active: { marginTop: 10, fontSize: 10, color: colors.primary },
+  divider: { height: 1, marginVertical: 18, backgroundColor: colors.border },
+  label: {
     fontSize: 9,
-    fontWeight: "700",
-    color: colors.primary,
-  },
-
-  divider: {
-    height: 1,
-    backgroundColor: "rgba(17,123,104,0.15)",
-    marginVertical: 18,
-  },
-
-  mayaIdRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-
-  mayaIdLabel: {
-    fontSize: 8,
     fontWeight: "700",
     letterSpacing: 1.5,
     color: colors.mutedForeground,
-    marginBottom: 4,
   },
-
-  mayaId: {
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 1,
-    color: colors.foreground,
-  },
-
-  copyButton: {
-    height: 34,
-    paddingHorizontal: 14,
-    borderRadius: radius.pill,
-    backgroundColor: colors.card,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  copyText: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: colors.primary,
-  },
-
-  /* Sections */
-
-  section: {
-    marginBottom: 28,
-  },
-
+  mayaId: { marginTop: 5, fontWeight: "700", color: colors.foreground },
+  section: { marginBottom: 26 },
   sectionTitle: {
+    marginBottom: 12,
     fontSize: 16,
     fontWeight: "700",
     color: colors.foreground,
-    marginBottom: 12,
   },
-
-  settingsCard: {
+  card: {
+    paddingHorizontal: 15,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.lg,
     backgroundColor: colors.card,
-    paddingHorizontal: 15,
   },
-
-  /* Rows */
-
-  profileRow: {
-    minHeight: 76,
+  row: {
+    minHeight: 70,
     flexDirection: "row",
     alignItems: "center",
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
-
-  settingRow: {
-    minHeight: 76,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
   rowIcon: {
-    width: 38,
-    height: 38,
+    width: 36,
+    height: 36,
     borderRadius: radius.pill,
-    backgroundColor: colors.secondary,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 13,
-  },
-
-  rowIconText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.primary,
-  },
-
-  rowContent: {
-    flex: 1,
-  },
-
-  rowLabel: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.foreground,
-  },
-
-  rowValue: {
-    marginTop: 3,
-    fontSize: 11,
-    color: colors.mutedForeground,
-  },
-
-  rowDivider: {
-    height: 1,
-    backgroundColor: colors.border,
-  },
-
-  chevron: {
-    fontSize: 25,
-    fontWeight: "300",
-    color: colors.mutedForeground,
-    marginLeft: 8,
-  },
-
-  rowPressed: {
-    opacity: 0.65,
-  },
-
-  /* Privacy */
-
-  privacyCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 16,
-    borderRadius: radius.lg,
     backgroundColor: colors.secondary,
-    marginBottom: 18,
-  },
-
-  privacyIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.pill,
-    backgroundColor: colors.card,
-    alignItems: "center",
-    justifyContent: "center",
     marginRight: 12,
   },
-
-  privacyIconText: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: colors.primary,
-  },
-
-  privacyContent: {
-    flex: 1,
-  },
-
-  privacyTitle: {
-    fontSize: 12,
-    fontWeight: "700",
+  rowIconText: { color: colors.primary, fontWeight: "700" },
+  rowLabel: { fontSize: 11, color: colors.mutedForeground },
+  rowValue: {
+    marginTop: 4,
+    fontSize: 13,
+    fontWeight: "600",
     color: colors.foreground,
   },
-
-  privacyText: {
-    marginTop: 4,
-    fontSize: 10,
-    lineHeight: 15,
-    color: colors.mutedForeground,
-  },
-
-  /* Sign Out */
-
-  signOutButton: {
+  input: {
     height: 50,
+    paddingHorizontal: 15,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.pill,
-    alignItems: "center",
-    justifyContent: "center",
+    borderRadius: radius.lg,
+    color: colors.foreground,
     backgroundColor: colors.card,
   },
-
-  signOutPressed: {
-    opacity: 0.7,
+  privacy: {
+    flexDirection: "row",
+    gap: 12,
+    padding: 17,
+    borderRadius: radius.lg,
+    backgroundColor: colors.secondary,
   },
-
-  signOutText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.destructive,
+  privacyMark: { color: colors.primary, fontSize: 20 },
+  privacyTitle: { fontWeight: "700", color: colors.foreground },
+  privacyText: { marginTop: 4, fontSize: 11, color: colors.mutedForeground },
+  signOut: {
+    height: 48,
+    marginTop: 26,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
   },
-
+  signOutText: { color: colors.destructive, fontWeight: "700" },
   version: {
-    textAlign: "center",
     marginTop: 18,
-    fontSize: 10,
+    textAlign: "center",
     color: colors.mutedForeground,
+    fontSize: 10,
   },
 });
