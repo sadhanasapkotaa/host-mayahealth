@@ -4,7 +4,6 @@
     "moduleResolution": "nodenext",
     "resolvePackageJsonExports": true,
     "ignoreDeprecations": "6.0",
-
     "esModuleInterop": true,
     "isolatedModules": true,
     "declaration": true,
@@ -16,7 +15,6 @@
     "types": ["node", "jest", "multer"],
     "sourceMap": true,
     "outDir": "./dist",
-    "incremental": true,
     "skipLibCheck": true,
     "strict": true,
     "strictPropertyInitialization": false
