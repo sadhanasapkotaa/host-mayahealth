@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -33,47 +34,40 @@ export class HealthController {
 
   @UseGuards(JwtAuthGuard)
   @Get('overview')
-  getOverview(
-    @Req() request: AuthenticatedRequest,
-  ) {
-    return this.healthService.getOverview(
-      request.user.memberId,
-    );
+  getOverview(@Req() request: AuthenticatedRequest) {
+    return this.healthService.getOverview(request.user.memberId);
   }
 
-@UseGuards(JwtAuthGuard)
-@Get('records')
-getRecords(
-  @Req() request: AuthenticatedRequest,
-) {
-  return this.healthService.getRecords(
-    request.user.memberId,
-  );
-}
-@Post('records')
-@UseGuards(JwtAuthGuard)
-createRecord(
-  @Req() request: AuthenticatedRequest,
-  @Body()
-  body: {
-    title: string;
-    type?: string;
-    notes?: string;
-    recordDate?: string;
-  },
-) {
-  return this.healthService.createRecord(
-    request.user.memberId,
-    {
-      title: body.title,
-      type: body.type,
-      notes: body.notes,
-      recordDate: body.recordDate
-        ? new Date(body.recordDate)
-        : undefined,
+  @UseGuards(JwtAuthGuard)
+  @Get('records')
+  getRecords(@Req() request: AuthenticatedRequest) {
+    return this.healthService.getRecords(request.user.memberId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('records')
+  createRecord(
+    @Req() request: AuthenticatedRequest,
+    @Body()
+    body: {
+      title: string;
+      type?: string;
+      notes?: string;
+      recordDate?: string;
     },
-  );
-}
+  ) {
+    return this.healthService.createRecord(
+      request.user.memberId,
+      {
+        title: body.title,
+        type: body.type,
+        notes: body.notes,
+        recordDate: body.recordDate
+          ? new Date(body.recordDate)
+          : undefined,
+      },
+    );
+  }
 
   @UseGuards(JwtAuthGuard)
   @Get('rewards')
@@ -89,12 +83,15 @@ createRecord(
 
   @UseGuards(JwtAuthGuard)
   @Post('support/tickets')
-  createSupportTicket(@Req() request: AuthenticatedRequest, @Body() body: {
-    subject: string;
-    message: string;
-    category: string;
-    priority?: string;
-  }) {
+  createSupportTicket(
+    @Req() request: AuthenticatedRequest,
+    @Body() body: {
+      subject: string;
+      message: string;
+      category: string;
+      priority?: string;
+    },
+  ) {
     return this.healthService.createSupportTicket(request.user.memberId, body);
   }
 
@@ -125,6 +122,16 @@ createRecord(
       id,
       body,
     );
+  }
+
+  // NEW: Delete medication endpoint
+  @UseGuards(JwtAuthGuard)
+  @Delete('medications/:id')
+  deleteMedication(
+    @Req() request: AuthenticatedRequest,
+    @Param('id') id: string,
+  ) {
+    return this.healthService.deleteMedication(request.user.memberId, id);
   }
 
   @UseGuards(JwtAuthGuard)

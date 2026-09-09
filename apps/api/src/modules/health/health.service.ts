@@ -74,34 +74,34 @@ export class HealthService {
   }
 
   async getRecords(memberId: string) {
-  return this.medicalRecordModel
-    .find({ memberId })
-    .sort({ recordDate: -1, createdAt: -1 })
-    .select('_id title type notes recordDate createdAt updatedAt')
-    .lean();
-}
-
-async createRecord(
-  memberId: string,
-  data: {
-    title: string;
-    type?: string;
-    notes?: string;
-    recordDate?: Date;
-  },
-) {
-  const record = await this.medicalRecordModel.create({
-    memberId,
-    title: data.title,
-    type: data.type,
-    notes: data.notes,
-    recordDate: data.recordDate,
-  });
-  if (data.type?.toLowerCase().includes('hospital')) {
-    await this.awardReward(memberId, { type: 'hospital', referenceId: `record:${record._id}` });
+    return this.medicalRecordModel
+      .find({ memberId })
+      .sort({ recordDate: -1, createdAt: -1 })
+      .select('_id title type notes recordDate createdAt updatedAt')
+      .lean();
   }
-  return record;
-}
+
+  async createRecord(
+    memberId: string,
+    data: {
+      title: string;
+      type?: string;
+      notes?: string;
+      recordDate?: Date;
+    },
+  ) {
+    const record = await this.medicalRecordModel.create({
+      memberId,
+      title: data.title,
+      type: data.type,
+      notes: data.notes,
+      recordDate: data.recordDate,
+    });
+    if (data.type?.toLowerCase().includes('hospital')) {
+      await this.awardReward(memberId, { type: 'hospital', referenceId: `record:${record._id}` });
+    }
+    return record;
+  }
 
   async getRewards(memberId: string) {
     const activities = await this.rewardModel.find({ memberId }).sort({ createdAt: -1 }).select('-memberId').lean();
@@ -157,7 +157,27 @@ async createRecord(
       .lean();
   }
 
-   async getSupportTickets(memberId: string) {
+  // NEW: Delete medication
+  async deleteMedication(
+    memberId: string,
+    id: string,
+  ) {
+    const result = await this.medicineModel
+      .findOneAndDelete({ _id: id, memberId })
+      .exec();
+
+    if (!result) {
+      throw new Error('Medication not found or you do not have permission to delete it');
+    }
+
+    return { 
+      message: 'Medication deleted successfully', 
+      id: result._id,
+      name: result.name 
+    };
+  }
+
+  async getSupportTickets(memberId: string) {
     return this.supportTicketModel.find({ memberId }).sort({ createdAt: -1 }).select('-memberId').lean();
   }
 
@@ -177,4 +197,3 @@ async createRecord(
     });
   }
 }
-
