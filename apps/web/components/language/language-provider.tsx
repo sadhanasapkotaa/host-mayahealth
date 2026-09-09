@@ -39,6 +39,8 @@ const translations: Record<string, string> = {
   "Privacy & trust": "गोपनीयता र विश्वास",
 };
 
+const originalTextCache = new WeakMap<Text, string>();
+
 function translateText(text: string, language: Language) {
   if (language === "en") return text;
   return translations[text.trim()] ?? text;
@@ -54,9 +56,12 @@ function translateDocument(language: Language) {
       textNode.parentElement?.closest("script, style, input, textarea, select")
     )
       continue;
-    const original = textNode.textContent ?? "";
+    if (!originalTextCache.has(textNode)) {
+      originalTextCache.set(textNode, textNode.textContent ?? "");
+    }
+    const original = originalTextCache.get(textNode) ?? "";
     const translated = translateText(original, language);
-    if (translated !== original) textNode.textContent = translated;
+    if (textNode.textContent !== translated) textNode.textContent = translated;
   }
 }
 
@@ -66,7 +71,11 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     translateDocument(language);
     const observer = new MutationObserver(() => translateDocument(language));
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
     return () => observer.disconnect();
   }, [language]);
 
