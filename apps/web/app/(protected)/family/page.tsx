@@ -9,7 +9,7 @@ type FamilyMember = {
   fullName: string;
   email: string;
   relationship?: string;
-  phone?: string;
+  phone: string;
   dateOfBirth?: string;
   familyStatus: "active" | "pending";
 };
@@ -162,12 +162,10 @@ export default function FamilyPage() {
                       <span className="text-muted-foreground">Email</span>
                       <span className="truncate">{member.email}</span>
                     </div>
-                    {member.phone && (
-                      <div className="flex justify-between gap-3">
-                        <span className="text-muted-foreground">Phone</span>
-                        <span>{member.phone}</span>
-                      </div>
-                    )}
+                    <div className="flex justify-between gap-3">
+                      <span className="text-muted-foreground">Phone</span>
+                      <span>{member.phone}</span>
+                    </div>
                   </div>
                 </article>
               ))}
@@ -190,7 +188,7 @@ export default function FamilyPage() {
                 ["fullName", "Full name", "text"],
                 ["email", "Email address", "email"],
                 ["relationship", "Relationship", "text"],
-                ["phone", "Phone (optional)", "tel"],
+                ["phone", "Phone", "tel"],
                 ["dateOfBirth", "Date of birth", "date"],
               ] as const
             ).map(([key, label, type]) => (
@@ -200,7 +198,7 @@ export default function FamilyPage() {
               >
                 {label}
                 <input
-                  required={key !== "phone" && key !== "dateOfBirth"}
+                  required={key !== "dateOfBirth"}
                   type={type}
                   value={form[key]}
                   onChange={(event) =>

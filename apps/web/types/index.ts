@@ -27,6 +27,7 @@ export type HealthOverview = {
   medicines: number
   allergies: number
   recentActivity: HealthActivityItem[]
+  rewardPoints: number
 }
 
 export type HealthRecord = {
@@ -62,6 +63,6 @@ export type MedicationInput = Omit<Medication, '_id' | 'status'> & {
   status?: Medication['status']
 }
 
-export type RewardType = 'profile' | 'family' | 'hospital'
+export type RewardType = 'profile' | 'family' | 'hospital' | 'medication'
 export type RewardActivity = { _id: string; type: RewardType; title: string; points: number; description?: string; createdAt: string }
 export type RewardSummary = { points: number; tier: string; nextTier: string; nextTierAt: number; activities: RewardActivity[] }
