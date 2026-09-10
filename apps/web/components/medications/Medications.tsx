@@ -640,12 +640,22 @@ export default function Medications() {
                 <div className="flex flex-col gap-5">
                   <div className="rounded-2xl border border-border bg-secondary/20 p-4">
                     {previewUrl && (
-                      <div className="overflow-hidden rounded-xl">
+                      <div className="relative overflow-hidden rounded-xl">
                         <img
                           src={previewUrl}
                           alt="Uploaded prescription preview"
                           className="max-h-96 w-full object-contain"
                         />
+
+                        {ocrLoading && (
+                          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/80 backdrop-blur-sm">
+                            <div className="h-10 w-10 animate-spin rounded-full border-4 border-border border-t-primary" />
+
+                            <p className="text-sm font-semibold">
+                              Analyzing prescription…
+                            </p>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>

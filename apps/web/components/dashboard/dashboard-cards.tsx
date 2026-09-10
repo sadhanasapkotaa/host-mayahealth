@@ -12,7 +12,7 @@ export function DashboardCards({
   medications: Medication[];
   family: FamilyMember[];
 }) {
-  const upcomingMedications = medications.slice(0, 4);
+  const upcomingMedications = medications.slice(0, 2);
 
   return (
     <div className="dashboard-lower-grid">
