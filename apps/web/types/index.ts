@@ -28,6 +28,19 @@ export type HealthOverview = {
   allergies: number
   recentActivity: HealthActivityItem[]
   rewardPoints: number
+  medications: Medication[]
+  family : FamilyMember[]
+}
+
+export type FamilyMember = {
+  _id: string
+  fullName: string
+  relationship: string
+  dob?: string
+  age?: number
+  bloodGroup?: string
+  phone?: string
+  address?: string
 }
 
 export type HealthRecord = {
@@ -65,4 +78,19 @@ export type MedicationInput = Omit<Medication, '_id' | 'status'> & {
 
 export type RewardType = 'profile' | 'family' | 'hospital' | 'medication'
 export type RewardActivity = { _id: string; type: RewardType; title: string; points: number; description?: string; createdAt: string }
-export type RewardSummary = { points: number; tier: string; nextTier: string; nextTierAt: number; activities: RewardActivity[] }
+export type RewardSummary = {
+  points: number;
+  tier: string;
+  nextTier: string;
+  nextTierAt: number;
+  activities: {
+    _id: string;
+    referenceId: string;
+    title: string;
+    description: string;
+    points: number;
+    type: RewardType;
+    createdAt: string;
+    updatedAt: string;
+  }[];
+};

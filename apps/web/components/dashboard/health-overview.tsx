@@ -6,6 +6,7 @@ export function HealthOverviewCards({
 }: {
   overview: HealthOverview;
 }) {
+  const familyNames = overview.family.map((member) => member.fullName);
   const metrics = [
     [
       "records",
@@ -20,7 +21,12 @@ export function HealthOverviewCards({
       "1 course ends in 4 days",
     ],
     ["allergies", "Allergies", overview.allergies, "Penicillin — severe"],
-    ["points", "Maya points", "1,840", "Silver tier · 660 to Gold"],
+    [
+      "family",
+      "Family members",
+      overview.family.length,
+      familyNames.length ? familyNames.join(", ") : "No family linked yet",
+    ],
   ] as const;
   return (
     <section aria-labelledby="health-overview-title">
@@ -31,9 +37,6 @@ export function HealthOverviewCards({
             Health overview
           </h2>
         </div>
-        <Link href="/records" className="text-sm font-semibold text-primary">
-          View all <span aria-hidden="true">→</span>
-        </Link>
       </div>
       <div className="stats-grid">
         {metrics.map(([key, label, value, description]) => (

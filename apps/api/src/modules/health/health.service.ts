@@ -17,7 +17,9 @@ import {
   Allergy,
   AllergyDocument,
 } from './allergy.schema.js';
-import { Reward, RewardDocument } from './reward.schema.js';
+
+import { RewardsService } from '../rewards/rewards.service.js';
+import { MembersService } from '../identity/members.service.js';
 
 @Injectable()
 export class HealthService {
@@ -31,10 +33,11 @@ export class HealthService {
     @InjectModel(Allergy.name)
     private readonly allergyModel: Model<AllergyDocument>,
 
-    @InjectModel(Reward.name)
-    private readonly rewardModel: Model<RewardDocument>,
     @InjectModel(SupportTicket.name)
     private readonly supportTicketModel: Model<SupportTicketDocument>,
+
+    private readonly rewardsService: RewardsService,
+    private readonly membersService: MembersService,
   ) {}
 
   async getOverview(memberId: string) {
@@ -43,6 +46,9 @@ export class HealthService {
       medicines,
       allergies,
       recentRecords,
+      rewardPoints,
+      family,
+      medications,
     ] = await Promise.all([
       this.medicalRecordModel.countDocuments({
         memberId,
@@ -63,6 +69,12 @@ export class HealthService {
         .limit(5)
         .select('title type recordDate createdAt')
         .lean(),
+
+      this.rewardsService.getTotalPoints(memberId),
+
+      this.membersService.getFamily(memberId),
+
+      this.getMedications(memberId),
     ]);
 
     return {
@@ -70,6 +82,9 @@ export class HealthService {
       medicines,
       allergies,
       recentActivity: recentRecords,
+      rewardPoints,
+      family,
+      medications,
     };
   }
 
@@ -98,28 +113,13 @@ export class HealthService {
       recordDate: data.recordDate,
     });
     if (data.type?.toLowerCase().includes('hospital')) {
-      await this.awardReward(memberId, { type: 'hospital', referenceId: `record:${record._id}` });
+      await this.rewardsService.award(memberId, 'hospital', `hospital:${record._id}`);
     }
     return record;
   }
 
   async getRewards(memberId: string) {
-    const activities = await this.rewardModel.find({ memberId }).sort({ createdAt: -1 }).select('-memberId').lean();
-    const points = activities.reduce((total, activity) => total + activity.points, 0);
-    const tiers = [{ name: 'Starter', at: 0 }, { name: 'Wellness Builder', at: 100 }, { name: 'Health Champion', at: 250 }, { name: 'Maya Legend', at: 500 }];
-    const current = [...tiers].reverse().find((tier) => points >= tier.at) ?? tiers[0];
-    const next = tiers.find((tier) => tier.at > points) ?? { name: 'Maya Legend', at: 500 };
-    return { points, tier: current.name, nextTier: next.name, nextTierAt: next.at, activities };
-  }
-
-  async awardReward(memberId: string, data: { type: 'profile' | 'family' | 'hospital'; referenceId: string }) {
-    const rules = {
-      profile: { points: 50, title: 'Profile completed', description: 'You completed your health profile.' },
-      family: { points: 25, title: 'Family member added', description: 'You added someone to your care circle.' },
-      hospital: { points: 40, title: 'Hospital visit logged', description: 'You recorded a hospital visit.' },
-    } as const;
-    if (await this.rewardModel.exists({ memberId, referenceId: data.referenceId })) return;
-    await this.rewardModel.create({ memberId, ...data, ...rules[data.type] });
+    return this.rewardsService.getSummary(memberId);
   }
 
   async getMedications(memberId: string) {
@@ -131,7 +131,7 @@ export class HealthService {
   }
 
   async createMedication(memberId: string, data: Record<string, unknown>) {
-    return this.medicineModel.create({
+    const medicine = await this.medicineModel.create({
       ...data,
       memberId,
       times: Array.isArray(data.times) ? data.times : [],
@@ -139,6 +139,10 @@ export class HealthService {
       startDate: data.startDate ? new Date(String(data.startDate)) : undefined,
       endDate: data.endDate ? new Date(String(data.endDate)) : undefined,
     });
+
+    await this.rewardsService.award(memberId, 'medication', `medication:${medicine._id}`);
+
+    return medicine;
   }
 
   async updateMedication(

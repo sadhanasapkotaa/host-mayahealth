@@ -5,6 +5,7 @@ import {
   Award,
   CheckCircle2,
   Hospital,
+  Pill,
   UserRound,
   UsersRound,
 } from "lucide-react";
@@ -29,15 +30,22 @@ const actions: {
     type: "family",
     title: "Add a family member",
     description: "Build your care circle and support the people you love.",
-    points: 25,
+    points: 50,
     icon: UsersRound,
   },
   {
     type: "hospital",
     title: "Log a hospital visit",
     description: "Keep your care history complete after every visit.",
-    points: 40,
+    points: 100,
     icon: Hospital,
+  },
+  {
+    type: "medication",
+    title: "Add a medication",
+    description: "Keep your medication list current for safer care.",
+    points: 5,
+    icon: Pill,
   },
 ];
 
@@ -46,12 +54,23 @@ export default function RewardPage() {
   const [loading, setLoading] = useState(true);
   async function loadRewards() {
     try {
-      setSummary(await api<RewardSummary>("/health/rewards"));
+      const data = await api<RewardSummary>("/health/rewards");
+
+      console.log("1. API DATA:", data);
+      console.log("2. API POINTS:", data.points);
+      console.log("3. API TYPE:", typeof data.points);
+
+      setSummary(data);
+
+      console.log("4. AFTER SET:", data);
+    } catch (err) {
+      console.error("Failed to load rewards", err);
     } finally {
       setLoading(false);
     }
   }
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadRewards();
   }, []);
 
@@ -74,11 +93,12 @@ export default function RewardPage() {
               <p className="text-sm text-primary-foreground/75">
                 Current loyalty balance
               </p>
-              <p className="mt-2 text-5xl font-semibold">
-                {loading ? "—" : (summary?.points ?? 0)}
-              </p>
+
+              <p className="mt-2 text-5xl font-semibold">{summary?.points}</p>
+
               <p className="mt-2 text-sm">{summary?.tier ?? "Starter"} tier</p>
             </div>
+
             <div className="rounded-full bg-primary-foreground/15 p-4">
               <Award className="size-8" />
             </div>
@@ -116,7 +136,7 @@ export default function RewardPage() {
             Points are added automatically when you complete each action.
           </p>
         </div>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {actions.map((action) => {
             const Icon = action.icon;
             return (

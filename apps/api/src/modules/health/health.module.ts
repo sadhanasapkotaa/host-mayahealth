@@ -21,13 +21,18 @@ import {
   Allergy,
   AllergySchema,
 } from './allergy.schema.js';
-import { Reward, RewardSchema } from './reward.schema.js';
+
+import { RewardsModule } from '../rewards/reward.module.js';
+import { IdentityModule } from '../identity/identity.module.js';
 
 @Module({
   imports: [
     PassportModule.register({
       defaultStrategy: 'jwt',
     }),
+
+    RewardsModule,
+    IdentityModule,
 
     MongooseModule.forFeature([
       {
@@ -41,10 +46,6 @@ import { Reward, RewardSchema } from './reward.schema.js';
       {
         name: Allergy.name,
         schema: AllergySchema,
-      },
-      {
-        name: Reward.name,
-        schema: RewardSchema,
       },
        {
         name: SupportTicket.name,

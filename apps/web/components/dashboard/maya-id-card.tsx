@@ -1,12 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   FiCopy,
-  FiEye,
-  FiEyeOff,
-  FiGrid,
+  FiCreditCard,
   FiX,
   FiDroplet,
   FiPhone,
@@ -16,48 +14,53 @@ import {
 import type { Member } from "@/types";
 
 export function MayaIdCard({ member }: { member: Member | null }) {
-  const [showMayaId, setShowMayaId] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showCardModal, setShowCardModal] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
   const mayaId = member?.mayaId || "MAYA-ID";
-  const maskedMayaId = `${mayaId.slice(0, 5)}${"•".repeat(Math.max(mayaId.length - 5, 7))}`;
+
   const copyMayaId = async () => {
-    await navigator.clipboard?.writeText(mayaId);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
+    try {
+      await navigator.clipboard.writeText(mayaId);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // Clipboard unavailable or permission denied — silently ignore.
+    }
   };
+
   const firstInitial = member?.fullName?.trim().charAt(0).toUpperCase() || "M";
+
+  const closeModal = () => {
+    setShowCardModal(false);
+    // Return focus to the trigger button for keyboard users.
+    window.setTimeout(() => triggerRef.current?.focus(), 0);
+  };
 
   return (
     <section className="hero-card" aria-labelledby="maya-id-title">
       <div className="hero-copy">
         <p className="eyebrow text-primary">Your digital identity</p>
+
         <h2
           id="maya-id-title"
           className="mt-4 font-serif text-4xl tracking-tight"
         >
           Your MayaID
         </h2>
+
         <p className="mt-3 max-w-md text-sm leading-6 text-foreground/70">
           One secure identity for a lifetime of care. Show it at any partner
           hospital to unlock your records and your member discount.
         </p>
+
         <div className="maya-actions">
           <div className="maya-id-field">
             <span className="font-mono text-sm font-semibold tracking-[0.2em] text-primary">
-              {showMayaId ? mayaId : maskedMayaId}
+              {mayaId}
             </span>
-            <button
-              type="button"
-              onClick={() => setShowMayaId((current) => !current)}
-              aria-label={showMayaId ? "Hide MayaID" : "Show MayaID"}
-            >
-              {showMayaId ? (
-                <FiEyeOff aria-hidden="true" />
-              ) : (
-                <FiEye aria-hidden="true" />
-              )}
-            </button>
+
             <button
               type="button"
               onClick={copyMayaId}
@@ -67,14 +70,17 @@ export function MayaIdCard({ member }: { member: Member | null }) {
               <FiCopy aria-hidden="true" />
             </button>
           </div>
+
           <button
             type="button"
+            ref={triggerRef}
             className="button-primary"
             onClick={() => setShowCardModal(true)}
           >
-            <FiGrid aria-hidden="true" /> Show your Maya Card
+            <FiCreditCard aria-hidden="true" /> Show your Maya Card
           </button>
         </div>
+
         <Link
           href="/maya-id"
           className="mt-4 inline-flex text-sm font-semibold text-primary"
@@ -82,18 +88,19 @@ export function MayaIdCard({ member }: { member: Member | null }) {
           Manage consent <span aria-hidden="true">→</span>
         </Link>
       </div>
+
       <div className="hero-orbit" aria-hidden="true">
         <div className="orbit-ring orbit-ring-one" />
         <div className="orbit-ring orbit-ring-two" />
         <div className="orbit-ring orbit-ring-three" />
-        <div className="orbit-core capitalize">{firstInitial}</div>
+        <div className="orbit-core">{firstInitial}</div>
       </div>
 
       {showCardModal && (
         <MayaPhysicalCardModal
           member={member}
           mayaId={mayaId}
-          onClose={() => setShowCardModal(false)}
+          onClose={closeModal}
         />
       )}
     </section>
@@ -117,6 +124,49 @@ function MayaPhysicalCardModal({
   const phone = member?.phone || "—";
   const firstInitial = fullName.trim().charAt(0).toUpperCase() || "M";
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Close on Escape + lock body scroll while open.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    // Move focus into the dialog on open.
+    dialogRef.current?.focus();
+
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [onClose]);
+
+  // Basic focus trap: keep Tab cycling within the dialog.
+  const onKeyDownTrap = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Tab" || !dialogRef.current) return;
+
+    const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    );
+    if (focusable.length === 0) return;
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+
+    if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
   return (
     <div
       className="maya-card-modal-overlay"
@@ -126,7 +176,10 @@ function MayaPhysicalCardModal({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         className="maya-physical-card"
+        tabIndex={-1}
+        onKeyDown={onKeyDownTrap}
         onClick={(event) => event.stopPropagation()}
       >
         <button
@@ -149,6 +202,7 @@ function MayaPhysicalCardModal({
         <div className="maya-physical-card-panel">
           <div className="maya-physical-card-top">
             <div className="maya-physical-card-avatar">{firstInitial}</div>
+
             <div>
               <h3
                 id="maya-physical-card-title"
@@ -156,6 +210,7 @@ function MayaPhysicalCardModal({
               >
                 {fullName}
               </h3>
+
               <p className="maya-physical-card-id">{mayaId}</p>
             </div>
           </div>
@@ -167,22 +222,26 @@ function MayaPhysicalCardModal({
               </dt>
               <dd>{dob}</dd>
             </div>
+
             <div>
               <dt>Age</dt>
               <dd>{age}</dd>
             </div>
+
             <div>
               <dt>
                 <FiDroplet aria-hidden="true" /> Blood group
               </dt>
               <dd>{bloodGroup}</dd>
             </div>
+
             <div>
               <dt>
                 <FiPhone aria-hidden="true" /> Phone
               </dt>
               <dd>{phone}</dd>
             </div>
+
             <div className="maya-physical-card-detail-full">
               <dt>
                 <FiMapPin aria-hidden="true" /> Address

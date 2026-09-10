@@ -17,12 +17,14 @@ import {
 
 import { UpdateProfileDto } from '../auth/dto/update-profile.dto.js';
 import { ChangePasswordDto } from '../auth/dto/change-password.dto.js';
+import { RewardsService } from '../rewards/rewards.service.js';
 
 @Injectable()
 export class MembersService {
   constructor(
     @InjectModel(Member.name)
     private readonly memberModel: Model<MemberDocument>,
+    private readonly rewardsService: RewardsService,
   ) {}
 
   async updateProfile(
@@ -51,11 +53,7 @@ export class MembersService {
 
     const profileFields = [member.fullName, member.email, member.phone, member.dateOfBirth];
     if (profileFields.every(Boolean)) {
-      await this.memberModel.db.collection('rewards').updateOne(
-        { memberId, referenceId: `profile:${memberId}` },
-        { $setOnInsert: { memberId, referenceId: `profile:${memberId}`, type: 'profile', title: 'Profile completed', description: 'You completed your health profile.', points: 50, createdAt: new Date(), updatedAt: new Date() } },
-        { upsert: true },
-      );
+      await this.rewardsService.award(memberId, 'profile', `profile:${memberId}`);
     }
 
     return {
@@ -139,7 +137,7 @@ async createFamilyMember(memberId: string, data: {
     invitationExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
   });
 
-  await this.awardFamilyReward(memberId, String(member._id));
+  await this.rewardsService.award(memberId, 'family', `family:${member._id}`);
 
   return {
     id: member._id,
@@ -151,25 +149,6 @@ async createFamilyMember(memberId: string, data: {
     inviteToken,
   };
 }
-
-  private async awardFamilyReward(memberId: string, referenceId: string) {
-    return this.memberModel.db.collection('rewards').updateOne(
-      { memberId, referenceId },
-      {
-        $setOnInsert: {
-          memberId,
-          referenceId,
-          type: 'family',
-          title: 'Family member added',
-          description: 'You added someone to your care circle.',
-          points: 25,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-      },
-      { upsert: true },
-    );
-  }
 
   async resendFamilyInvite(memberId: string, familyMemberId: string) {
   const member = await this.memberModel.findOne({ _id: familyMemberId, primaryMemberId: memberId });

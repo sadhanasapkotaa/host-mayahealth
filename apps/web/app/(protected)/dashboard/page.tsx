@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Award } from "lucide-react";
 import { api } from "@/lib/api/client";
 import { getMember } from "@/lib/auth/session";
 import {
@@ -44,14 +46,32 @@ export default function DashboardPage() {
   const firstName = member?.fullName?.split(" ")[0] || "there";
   return (
     <>
-      <div className="dashboard-intro">
-        <p className="eyebrow">Wednesday, September 4, 2026</p>
-        <h1 className="mt-3 font-serif text-5xl tracking-tight text-balance">
-          Good morning, {firstName}.
-        </h1>
-        <p className="mt-3 max-w-xl text-base leading-7 text-muted-foreground">
-          Your MayaHealth, thoughtfully organized in one secure place.
-        </p>
+      <div className="dashboard-intro flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="eyebrow">Wednesday, September 4, 2026</p>
+          <h1 className="mt-3 font-serif text-5xl tracking-tight text-balance">
+            Good morning, {firstName}.
+          </h1>
+          <p className="mt-3 max-w-xl text-base leading-7 text-muted-foreground">
+            Your MayaHealth, thoughtfully organized in one secure place.
+          </p>
+        </div>
+        <Link
+          href="/rewards"
+          className="flex shrink-0 items-center gap-3 rounded-2xl border bg-card px-5 py-4"
+        >
+          <span className="rounded-full bg-secondary p-2 text-primary">
+            <Award className="size-5" />
+          </span>
+          <span>
+            <span className="block text-2xl font-semibold">
+              {overview?.rewardPoints}
+            </span>
+            <span className="block text-xs text-muted-foreground">
+              Reward points
+            </span>
+          </span>
+        </Link>
       </div>
       {member ? <MayaIdCard member={member} /> : <MayaIdSkeleton />}
       <div className="dashboard-section">
@@ -68,7 +88,10 @@ export default function DashboardPage() {
       {overview ? (
         <div className="dashboard-content-grid">
           <RecentActivity activities={overview.recentActivity || []} />
-          <DashboardCards />
+          <DashboardCards
+            medications={overview.medications}
+            family={overview.family}
+          />
         </div>
       ) : (
         <div

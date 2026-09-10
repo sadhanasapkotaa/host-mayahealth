@@ -1,6 +1,8 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 
+export type RewardType = 'profile' | 'family' | 'hospital' | 'medication';
+
 export type RewardDocument = HydratedDocument<Reward>;
 
 @Schema({ timestamps: true })
@@ -8,8 +10,8 @@ export class Reward {
   @Prop({ required: true, index: true })
   memberId: string;
 
-  @Prop({ required: true, enum: ['profile', 'family', 'hospital'] })
-  type: 'profile' | 'family' | 'hospital';
+  @Prop({ required: true, enum: ['profile', 'family', 'hospital', 'medication'] })
+  type: RewardType;
 
   @Prop({ required: true })
   title: string;

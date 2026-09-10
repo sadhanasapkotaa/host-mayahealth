@@ -1,7 +1,19 @@
 import Link from "next/link";
 import { FiArrowUpRight, FiPlus } from "react-icons/fi";
+import type { HealthOverview } from "@/types";
 
-export function DashboardCards() {
+type Medication = HealthOverview["medications"][number];
+type FamilyMember = HealthOverview["family"][number];
+
+export function DashboardCards({
+  medications,
+  family,
+}: {
+  medications: Medication[];
+  family: FamilyMember[];
+}) {
+  const upcomingMedications = medications.slice(0, 4);
+
   return (
     <div className="dashboard-lower-grid">
       <section className="panel visits-card" aria-labelledby="taking-now-title">
@@ -20,24 +32,33 @@ export function DashboardCards() {
           </Link>
         </div>
         <div className="medication-list">
-          <div className="medicine-row">
-            <div>
-              <p className="font-medium">Amoxicillin 500mg</p>
-              <p className="text-xs text-muted-foreground">
-                1 tablet · 3× daily
-              </p>
-            </div>
-            <span className="medicine-alert">4 days left</span>
-          </div>
-          <div className="medicine-row">
-            <div>
-              <p className="font-medium">Vitamin D3</p>
-              <p className="text-xs text-muted-foreground">
-                1 capsule · weekly
-              </p>
-            </div>
-            <span className="text-xs text-muted-foreground">Ongoing</span>
-          </div>
+          {upcomingMedications.length ? (
+            upcomingMedications.map((medication) => (
+              <div className="medicine-row" key={String(medication._id)}>
+                <div>
+                  <p className="font-medium">{medication.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {[medication.dosage, medication.frequency]
+                      .filter(Boolean)
+                      .join(" · ") || "No dosage details"}
+                  </p>
+                </div>
+                <span
+                  className={
+                    medication.status === "active"
+                      ? "text-xs text-muted-foreground"
+                      : "medicine-alert"
+                  }
+                >
+                  {medication.status === "active" ? "Ongoing" : "Inactive"}
+                </span>
+              </div>
+            ))
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              No medications added yet.
+            </p>
+          )}
         </div>
       </section>
       <section className="panel loyalty-card" aria-labelledby="loyalty-title">
@@ -59,16 +80,19 @@ export function DashboardCards() {
       <section className="panel family-card" aria-labelledby="family-title">
         <p className="eyebrow">Family</p>
         <h2 id="family-title" className="mt-2 font-serif text-2xl">
-          3 linked members
+          {family.length} linked member{family.length === 1 ? "" : "s"}
         </h2>
         <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
-          You have view access to Aashish and Sunita, and full access to Riya
-          (dependent).
+          {family.length
+            ? `Linked: ${family.map((member) => member.fullName).join(", ")}`
+            : "You haven't linked any family members yet."}
         </p>
         <div className="member-bubbles">
-          <span>A</span>
-          <span>S</span>
-          <span>R</span>
+          {family.map((member) => (
+            <span key={String(member._id)}>
+              {member.fullName.charAt(0).toUpperCase()}
+            </span>
+          ))}
           <button type="button" aria-label="Link another family member">
             <FiPlus aria-hidden="true" />
           </button>
@@ -88,9 +112,9 @@ export function TrustFooter() {
         Your health information is encrypted and private. MayaHealth never
         shares your data without your consent.
       </p>
-      <Link href="/settings">
+      {/* <Link href="/settings">
         Privacy & trust <span aria-hidden="true">→</span>
-      </Link>
+      </Link> */}
     </footer>
   );
 }

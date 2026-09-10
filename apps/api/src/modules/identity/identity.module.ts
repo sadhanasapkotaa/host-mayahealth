@@ -5,11 +5,14 @@ import { PassportModule } from '@nestjs/passport';
 import { Member, MemberSchema } from './member.schema.js';
 import { MembersController } from './members.controller.js';
 import { MembersService } from './members.service.js';
+import { RewardsModule } from '../rewards/reward.module.js';
 @Module({
   imports: [
     PassportModule.register({
       defaultStrategy: 'jwt',
     }),
+
+    RewardsModule,
 
     MongooseModule.forFeature([
       {
