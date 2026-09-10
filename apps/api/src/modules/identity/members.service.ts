@@ -27,42 +27,70 @@ export class MembersService {
     private readonly rewardsService: RewardsService,
   ) {}
 
-  async updateProfile(
-    memberId: string,
-    updateProfileDto: UpdateProfileDto,
-  ) {
-    const member = await this.memberModel.findByIdAndUpdate(
-      memberId,
-      {
-        $set: {
-          ...updateProfileDto,
-          ...(updateProfileDto.fullName && {
-            fullName: updateProfileDto.fullName.trim(),
-          }),
-        },
-      },
-      {
-        new: true,
-        runValidators: true,
-      },
-    );
+async updateProfile(
+  memberId: string,
+  updateProfileDto: UpdateProfileDto,
+) {
+  const update: Record<string, unknown> = {};
 
-    if (!member) {
-      throw new NotFoundException('Member not found');
-    }
-
-    const profileFields = [member.fullName, member.email, member.phone, member.dateOfBirth];
-    if (profileFields.every(Boolean)) {
-      await this.rewardsService.award(memberId, 'profile', `profile:${memberId}`);
-    }
-
-    return {
-      mayaId: member.mayaId,
-      fullName: member.fullName,
-      email: member.email,
-      preferredLanguage: member.preferredLanguage,
-    };
+  if (updateProfileDto.fullName !== undefined) {
+    update.fullName = updateProfileDto.fullName.trim();
   }
+
+  if (updateProfileDto.preferredLanguage !== undefined) {
+    update.preferredLanguage = updateProfileDto.preferredLanguage;
+  }
+
+  if (updateProfileDto.bloodGroup !== undefined) {
+    update.bloodGroup = updateProfileDto.bloodGroup;
+  }
+
+  if (updateProfileDto.allergies !== undefined) {
+    update.allergies = updateProfileDto.allergies;
+  }
+
+  if (updateProfileDto.avatarUrl !== undefined) {
+    update.avatarUrl = updateProfileDto.avatarUrl;
+  }
+
+  const member = await this.memberModel.findByIdAndUpdate(
+    memberId,
+    { $set: update },
+    {
+      new: true,
+      runValidators: true,
+    },
+  );
+
+  if (!member) {
+    throw new NotFoundException('Member not found');
+  }
+
+  const profileFields = [
+    member.fullName,
+    member.email,
+    member.phone,
+    member.dateOfBirth,
+  ];
+
+  if (profileFields.every(Boolean)) {
+    await this.rewardsService.award(
+      memberId,
+      'profile',
+      `profile:${memberId}`,
+    );
+  }
+
+  return {
+    mayaId: member.mayaId,
+    fullName: member.fullName,
+    email: member.email,
+    preferredLanguage: member.preferredLanguage,
+    bloodGroup: member.bloodGroup,
+    allergies: member.allergies,
+    avatarUrl: member.avatarUrl,
+  };
+}
 
   async changePassword(
   memberId: string,

@@ -10,6 +10,8 @@ export type Member = {
   bloodGroup?: string;
   preferredLanguage?: string;
   isActive?: boolean;
+  allergies?: { type: string; value: string }[];
+  avatarUrl?: string;
 };
 export type Session = { accessToken: string; refreshToken: string; member: Member }
 export type ApiError = { message?: string | string[] }

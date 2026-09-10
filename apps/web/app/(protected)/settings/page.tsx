@@ -126,7 +126,7 @@ export default function SettingsPage() {
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 className="font-display text-2xl tracking-tight">
-                My profile
+                Personal details
               </h2>
 
               <p className="mt-1 text-sm text-muted-foreground">

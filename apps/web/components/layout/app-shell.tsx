@@ -5,6 +5,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { logout } from "@/lib/api/client";
 import { getMember } from "@/lib/auth/session";
 import { useLanguage } from "@/components/language/language-provider";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { LogOut, UserRound } from "lucide-react";
 
 const items = [
   ["dashboard", "Overview"],
@@ -76,16 +83,37 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
 
-          <button
-            className="profile-button"
-            onClick={async () => {
-              await logout();
-              router.push("/login");
-            }}
-            aria-label="Sign out"
-          >
-            <span className="avatar">{initials}</span>
-          </button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <button
+                  type="button"
+                  className="profile-button relative "
+                  aria-label="Open profile menu"
+                />
+              }
+            >
+              <span className="avatar">{initials}</span>
+            </DropdownMenuTrigger>
+
+            <DropdownMenuContent align="end" className="] bg-white min-w-44">
+              <DropdownMenuItem onClick={() => router.push("/profile")}>
+                <UserRound />
+                Profile
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={async () => {
+                  await logout();
+                  router.push("/login");
+                }}
+              >
+                <LogOut />
+                Sign out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
 

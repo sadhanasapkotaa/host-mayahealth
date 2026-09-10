@@ -3,6 +3,33 @@ import { HydratedDocument } from 'mongoose';
 
 export type MemberDocument = HydratedDocument<Member>;
 
+export const BLOOD_GROUPS = [
+  'A+',
+  'A-',
+  'B+',
+  'B-',
+  'AB+',
+  'AB-',
+  'O+',
+  'O-',
+  'Unknown',
+] as const;
+export type BloodGroup = (typeof BLOOD_GROUPS)[number];
+
+export const ALLERGY_TYPES = ['medication', 'food', 'other'] as const;
+export type AllergyType = (typeof ALLERGY_TYPES)[number];
+
+@Schema({ _id: false })
+export class Allergy {
+  @Prop({ required: true, enum: ALLERGY_TYPES })
+  type: AllergyType;
+
+  @Prop({ required: true, trim: true })
+  value: string;
+}
+
+export const AllergySchema = SchemaFactory.createForClass(Allergy);
+
 @Schema({
   timestamps: true,
   collection: 'members',
@@ -42,6 +69,15 @@ export class Member {
     enum: ['en', 'ne'],
   })
   preferredLanguage: 'en' | 'ne';
+
+  @Prop({ enum: BLOOD_GROUPS })
+  bloodGroup?: BloodGroup;
+
+  @Prop({ type: [AllergySchema], default: [] })
+  allergies: Allergy[];
+
+  @Prop()
+  avatarUrl?: string;
 
   @Prop({ default: true })
   isActive: boolean;

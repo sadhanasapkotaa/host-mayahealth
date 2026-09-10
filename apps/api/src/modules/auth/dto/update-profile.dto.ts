@@ -1,17 +1,44 @@
+import { Type } from 'class-transformer';
 import {
+  IsArray,
   IsIn,
   IsOptional,
   IsString,
-  MinLength,
+  MaxLength,
+  ValidateNested,
 } from 'class-validator';
+
+class AllergyDto {
+  @IsIn(['medication', 'food', 'other'])
+  type: 'medication' | 'food' | 'other';
+
+  @IsString()
+  @MaxLength(120)
+  value: string;
+}
 
 export class UpdateProfileDto {
   @IsOptional()
   @IsString()
-  @MinLength(2)
+  @MaxLength(120)
   fullName?: string;
 
   @IsOptional()
   @IsIn(['en', 'ne'])
   preferredLanguage?: 'en' | 'ne';
+
+  @IsOptional()
+  @IsIn(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'])
+  bloodGroup?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => AllergyDto)
+  allergies?: AllergyDto[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(3_000_000)
+  avatarUrl?: string;
 }
