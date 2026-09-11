@@ -9,6 +9,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { AiModule } from './modules/ai/ai.module.js';
+import { StaffAuthModule } from './modules/staff/staff-auth.module.js';
 
 @Module({
 imports: [
@@ -29,6 +30,7 @@ imports: [
     AuthModule,
     HealthModule,
     AiModule,
+    StaffAuthModule,
   ],
 
   controllers: [AppController],
