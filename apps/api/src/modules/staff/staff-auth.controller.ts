@@ -1,15 +1,14 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { StaffAuthService } from './staff-auth.service.js';
-import { StaffLoginDto, StaffRegisterDto } from './dto/staff-auth.dto.js';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, UseGuards } from '@nestjs/common';
+import { Request } from 'express';
+import { StaffAuthService, StaffAuthUser } from './staff-auth.service.js';
+import { AddStaffDto, ChangePasswordDto, StaffLoginDto, StaffTokenDto } from './dto/staff-auth.dto.js';
+import { StaffJwtGuard } from './staff-jwt.guard.js';
+
+type StaffRequest = Request & { user: StaffAuthUser };
 
 @Controller('staff-auth')
 export class StaffAuthController {
   constructor(private readonly staffAuthService: StaffAuthService) {}
-
-  @Post('register')
-  register(@Body() dto: StaffRegisterDto) {
-    return this.staffAuthService.register(dto);
-  }
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
@@ -19,13 +18,32 @@ export class StaffAuthController {
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  refresh(@Body('refreshToken') refreshToken: string) {
-    return this.staffAuthService.refresh(refreshToken);
+  refresh(@Body() dto: StaffTokenDto) {
+    return this.staffAuthService.refresh(dto.refreshToken);
   }
 
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  logout(@Body('refreshToken') refreshToken: string) {
-    return this.staffAuthService.logout(refreshToken);
+  logout(@Body() dto: StaffTokenDto) {
+    return this.staffAuthService.logout(dto.refreshToken);
+  }
+
+  @Post('change-password')
+  @UseGuards(StaffJwtGuard)
+  @HttpCode(HttpStatus.OK)
+  changePassword(@Req() request: StaffRequest, @Body() dto: ChangePasswordDto) {
+    return this.staffAuthService.changePassword(request.user, dto);
+  }
+
+  @Post('staff')
+  @UseGuards(StaffJwtGuard)
+  addStaff(@Req() request: StaffRequest, @Body() dto: AddStaffDto) {
+    return this.staffAuthService.addStaff(request.user, dto);
+  }
+
+  @Get('staff')
+  @UseGuards(StaffJwtGuard)
+  listStaff(@Req() request: StaffRequest) {
+    return this.staffAuthService.listStaff(request.user);
   }
 }

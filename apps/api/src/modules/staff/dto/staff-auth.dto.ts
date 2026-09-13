@@ -1,36 +1,30 @@
-import { IsEmail, IsIn, IsString, MinLength } from 'class-validator';
-import { STAFF_ROLES } from '././../staff.schema.js';
-import type { StaffRole } from '././../staff.schema.js';
+import { IsOptional, IsString, MinLength } from 'class-validator';
 
-export class StaffRegisterDto {
+export class AddStaffDto {
   @IsString()
   @MinLength(2)
   fullName: string;
+}
 
-  @IsEmail()
-  email: string;
+export class ChangePasswordDto {
+  @IsString()
+  @MinLength(1)
+  currentPassword: string;
 
   @IsString()
   @MinLength(12)
-  password: string;
-
-  @IsString()
-  pharmacyId: string;
-
-  @IsString()
-  pharmacyName: string;
-
-  @IsIn(STAFF_ROLES)
-  role: StaffRole;
+  newPassword: string;
 }
 
 export class StaffLoginDto {
-  @IsEmail()
-  email: string;
+  @IsString()
+  staffId: string;
 
   @IsString()
   password: string;
+}
 
+export class StaffTokenDto {
   @IsString()
-  pharmacyId: string;
+  refreshToken: string;
 }

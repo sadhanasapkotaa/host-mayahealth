@@ -2,20 +2,45 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { PassportModule } from '@nestjs/passport';
 import { MongooseModule } from '@nestjs/mongoose';
+import { JwtModule } from '@nestjs/jwt';
+
 import { Staff, StaffSchema } from './staff.schema.js';
+import {
+  StaffRefreshToken,
+  StaffRefreshTokenSchema,
+} from './staff-refresh-token.schema.js';
+
 import { StaffAuthController } from './staff-auth.controller.js';
 import { StaffAuthService } from './staff-auth.service.js';
 import { StaffJwtStrategy } from './staff-jwt.strategy.js';
 
 @Module({
   imports: [
-    ConfigModule,
-    PassportModule,
-    // TODO: enable this model after the database integration is approved.
-    MongooseModule.forFeature([{ name: Staff.name, schema: StaffSchema }]),
+  ConfigModule,
+  PassportModule.register({ defaultStrategy: 'staff-jwt' }),
+  JwtModule.register({}),
+    MongooseModule.forFeature([
+      {
+        name: Staff.name,
+        schema: StaffSchema,
+      },
+      {
+        name: StaffRefreshToken.name,
+        schema: StaffRefreshTokenSchema,
+      },
+    ]),
   ],
+
   controllers: [StaffAuthController],
-  providers: [StaffAuthService, StaffJwtStrategy],
-  exports: [StaffAuthService, StaffJwtStrategy],
+
+  providers: [
+    StaffAuthService,
+    StaffJwtStrategy,
+  ],
+
+  exports: [
+    StaffAuthService,
+    StaffJwtStrategy,
+  ],
 })
 export class StaffAuthModule {}
