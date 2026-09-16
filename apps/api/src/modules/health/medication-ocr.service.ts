@@ -105,10 +105,18 @@ export class MedicationOcrService {
   }
 
   private parseResult(rawText: string): OcrMedicationResult {
-    const cleaned = rawText.replace(/```json|```/g, '').trim();
+    const cleaned = rawText
+      .replace(/```json|```/gi, '')
+      .trim();
+    const jsonStart = cleaned.indexOf('{');
+    const jsonEnd = cleaned.lastIndexOf('}');
+    const jsonText =
+      jsonStart >= 0 && jsonEnd > jsonStart
+        ? cleaned.slice(jsonStart, jsonEnd + 1)
+        : cleaned;
 
     try {
-      const parsed = JSON.parse(cleaned) as OcrMedicationResult;
+      const parsed = JSON.parse(jsonText) as OcrMedicationResult;
 
       if (!Array.isArray(parsed.medications)) {
         return { medications: [] };

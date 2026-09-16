@@ -210,4 +210,19 @@ async deactivateAccount(memberId: string) {
     message: 'Account deactivated successfully',
   };
 }
+
+async lookupByPhone(phone?: string) {
+  const normalized = (phone ?? '').replace(/\D/g, '');
+ 
+  if (!normalized) {
+    return { member: null };
+  }
+ 
+  const member = await this.memberModel
+    .findOne({ phone_number: normalized })
+    .select('-passwordHash -invitationTokenHash')
+    .lean();
+ 
+  return { member: member ?? null };
+}
 }

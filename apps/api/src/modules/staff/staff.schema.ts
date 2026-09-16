@@ -2,6 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 
 export type StaffDocument = HydratedDocument<Staff>;
+
 export const STAFF_ROLES = ['pharmacist', 'admin'] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
@@ -13,7 +14,12 @@ export class Staff {
   @Prop({ required: true, trim: true })
   fullName: string;
 
-  @Prop({ required: true, lowercase: true, trim: true, unique: true })
+  @Prop({
+    required: true,
+    lowercase: true,
+    trim: true,
+    unique: true,
+  })
   email: string;
 
   @Prop({ required: true, select: false })
@@ -33,4 +39,8 @@ export class Staff {
 }
 
 export const StaffSchema = SchemaFactory.createForClass(Staff);
-StaffSchema.index({ pharmacyId: 1, email: 1 }, { unique: true });
+
+StaffSchema.index(
+  { pharmacyId: 1, email: 1 },
+  { unique: true },
+);

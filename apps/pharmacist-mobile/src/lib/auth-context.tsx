@@ -1,25 +1,28 @@
-import React, {
+import {
   createContext,
+  ReactNode,
   useContext,
   useEffect,
   useState,
-  ReactNode,
 } from "react";
 import { AppState } from "react-native";
-import * as SecureStore from "expo-secure-store";
-import { apiClient, AuthTokens, StaffUser } from "./api-client";
+import {
+  apiClient,
+  deleteStoredValue,
+  getStoredValue,
+  setStoredValue,
+  StaffUser,
+} from "./api-client";
+
+export type AuthState =
+  "loading" | "unauthenticated" | "needsPasswordChange" | "authenticated";
 
 interface AuthContextType {
   user: StaffUser | null;
+  authState: AuthState;
   isLoading: boolean;
   isAuthenticated: boolean;
   sessionExpiredMessage: string | null;
-  register: (
-    fullName: string,
-    password: string,
-    pharmacyName: string,
-    role: string,
-  ) => Promise<void>;
   login: (staffId: string, password: string) => Promise<void>;
   changePassword: (
     currentPassword: string,
@@ -33,6 +36,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<StaffUser | null>(null);
+  const [mustChangePassword, setMustChangePassword] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [sessionExpiredMessage, setSessionExpiredMessage] = useState<
     string | null
@@ -63,14 +67,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshStoredSession = async () => {
     const tokens = await apiClient.getStoredTokens();
-    if (!tokens) return;
+    if (!tokens) {
+      setUser(null);
+      setMustChangePassword(false);
+      return;
+    }
     const accessToken = await apiClient.silentRefresh(tokens.refreshToken);
     if (!accessToken) {
       setUser(null);
+      setMustChangePassword(false);
       return;
     }
-    const userData = await SecureStore.getItemAsync("staffUser");
-    if (userData) setUser(JSON.parse(userData) as StaffUser);
+    const [userData, storedMustChange] = await Promise.all([
+      getStoredValue("staffUser"),
+      getStoredValue("mustChangePassword"),
+    ]);
+    if (userData) {
+      const restoredUser = JSON.parse(userData) as StaffUser;
+      const forced =
+        storedMustChange === "true" || restoredUser.mustChangePassword === true;
+      setUser({ ...restoredUser, mustChangePassword: forced });
+      setMustChangePassword(forced);
+    }
   };
 
   const bootstrapAsync = async () => {
@@ -80,32 +98,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error("[v0] Bootstrap error:", e);
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  const register = async (
-    fullName: string,
-    password: string,
-    pharmacyName: string,
-    role: string,
-  ) => {
-    try {
-      const response = await apiClient.request<any>("/staff-auth/register", {
-        method: "POST",
-        body: JSON.stringify({ fullName, password, pharmacyName, role }),
-      });
-      await apiClient.saveTokens({
-        accessToken: response.accessToken,
-        refreshToken: response.refreshToken,
-      });
-      await SecureStore.setItemAsync(
-        "staffUser",
-        JSON.stringify(response.staff),
-      );
-      setUser(response.staff);
-    } catch (e) {
-      console.error("[v0] Register error:", e);
-      throw e;
     }
   };
 
@@ -119,11 +111,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         accessToken: response.accessToken,
         refreshToken: response.refreshToken,
       });
-      await SecureStore.setItemAsync(
-        "staffUser",
-        JSON.stringify(response.staff),
-      );
-      setUser(response.staff);
+      const forced = response.staff.mustChangePassword === true;
+      await Promise.all([
+        setStoredValue("staffUser", JSON.stringify(response.staff)),
+        setStoredValue("mustChangePassword", String(forced)),
+      ]);
+      setUser({ ...response.staff, mustChangePassword: forced });
+      setMustChangePassword(forced);
       setSessionExpiredMessage(null);
     } catch (e) {
       console.error("[v0] Login error:", e);
@@ -144,8 +138,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
     const updatedUser =
       response.staff ?? ({ ...user, mustChangePassword: false } as StaffUser);
-    await SecureStore.setItemAsync("staffUser", JSON.stringify(updatedUser));
-    setUser(updatedUser);
+    await Promise.all([
+      setStoredValue("staffUser", JSON.stringify(updatedUser)),
+      setStoredValue("mustChangePassword", "false"),
+    ]);
+    setUser({ ...updatedUser, mustChangePassword: false });
+    setMustChangePassword(false);
   };
 
   const logout = async () => {
@@ -162,8 +160,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
       await apiClient.clearTokens();
-      await SecureStore.deleteItemAsync("staffUser");
+      await Promise.all([
+        deleteStoredValue("staffUser"),
+        deleteStoredValue("mustChangePassword"),
+      ]);
       setUser(null);
+      setMustChangePassword(false);
       setSessionExpiredMessage(null);
     } catch (e) {
       console.error("[v0] Logout error:", e);
@@ -175,12 +177,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSessionExpiredMessage(null);
   };
 
+  const authState: AuthState = isLoading
+    ? "loading"
+    : !user
+      ? "unauthenticated"
+      : mustChangePassword
+        ? "needsPasswordChange"
+        : "authenticated";
+
   const value: AuthContextType = {
     user,
+    authState,
     isLoading,
-    isAuthenticated: !!user,
+    isAuthenticated: authState === "authenticated",
     sessionExpiredMessage,
-    register,
     login,
     changePassword,
     logout,

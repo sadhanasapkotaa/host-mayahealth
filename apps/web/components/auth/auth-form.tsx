@@ -4,19 +4,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api/client";
 import { saveSession } from "@/lib/auth/session";
-import { validateEmail, validatePassword } from "@/lib/validations/auth";
+import { validatePhone, validatePassword } from "@/lib/validations/auth";
 import type { Session } from "@/types";
 import { Spinner } from "@/components/ui/spinner";
 
 type FieldErrors = {
   fullName?: string;
-  email?: string;
+  phoneNumber?: string;
   password?: string;
   form?: string;
 };
 
 function validateField(
-  name: "fullName" | "email" | "password",
+  name: "fullName" | "phoneNumber" | "password",
   value: string,
   mode: "login" | "register",
 ): string | undefined {
@@ -25,9 +25,9 @@ function validateField(
     if (mode === "register" && value.trim().length < 2)
       return "Full name must be at least 2 characters.";
   }
-  if (name === "email") {
-    if (!value.trim()) return "Enter your email address.";
-    if (!validateEmail(value)) return "Enter a valid email address.";
+  if (name === "phoneNumber") {
+    if (!value.trim()) return "Enter your phone number.";
+    if (!validatePhone(value)) return "Enter a valid 10-digit mobile number.";
   }
   if (name === "password") {
     if (!value) return "Enter your password.";
@@ -42,11 +42,11 @@ function getErrorMessage(err: unknown, mode: "login" | "register"): string {
     return "Unable to connect. Check your internet connection and try again.";
   }
   const status = (err as { status?: number } | undefined)?.status;
-  if (status === 401) return "Incorrect email or password.";
+  if (status === 401) return "Incorrect phone number or password.";
   if (status === 404 && mode === "login")
-    return "No account found with that email.";
+    return "No account found with that phone number.";
   if (status === 409 && mode === "register")
-    return "An account with this email already exists.";
+    return "An account with this phone number already exists.";
   if (status === 422) return "Some of the details you entered aren't valid.";
   if (status && status >= 500)
     return "Something went wrong on our end. Please try again shortly.";
@@ -59,7 +59,10 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
 
-  function handleBlur(name: "fullName" | "email" | "password", value: string) {
+  function handleBlur(
+    name: "fullName" | "phoneNumber" | "password",
+    value: string,
+  ) {
     const message = validateField(name, value, mode);
     setErrors((prev) => ({ ...prev, [name]: message }));
   }
@@ -71,19 +74,19 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const email = String(form.get("email") ?? "");
+    const phoneNumber = String(form.get("phoneNumber") ?? "");
     const password = String(form.get("password") ?? "");
     const fullName = String(form.get("fullName") ?? "");
 
     const nextErrors: FieldErrors = {
-      email: validateField("email", email, mode),
+      phoneNumber: validateField("phoneNumber", phoneNumber, mode),
       password: validateField("password", password, mode),
       fullName:
         mode === "register"
           ? validateField("fullName", fullName, mode)
           : undefined,
     };
-    if (nextErrors.email || nextErrors.password || nextErrors.fullName) {
+    if (nextErrors.phoneNumber || nextErrors.password || nextErrors.fullName) {
       setErrors(nextErrors);
       return;
     }
@@ -94,13 +97,13 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
       if (mode === "register") {
         await api("/auth/register", {
           method: "POST",
-          body: JSON.stringify({ email, password, fullName }),
+          body: JSON.stringify({ phoneNumber, password, fullName }),
         });
         router.push("/login?registered=1");
       } else {
         const session = await api<Session>("/auth/login", {
           method: "POST",
-          body: JSON.stringify({ email, password }),
+          body: JSON.stringify({ phoneNumber, password }),
         });
         saveSession(session);
         router.push("/dashboard");
@@ -172,25 +175,28 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
               </label>
             )}
             <label className="flex flex-col gap-2 text-sm font-medium">
-              Email address
+              Phone number
               <input
-                name="email"
-                type="email"
+                name="phoneNumber"
+                type="tel"
+                inputMode="numeric"
                 className="field"
-                placeholder="you@example.com"
-                autoComplete="email"
-                aria-invalid={Boolean(errors.email)}
-                aria-describedby={errors.email ? "email-error" : undefined}
-                onBlur={(e) => handleBlur("email", e.target.value)}
-                onChange={() => clearFieldError("email")}
+                placeholder="98XXXXXXXX"
+                autoComplete="tel"
+                aria-invalid={Boolean(errors.phoneNumber)}
+                aria-describedby={
+                  errors.phoneNumber ? "phoneNumber-error" : undefined
+                }
+                onBlur={(e) => handleBlur("phoneNumber", e.target.value)}
+                onChange={() => clearFieldError("phoneNumber")}
               />
-              {errors.email && (
+              {errors.phoneNumber && (
                 <span
-                  id="email-error"
+                  id="phoneNumber-error"
                   role="alert"
                   className="text-xs text-destructive"
                 >
-                  {errors.email}
+                  {errors.phoneNumber}
                 </span>
               )}
             </label>

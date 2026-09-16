@@ -15,8 +15,10 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { Request } from 'express';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { StaffJwtGuard } from '../staff/staff-jwt.guard.js';
 import { HealthService } from './health.service.js';
 import { MedicationOcrService } from './medication-ocr.service.js';
+import { CreatePurchaseDto } from './dto/create-purchase.dto.js';
 
 interface AuthenticatedRequest extends Request {
   user: {
@@ -24,6 +26,13 @@ interface AuthenticatedRequest extends Request {
     mayaId: string;
   };
 }
+type StaffRequest = Request & {
+  user: {
+    staffId: string;
+    pharmacyId: string;
+    role: 'pharmacist' | 'admin';
+  };
+};
 
 @Controller('health')
 export class HealthController {
@@ -134,10 +143,23 @@ export class HealthController {
     return this.healthService.deleteMedication(request.user.memberId, id);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(StaffJwtGuard)
   @Post('medications/ocr')
   @UseInterceptors(FileInterceptor('file'))
   ocrMedication(@UploadedFile() file: Express.Multer.File) {
     return this.medicationOcrService.processPrescription(file);
   }
+  @Post('purchases')
+    @UseGuards(StaffJwtGuard)
+    createPurchase(
+      @Req() request: StaffRequest,
+      @Body() dto: CreatePurchaseDto,
+    ) {
+      return this.healthService.createPurchase(
+        request.user,
+        dto,
+      );
+    }
+
+  
 }

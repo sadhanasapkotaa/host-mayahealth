@@ -1,16 +1,16 @@
-import { useAuth } from "@/lib/auth-context";
-import { Redirect, Stack } from "expo-router";
+import { Stack } from "expo-router";
 
 export default function AppLayout() {
-  const auth = useAuth();
-
-  if (auth.isLoading) return null;
-  if (!auth.isAuthenticated) return <Redirect href="/" />;
-
   return (
     <Stack>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="profile" options={{ headerShown: false }} />
+      <Stack.Screen name="lookup" options={{ headerShown: false }} />
+      <Stack.Screen name="consent" options={{ headerShown: false }} />
+      <Stack.Screen name="otp" options={{ headerShown: false }} />
+      <Stack.Screen name="purchase" options={{ headerShown: false }} />
+      <Stack.Screen name="add-staff" options={{ headerShown: false }} />
+      <Stack.Screen name="staff-list" options={{ headerShown: false }} />
     </Stack>
   );
 }

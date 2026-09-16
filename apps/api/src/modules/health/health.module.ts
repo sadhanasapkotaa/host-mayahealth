@@ -6,6 +6,10 @@ import { HealthController } from './health.controller.js';
 import { HealthService } from './health.service.js';
 import { MedicationOcrService } from './medication-ocr.service.js';
 import { SupportTicket, SupportTicketSchema } from './support-ticket.schema.js';
+import {
+  Purchase,
+  PurchaseSchema,
+} from './purchase.schema.js';
 
 import {
   MedicalRecord,
@@ -51,7 +55,12 @@ import { IdentityModule } from '../identity/identity.module.js';
         name: SupportTicket.name,
         schema: SupportTicketSchema,
       },
+      {
+      name: Purchase.name,
+      schema: PurchaseSchema,
+    },
     ]),
+     RewardsModule,
   ],
 
   controllers: [HealthController],

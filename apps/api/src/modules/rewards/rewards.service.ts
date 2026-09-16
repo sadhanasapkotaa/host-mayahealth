@@ -26,11 +26,12 @@ const REWARD_RULES: Record<RewardType, RewardRule> = {
     title: 'Hospital visit logged',
     description: 'You recorded a hospital visit.',
   },
-  medication: {
-    points: 5,
-    title: 'Medication added',
-    description: 'You added a medication to your list.',
-  },
+ medication: {
+  points: 100,
+  title: 'Medication purchased',
+  description: 'You purchased medication from a MayaHealth pharmacy.',
+},
+  
 };
 
 const TIERS = [
@@ -38,6 +39,7 @@ const TIERS = [
   { name: 'Wellness Builder', at: 100 },
   { name: 'Health Champion', at: 250 },
   { name: 'Maya Legend', at: 500 },
+  
 ];
 
 @Injectable()

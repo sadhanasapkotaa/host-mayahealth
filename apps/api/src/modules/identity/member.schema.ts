@@ -50,13 +50,20 @@ export class Member {
   fullName: string;
 
   @Prop({
-    required: true,
     unique: true,
-    lowercase: true,
+    sparse: true,
     trim: true,
     index: true,
   })
-  email: string;
+  phone_number?: string;
+
+  @Prop({
+    lowercase: true,
+    trim: true,
+    unique: true,
+    sparse: true,
+  })
+  email?: string;
 
   @Prop({
     required: true,

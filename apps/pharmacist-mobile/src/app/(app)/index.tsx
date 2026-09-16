@@ -1,96 +1,66 @@
-import React from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import {
   Header,
   PrimaryButton,
   Screen,
 } from "@/components/enrollment-primitives";
-import { Colors, Spacing } from "@/constants/theme";
 import { storeConfig } from "@/config/store-config";
+import { Colors } from "@/constants/theme";
 import { useAuth } from "@/lib/auth-context";
 import { useRouter } from "expo-router";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const palette = Colors.light;
 
-export default function ProfileScreen() {
-  const auth = useAuth();
+export default function HomeScreen() {
   const router = useRouter();
-
-  const handleLogout = async () => {
-    try {
-      await auth.logout();
-      router.replace("/_auth");
-    } catch (e) {
-      console.error("[v0] Logout error:", e);
-    }
-  };
-
+  const auth = useAuth();
   return (
     <Screen>
       <SafeAreaView style={styles.safe}>
-        <ScrollView showsVerticalScrollIndicator={false}>
-          <View style={styles.header}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.topRow}>
+            <Header
+              storeName={storeConfig.storeName}
+              eyebrow="Pharmacist workspace"
+            />
             <Pressable
-              onPress={() => router.back()}
+              onPress={() => router.push("/(app)/profile")}
               accessibilityRole="button"
-              accessibilityLabel="Go back"
+              accessibilityLabel="Open profile"
+              style={styles.avatar}
             >
-              <Text style={styles.backButton}>← Back</Text>
+              <Text style={styles.avatarText}>
+                {auth.user?.fullName?.charAt(0) ?? "P"}
+              </Text>
             </Pressable>
-            <Header storeName={storeConfig.storeName} eyebrow="Staff profile" />
           </View>
-
-          <View style={styles.content}>
-            <Text style={styles.kicker}>STAFF PROFILE</Text>
-            <Text style={styles.title}>{auth.user?.fullName}</Text>
-
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Profile Information</Text>
-              <View style={styles.card}>
-                <View style={styles.row}>
-                  <Text style={styles.label}>Full Name</Text>
-                  <Text style={styles.value}>{auth.user?.fullName}</Text>
-                </View>
-                <View style={[styles.row, styles.rowDivider]}>
-                  <Text style={styles.label}>Staff ID</Text>
-                  <Text style={styles.value}>{auth.user?.staffId}</Text>
-                </View>
-                <View style={styles.row}>
-                  <Text style={styles.label}>Role</Text>
-                  <Text style={styles.value}>
-                    {auth.user?.role
-                      ? auth.user.role.charAt(0).toUpperCase() +
-                        auth.user.role.slice(1)
-                      : "Staff"}
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Pharmacy Information</Text>
-              <View style={styles.card}>
-                <View style={styles.row}>
-                  <Text style={styles.label}>Pharmacy Name</Text>
-                  <Text style={styles.value}>{auth.user?.pharmacyName}</Text>
-                </View>
-                <View style={[styles.row, styles.rowDivider]}>
-                  <Text style={styles.label}>Pharmacy ID</Text>
-                  <Text style={styles.value}>{auth.user?.pharmacyId}</Text>
-                </View>
-                <View style={styles.row}>
-                  <Text style={styles.label}>Status</Text>
-                  <Text style={[styles.value, styles.statusActive]}>
-                    Active
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            <View style={styles.actions}>
-              <PrimaryButton label="Log Out" onPress={handleLogout} />
-            </View>
+          <Text style={styles.kicker}>TODAY&apos;S WORKSPACE</Text>
+          <Text style={styles.title}>Ready for the next customer?</Text>
+          <Text style={styles.body}>
+            Look up a customer, confirm consent, and record the purchase
+            securely.
+          </Text>
+          <View style={styles.heroCard}>
+            <Text style={styles.heroLabel}>CUSTOMER ENROLLMENT</Text>
+            <Text style={styles.heroTitle}>Start a new customer visit</Text>
+            <Text style={styles.heroBody}>
+              Search by phone number or enroll someone new at the counter.
+            </Text>
+            <PrimaryButton
+              label="New Customer"
+              onPress={() => router.push("/(app)/lookup")}
+            />
+          </View>
+          <View style={styles.infoCard}>
+            <Text style={styles.infoTitle}>Fast, simple, private</Text>
+            <Text style={styles.infoText}>
+              Returning customers can go straight to a purchase. New customers
+              choose what they share.
+            </Text>
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -100,68 +70,74 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  header: { gap: Spacing.two },
-  backButton: {
-    fontSize: 16,
-    color: "#0E7490",
-    fontWeight: "600",
+  content: { paddingBottom: 36 },
+  topRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
-  content: { paddingBottom: Spacing.five },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#D9F0F5",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: { color: "#0E7490", fontSize: 18, fontWeight: "800" },
   kicker: {
-    fontSize: 13,
-    fontWeight: "600",
     color: palette.textSecondary,
-    marginTop: Spacing.three,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+    fontSize: 13,
+    fontWeight: "700",
+    letterSpacing: 1,
+    marginTop: 26,
   },
   title: {
-    fontSize: 28,
-    fontWeight: "700",
     color: palette.text,
-    marginTop: Spacing.one,
-    lineHeight: 34,
+    fontSize: 32,
+    lineHeight: 38,
+    fontWeight: "800",
+    marginTop: 8,
   },
-  section: {
-    marginTop: Spacing.four,
+  body: {
+    color: palette.textSecondary,
+    fontSize: 16,
+    lineHeight: 24,
+    marginTop: 12,
+    maxWidth: 560,
   },
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: palette.text,
-    marginBottom: Spacing.two,
+  heroCard: {
+    backgroundColor: "#E8F7FA",
+    borderRadius: 22,
+    padding: 22,
+    marginTop: 28,
+    gap: 12,
   },
-  card: {
-    borderRadius: 12,
+  heroLabel: {
+    color: "#0E7490",
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 1,
+  },
+  heroTitle: { color: palette.text, fontSize: 24, fontWeight: "800" },
+  heroBody: {
+    color: palette.textSecondary,
+    fontSize: 15,
+    lineHeight: 22,
+    marginBottom: 8,
+  },
+  infoCard: {
     borderWidth: 1,
     borderColor: "#E2E8F0",
-    padding: Spacing.three,
+    borderRadius: 18,
+    padding: 20,
+    marginTop: 18,
   },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: Spacing.two,
-  },
-  rowDivider: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
-  },
-  label: {
-    fontSize: 15,
+  infoTitle: { color: palette.text, fontSize: 18, fontWeight: "800" },
+  infoText: {
     color: palette.textSecondary,
-    fontWeight: "500",
-  },
-  value: {
     fontSize: 15,
-    color: palette.text,
-    fontWeight: "600",
-  },
-  statusActive: {
-    color: "#10B981",
-  },
-  actions: {
-    gap: Spacing.two,
-    marginTop: Spacing.four,
+    lineHeight: 22,
+    marginTop: 8,
   },
 });

@@ -1,0 +1,81 @@
+import {
+  Field,
+  Header,
+  Notice,
+  PrimaryButton,
+  Screen,
+} from "@/components/enrollment-primitives";
+import { storeConfig } from "@/config/store-config";
+import { Colors, Spacing } from "@/constants/theme";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { ScrollView, StyleSheet, Text } from "react-native";
+const palette = Colors.light;
+export default function OtpScreen() {
+  const router = useRouter();
+  const { phone } = useLocalSearchParams<{ phone?: string }>();
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const verify = () => {
+    if (code.trim().length !== 6) {
+      setError("Enter the 6-digit code the customer received.");
+      return;
+    }
+    router.push({
+      pathname: "/purchase",
+      params: { phone: phone ?? "", customerType: "verified" },
+    });
+  };
+  return (
+    <Screen>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Header storeName={storeConfig.storeName} eyebrow="Verify customer" />
+        <Text style={styles.back} onPress={() => router.back()}>
+          ← Back
+        </Text>
+        <Text style={styles.kicker}>OTP VERIFICATION</Text>
+        <Text style={styles.title}>Confirm their phone number.</Text>
+        <Text style={styles.body}>
+          A six-digit code has been sent by SMS. Ask the customer to read it to
+          you.
+        </Text>
+        <Field
+          label="Verification code"
+          value={code}
+          onChangeText={(value) => {
+            setCode(value.replace(/\D/g, ""));
+            setError("");
+          }}
+          placeholder="123456"
+          keyboardType="number-pad"
+          maxLength={6}
+        />
+        {error ? <Notice>{error}</Notice> : null}
+        <PrimaryButton label="Verify and continue" onPress={verify} />
+      </ScrollView>
+    </Screen>
+  );
+}
+const styles = StyleSheet.create({
+  content: { paddingBottom: 40, gap: Spacing.two },
+  back: { color: "#0E7490", fontSize: 17, fontWeight: "700", marginTop: 8 },
+  kicker: {
+    color: palette.textSecondary,
+    fontSize: 13,
+    fontWeight: "800",
+    letterSpacing: 1,
+    marginTop: 22,
+  },
+  title: {
+    color: palette.text,
+    fontSize: 30,
+    lineHeight: 36,
+    fontWeight: "800",
+  },
+  body: {
+    color: palette.textSecondary,
+    fontSize: 16,
+    lineHeight: 24,
+    marginBottom: 12,
+  },
+});

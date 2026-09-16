@@ -1,6 +1,3 @@
-import React, { useState } from "react";
-import { ScrollView, View, Text, StyleSheet } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import {
   Field,
   Header,
@@ -8,14 +5,17 @@ import {
   PrimaryButton,
   Screen,
 } from "@/components/enrollment-primitives";
-import { Colors, Spacing } from "@/constants/theme";
 import { storeConfig } from "@/config/store-config";
+import { Colors, Spacing } from "@/constants/theme";
 import { useAuth } from "@/lib/auth-context";
+import { useState } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const palette = Colors.light;
 
 interface LoginScreenProps {
-  onSuccess: () => void;
+  onSuccess?: () => void;
 }
 
 export function LoginScreen({ onSuccess }: LoginScreenProps) {
@@ -41,7 +41,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
     try {
       await auth.login(staffId, password);
       auth.clearSessionExpiredMessage();
-      onSuccess();
+      onSuccess?.();
     } catch (e) {
       const message =
         e instanceof Error ? e.message : "Login failed. Try again.";

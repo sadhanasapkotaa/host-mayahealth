@@ -16,7 +16,11 @@ import { StaffAuthModule } from './modules/staff/staff-auth.module.js';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: join(process.cwd(), '../../.env'),
+      envFilePath: [
+        '/vercel/share/.env.project',
+        join(process.cwd(), '../../.env.development.local'),
+        join(process.cwd(), '../../.env'),
+      ],
     }),
 
     MongooseModule.forRootAsync({

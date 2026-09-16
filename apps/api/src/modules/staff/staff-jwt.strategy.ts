@@ -16,7 +16,9 @@ export class StaffJwtStrategy extends PassportStrategy(Strategy, 'staff-jwt') {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: config.get<string>('JWT_SECRET') || 'STAFF_AUTH_NOT_CONFIGURED',
+      secretOrKey:
+        config.get<string>('JWT_ACCESS_SECRET') ||
+        'STAFF_AUTH_NOT_CONFIGURED',
     });
   }
 

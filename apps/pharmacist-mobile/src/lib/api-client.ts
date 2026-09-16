@@ -1,7 +1,37 @@
-import { deleteItemAsync, getItemAsync, setItemAsync } from "expo-secure-store";
+import * as FileSystem from "expo-file-system/legacy";
+import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
 
 const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_BASE_URL || "http://localhost:3001";
+
+export async function getStoredValue(key: string): Promise<string | null> {
+  if (Platform.OS === "web") {
+    return typeof window === "undefined"
+      ? null
+      : window.localStorage.getItem(key);
+  }
+  return SecureStore.getItemAsync(key);
+}
+
+export async function setStoredValue(
+  key: string,
+  value: string,
+): Promise<void> {
+  if (Platform.OS === "web") {
+    if (typeof window !== "undefined") window.localStorage.setItem(key, value);
+    return;
+  }
+  await SecureStore.setItemAsync(key, value);
+}
+
+export async function deleteStoredValue(key: string): Promise<void> {
+  if (Platform.OS === "web") {
+    if (typeof window !== "undefined") window.localStorage.removeItem(key);
+    return;
+  }
+  await SecureStore.deleteItemAsync(key);
+}
 
 export interface AuthTokens {
   accessToken: string;
@@ -38,8 +68,8 @@ class ApiClient {
 
   async getStoredTokens(): Promise<AuthTokens | null> {
     try {
-      const accessToken = await getItemAsync("accessToken");
-      const refreshToken = await getItemAsync("refreshToken");
+      const accessToken = await getStoredValue("accessToken");
+      const refreshToken = await getStoredValue("refreshToken");
       return accessToken && refreshToken ? { accessToken, refreshToken } : null;
     } catch (e) {
       console.error("[v0] Failed to retrieve stored tokens:", e);
@@ -49,8 +79,8 @@ class ApiClient {
 
   async saveTokens(tokens: AuthTokens): Promise<void> {
     try {
-      await setItemAsync("accessToken", tokens.accessToken);
-      await setItemAsync("refreshToken", tokens.refreshToken);
+      await setStoredValue("accessToken", tokens.accessToken);
+      await setStoredValue("refreshToken", tokens.refreshToken);
     } catch (e) {
       console.error("[v0] Failed to save tokens:", e);
       throw e;
@@ -59,8 +89,8 @@ class ApiClient {
 
   async clearTokens(): Promise<void> {
     try {
-      await deleteItemAsync("accessToken");
-      await deleteItemAsync("refreshToken");
+      await deleteStoredValue("accessToken");
+      await deleteStoredValue("refreshToken");
     } catch (e) {
       console.error("[v0] Failed to clear tokens:", e);
     }
@@ -102,6 +132,50 @@ class ApiClient {
       console.error("[v0] Silent refresh error:", e);
       return null;
     }
+  }
+
+  async uploadFile<T>(
+    endpoint: string,
+    uri: string,
+    fileName: string,
+    mimeType: string,
+  ): Promise<T> {
+    const tokens = await this.getStoredTokens();
+    const result = await FileSystem.uploadAsync(
+      `${API_BASE_URL}${endpoint}`,
+      uri,
+      {
+        fieldName: "file",
+        httpMethod: "POST",
+        uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+        mimeType,
+        parameters: {},
+        headers: tokens?.accessToken
+          ? { Authorization: `Bearer ${tokens.accessToken}` }
+          : undefined,
+      },
+    );
+    if (result.status < 200 || result.status >= 300) {
+      throw new Error(`Upload failed: ${result.status} ${result.body}`);
+    }
+    return JSON.parse(result.body) as T;
+  }
+
+  async upload<T>(endpoint: string, formData: FormData): Promise<T> {
+    const tokens = await this.getStoredTokens();
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      method: "POST",
+      body: formData,
+      headers: tokens?.accessToken
+        ? { Authorization: `Bearer ${tokens.accessToken}` }
+        : undefined,
+    });
+    if (!response.ok) {
+      throw new Error(
+        `Upload failed: ${response.status} ${await response.text()}`,
+      );
+    }
+    return response.json() as Promise<T>;
   }
 
   async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {

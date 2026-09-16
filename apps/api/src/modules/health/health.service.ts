@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { SupportTicket, SupportTicketDocument } from './support-ticket.schema.js';
 
 import {
@@ -20,6 +20,14 @@ import {
 
 import { RewardsService } from '../rewards/rewards.service.js';
 import { MembersService } from '../identity/members.service.js';
+import {
+  Purchase,
+  PurchaseDocument,
+} from './purchase.schema.js';
+
+import { CreatePurchaseDto } from './dto/create-purchase.dto.js';
+
+
 
 @Injectable()
 export class HealthService {
@@ -38,6 +46,10 @@ export class HealthService {
 
     private readonly rewardsService: RewardsService,
     private readonly membersService: MembersService,
+    @InjectModel(Purchase.name)
+      private readonly purchaseModel: Model<PurchaseDocument>,
+
+
   ) {}
 
   async getOverview(memberId: string) {
@@ -199,5 +211,78 @@ export class HealthService {
       priority: data.priority ?? 'normal',
       status: 'open',
     });
+  }
+
+  async createPurchase(
+    staffUser: {
+      staffId: string;
+      pharmacyId: string;
+    },
+    dto: CreatePurchaseDto,
+  ) {
+    const resolvedItems = [];
+
+    for (const item of dto.items) {
+      const isExistingId =
+        Types.ObjectId.isValid(item.medicationId) &&
+        String(new Types.ObjectId(item.medicationId)) === item.medicationId;
+
+      let medicine = isExistingId
+        ? await this.medicineModel.findOne({
+            _id: item.medicationId,
+            memberId: dto.memberId,
+          })
+        : null;
+
+      if (medicine) {
+        medicine.set({
+          dosage: item.dosage ?? medicine.dosage,
+          form: item.form ?? medicine.form,
+          status: 'active',
+          refillsRemaining:
+            typeof medicine.refillsRemaining === 'number'
+              ? Math.max(0, medicine.refillsRemaining - 1)
+              : medicine.refillsRemaining,
+        });
+        await medicine.save();
+      } else {
+        medicine = await this.medicineModel.create({
+          memberId: dto.memberId,
+          name: item.name,
+          dosage: item.dosage,
+          form: item.form,
+          quantity: item.quantity,
+          status: 'active',
+        });
+      }
+
+      resolvedItems.push({
+        medicationId: medicine._id.toString(),
+        name: medicine.name,
+        dosage: medicine.dosage,
+        form: medicine.form,
+        quantity: item.quantity,
+      });
+    }
+
+    const purchase = await this.purchaseModel.create({
+      memberId: dto.memberId,
+      pharmacyId: staffUser.pharmacyId,
+      staffId: staffUser.staffId,
+      items: resolvedItems,
+      totalAmount: dto.totalAmount ?? 0,
+      purchasedAt: new Date(),
+    });
+
+    await this.rewardsService.award(
+      dto.memberId,
+      'medication',
+      `purchase:${purchase._id.toString()}`,
+    );
+
+    return {
+      message: 'Purchase saved successfully',
+      purchase,
+    };
   }
 }

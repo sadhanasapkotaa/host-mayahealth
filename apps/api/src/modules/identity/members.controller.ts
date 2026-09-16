@@ -5,9 +5,12 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { StaffJwtGuard } from '../staff/staff-jwt.guard.js';
+
 
 import { Request } from 'express';
 
@@ -96,5 +99,11 @@ deactivateAccount(
   return this.membersService.deactivateAccount(
     request.user.memberId,
   );
+}
+
+@UseGuards(StaffJwtGuard)
+@Get('lookup')
+lookupByPhone(@Query('phone') phone: string) {
+  return this.membersService.lookupByPhone(phone);
 }
 }
