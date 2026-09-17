@@ -7,11 +7,12 @@ import {
   SecondaryButton,
 } from "@/components/enrollment-primitives";
 import { storeConfig } from "@/config/store-config";
-import { Colors, Spacing } from "@/constants/theme";
+import { Colors } from "@/constants/theme";
 import { apiClient } from "@/lib/api-client";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
 
 const palette = Colors.light;
 
@@ -38,6 +39,7 @@ type Medication = {
 
 export default function LookupScreen() {
   const router = useRouter();
+
   const [phone, setPhone] = useState("");
   const [member, setMember] = useState<Member | null>(null);
   const [medications, setMedications] = useState<Medication[]>([]);
@@ -186,123 +188,218 @@ export default function LookupScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Header storeName={storeConfig.storeName} eyebrow="Customer lookup" />
-
-        <Text style={styles.back} onPress={() => router.back()}>
-          ← Back
-        </Text>
-
-        <Text style={styles.kicker}>CUSTOMER VISIT</Text>
-
-        <Text style={styles.title}>Find a returning customer.</Text>
-
-        <Text style={styles.body}>
-          Search by phone number. If they are already enrolled, record
-          today&apos;s medicines without repeating consent.
-        </Text>
-
-        <View style={styles.card}>
-          <Field
-            label="Customer phone number"
-            value={phone}
-            onChangeText={(value) => {
-              setPhone(value);
-              resetResult();
-            }}
-            placeholder="+977 9800000000"
-            keyboardType="phone-pad"
+      <SafeAreaView style={styles.safe}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <Header
+            storeName={storeConfig.storeName}
+            eyebrow="Pharmacist workspace"
           />
 
-          <PrimaryButton
-            label={busy ? "Searching…" : "Search customer"}
-            onPress={search}
-            disabled={busy}
-          />
-        </View>
+          <Text style={styles.back} onPress={() => router.back()}>
+            ← Back
+          </Text>
 
-        {message ? <Notice>{message}</Notice> : null}
+          <Text style={styles.kicker}>CUSTOMER LOOKUP</Text>
 
-        {member ? (
-          <View style={styles.result}>
-            <Text style={styles.resultKicker}>ENROLLED CUSTOMER FOUND</Text>
+          <Text style={styles.title}>Find a returning{`\n`}customer.</Text>
 
-            <Text style={styles.name}>{member.fullName}</Text>
+          <Text style={styles.body}>
+            Search by phone number. If they are already{`\n`}
+            enrolled, record today&apos;s medicines without{`\n`}
+            repeating consent.
+          </Text>
 
-            <Text style={styles.phone}>{member.phone_number}</Text>
-
-            <Notice tone="success">
-              Consent is active. You can add this visit&apos;s medication.
-            </Notice>
-
-            {medications.length > 0 ? (
-              <View style={styles.medList}>
-                <Text style={styles.sectionTitle}>Current medication</Text>
-
-                {medications.map((medication) => (
-                  <View key={medication._id} style={styles.medRow}>
-                    <View style={styles.medInfo}>
-                      <Text style={styles.medName}>{medication.name}</Text>
-
-                      <Text style={styles.medMeta}>
-                        {[medication.dosage, medication.frequency]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </Text>
-
-                      {medication.instructions ? (
-                        <Text style={styles.medMeta}>
-                          {medication.instructions}
-                        </Text>
-                      ) : null}
-                    </View>
-
-                    <SecondaryButton
-                      label="Continue this medication"
-                      onPress={() => continueMedication(medication)}
-                    />
-                  </View>
-                ))}
-              </View>
-            ) : (
-              <Notice>No active medication on file for this customer.</Notice>
-            )}
+          <View style={styles.card}>
+            <Field
+              label="Customer phone number"
+              value={phone}
+              onChangeText={(value) => {
+                setPhone(value);
+                resetResult();
+              }}
+              placeholder="+977 9800000000"
+              keyboardType="phone-pad"
+            />
+            <MaterialCommunityIcons
+                name="magnify"
+                size={31}
+                color="#FFFFFF"
+              />
 
             <PrimaryButton
-              label="Add new medication"
-              onPress={addNewMedication}
+              label={busy ? "Searching…" : "Search customer"}
+              onPress={search}
+              disabled={busy}
             />
           </View>
-        ) : null}
 
-        {searched && !member && !busy ? (
-          <Notice>
-            No enrolled customer found for this number. Enroll them below.
-          </Notice>
-        ) : null}
+          {message ? <Notice>{message}</Notice> : null}
 
-        {blocked ? null : (
-          <SecondaryButton
-            label="Enroll new customer"
-            onPress={enrollNewCustomer}
-          />
-        )}
-      </ScrollView>
+          {member ? (
+            <>
+              <View style={styles.result}>
+                <View style={styles.resultHeader}>
+                  <MaterialCommunityIcons
+                    name="check-circle"
+                    size={26}
+                    color="#087F78"
+                  />
+
+                  <Text style={styles.resultKicker}>
+                    Enrolled customer found
+                  </Text>
+                </View>
+
+                <View style={styles.memberRow}>
+                  <View style={styles.memberIcon}>
+                    <MaterialCommunityIcons
+                      name="account"
+                      size={30}
+                      color="#087F78"
+                    />
+                  </View>
+
+                  <View style={styles.memberCopy}>
+                    <Text style={styles.name}>{member.fullName}</Text>
+                    <Text style={styles.phone}>{member.phone_number}</Text>
+                  </View>
+
+                  <View style={styles.memberBadge}>
+                    <Text style={styles.memberBadgeText}>
+                      MayaHealth Member
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.consentRow}>
+                  <MaterialCommunityIcons
+                    name="shield-check-outline"
+                    size={26}
+                    color="#087F78"
+                  />
+
+                  <Text style={styles.consentText}>
+                    Consent is active. You can add this visit&apos;s medication.
+                  </Text>
+                </View>
+              </View>
+
+              {medications.length > 0 ? (
+                <View style={styles.medList}>
+                  <View style={styles.sectionHeader}>
+                    <View style={styles.sectionLabel}>
+                      <MaterialCommunityIcons
+                        name="pill"
+                        size={25}
+                        color="#087F78"
+                      />
+
+                      <Text style={styles.sectionTitle}>
+                        Current medication
+                      </Text>
+                    </View>
+
+                    <Text style={styles.medCount}>
+                      {medications.length} medications
+                    </Text>
+                  </View>
+
+                  {medications.map((medication) => (
+                    <View key={medication._id} style={styles.medRow}>
+                      <View style={styles.medInfo}>
+                        <Text style={styles.medName}>{medication.name}</Text>
+
+                        <Text style={styles.medMeta}>
+                          {medication.dosage || ""}
+                        </Text>
+                      </View>
+
+                      <SecondaryButton
+                        label="Continue  ›"
+                        onPress={() => continueMedication(medication)}
+                      />
+                    </View>
+                  ))}
+                </View>
+              ) : (
+                <Notice>No active medication on file for this customer.</Notice>
+              )}
+
+              <SecondaryButton
+                label="＋  Add new medication                         ›"
+                onPress={addNewMedication}
+              />
+            </>
+          ) : null}
+
+          {searched && !member && !busy ? (
+            <Notice>
+              No enrolled customer found for this number. Enroll them below.
+            </Notice>
+          ) : null}
+
+          {!member && !blocked ? (
+            <View style={styles.enrollCard}>
+              <MaterialCommunityIcons
+                name="account-plus-outline"
+                size={50}
+                color="#087F78"
+              />
+
+              <Text style={styles.enrollTitle}>New customer?</Text>
+
+              <Text style={styles.body}>
+                If the customer is not registered yet,{`\n`}
+                you can enroll them in MayaHealth.
+              </Text>
+
+              <SecondaryButton
+                label="Enroll New Customer"
+                onPress={enrollNewCustomer}
+              />
+            </View>
+          ) : null}
+
+          <View style={styles.privacyCard}>
+            <MaterialCommunityIcons
+              name="shield-check-outline"
+              size={28}
+              color="#38516D"
+            />
+
+            <View style={styles.privacyCopy}>
+              <Text style={styles.privacyTitle}>Your privacy matters</Text>
+
+              <Text style={styles.privacyBody}>
+                We only use this information to help you{`\n`}
+                serve the customer and keep their health records safe.
+              </Text>
+            </View>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+  },
+
   content: {
-    paddingBottom: 40,
-    gap: Spacing.two,
+    paddingBottom: 30,
+    gap: 15,
   },
 
   back: {
-    color: "#0E7490",
-    fontSize: 17,
+    color: "#087F78",
+    fontSize: 18,
     fontWeight: "700",
-    marginTop: 8,
+    marginTop: 4,
   },
 
   kicker: {
@@ -310,7 +407,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "800",
     letterSpacing: 1,
-    marginTop: 22,
+    marginTop: 4,
   },
 
   title: {
@@ -328,11 +425,53 @@ const styles = StyleSheet.create({
 
   card: {
     gap: 16,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
     borderRadius: 20,
-    padding: 18,
-    marginTop: 12,
+    padding: 22,
+    marginTop: -12,
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#17324D",
+    shadowOpacity: 0.09,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 3,
+  },
+
+  enrollCard: {
+    gap: 12,
+    padding: 26,
+    borderRadius: 22,
+    backgroundColor: "#F0FBFA",
+  },
+
+  enrollTitle: {
+    color: palette.text,
+    fontSize: 26,
+    fontWeight: "800",
+  },
+
+  privacyCard: {
+    flexDirection: "row",
+    gap: 14,
+    padding: 20,
+    borderRadius: 18,
+    backgroundColor: "#F5FBFC",
+  },
+
+  privacyCopy: {
+    flex: 1,
+    gap: 4,
+  },
+
+  privacyTitle: {
+    color: palette.text,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+
+  privacyBody: {
+    color: palette.textSecondary,
+    fontSize: 14,
+    lineHeight: 21,
   },
 
   result: {
@@ -346,14 +485,68 @@ const styles = StyleSheet.create({
 
   resultKicker: {
     color: "#087F6A",
-    fontSize: 12,
+    fontSize: 16,
     fontWeight: "800",
-    letterSpacing: 1,
+  },
+
+  resultHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+
+  memberRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+
+  memberIcon: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    backgroundColor: "#E1F6F1",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  memberCopy: {
+    flex: 1,
+    gap: 3,
+  },
+
+  memberBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 18,
+    backgroundColor: "#DDF6EE",
+  },
+
+  memberBadgeText: {
+    color: "#087F78",
+    fontSize: 11,
+    fontWeight: "700",
+  },
+
+  consentRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 15,
+    borderRadius: 15,
+    backgroundColor: "#E1F9F0",
+  },
+
+  consentText: {
+    flex: 1,
+    color: "#087F78",
+    fontSize: 14,
+    lineHeight: 21,
   },
 
   name: {
     color: palette.text,
-    fontSize: 24,
+    fontSize: 19,
     fontWeight: "800",
   },
 
@@ -364,7 +557,19 @@ const styles = StyleSheet.create({
 
   medList: {
     gap: 10,
-    marginTop: 4,
+    marginTop: 10,
+  },
+
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+
+  sectionLabel: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
   },
 
   sectionTitle: {
@@ -373,16 +578,24 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
 
+  medCount: {
+    color: "#6C829B",
+    fontSize: 14,
+  },
+
   medRow: {
-    gap: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
     borderWidth: 1,
-    borderColor: "#CDEAE4",
-    borderRadius: 14,
-    padding: 12,
+    borderColor: "#D8EAF0",
+    borderRadius: 17,
+    padding: 16,
     backgroundColor: "#FFFFFF",
   },
 
   medInfo: {
+    flex: 1,
     gap: 2,
   },
 

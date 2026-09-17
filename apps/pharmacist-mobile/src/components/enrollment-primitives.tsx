@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
@@ -27,7 +28,7 @@ export function Header({
   return (
     <View style={styles.header}>
       <View style={styles.brandMark}>
-        <Text style={styles.brandMarkText}>+</Text>
+        <MaterialCommunityIcons name="heart-pulse" size={27} color="#FFFFFF" />
       </View>
       <View>
         <Text style={styles.storeName}>{storeName}</Text>
@@ -163,7 +164,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 14,
-    backgroundColor: "#0E7490",
+    backgroundColor: "#117B68",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -191,7 +192,7 @@ const styles = StyleSheet.create({
   primaryButton: {
     minHeight: 58,
     borderRadius: 14,
-    backgroundColor: "#0E7490",
+    backgroundColor: "#008F87",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: Spacing.four,

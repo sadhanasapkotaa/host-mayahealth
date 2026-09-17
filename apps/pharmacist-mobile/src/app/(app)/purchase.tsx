@@ -6,8 +6,9 @@ import {
   SecondaryButton,
 } from "@/components/enrollment-primitives";
 import { storeConfig } from "@/config/store-config";
-import { Colors, Spacing } from "@/constants/theme";
+import { Colors } from "@/constants/theme";
 import { apiClient } from "@/lib/api-client";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -347,8 +348,11 @@ export default function PurchaseScreen() {
           them manually.
         </Text>
         {isExisting && (loadingMedications || activeMedications.length > 0) ? (
-          <View style={styles.uploadCard}>
-            <Text style={styles.sectionTitle}>Currently taking</Text>
+          <View style={styles.currentCard}>
+            <View style={styles.cardHeading}>
+              <MaterialCommunityIcons name="pill" size={27} color="#087F78" />
+              <Text style={styles.sectionTitle}>Currently taking</Text>
+            </View>
             {loadingMedications ? (
               <Text style={styles.body}>Loading medication history…</Text>
             ) : (
@@ -379,14 +383,24 @@ export default function PurchaseScreen() {
           </View>
         ) : null}
         {saved ? null : (
-          <View style={styles.uploadCard}>
-            <Text style={styles.sectionTitle}>Prescription image</Text>
-            {imageUri ? (
+          <View style={styles.prescriptionCard}>
+            <View style={styles.cardHeading}>
+              <View style={styles.uploadIcon}>
+                <MaterialCommunityIcons
+                  name="image-plus-outline"
+                  size={27}
+                  color="#087F78"
+                />
+              </View>
+              <View style={styles.headingCopy}>
+                <Text style={styles.sectionTitle}>Prescription image</Text>
+                <Text style={styles.body}>
+                  Use a clear JPG, PNG, WEBP, or HEIC photo.
+                </Text>
+              </View>
+            </View>
+            {imageUri && (
               <Image source={{ uri: imageUri }} style={styles.preview} />
-            ) : (
-              <Text style={styles.body}>
-                Use a clear JPG, PNG, WEBP, or HEIC photo.
-              </Text>
             )}
             <SecondaryButton
               label="Choose prescription image"
@@ -403,11 +417,18 @@ export default function PurchaseScreen() {
         )}
         {saved ? null : (
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>
-              {pendingReview.length > 0
-                ? `Add new medication (${pendingReview.length} more detected after this)`
-                : "Add new medication"}
-            </Text>
+            <View style={styles.cardHeading}>
+              <MaterialCommunityIcons
+                name="plus-circle"
+                size={27}
+                color="#087F78"
+              />
+              <Text style={styles.sectionTitle}>
+                {pendingReview.length > 0
+                  ? `Add new medication (${pendingReview.length} more detected after this)`
+                  : "Add new medication"}
+              </Text>
+            </View>
             <Text style={styles.label}>Medicine name</Text>
             <TextInput
               value={medicine}
@@ -506,13 +527,13 @@ export default function PurchaseScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingBottom: 40, gap: Spacing.two },
-  back: { color: "#0E7490", fontSize: 17, fontWeight: "700", marginTop: 8 },
+  content: { paddingBottom: 40, gap: 14 },
+  back: { color: "#087F78", fontSize: 18, fontWeight: "700", marginTop: 18 },
   kicker: {
-    color: palette.textSecondary,
+    color: "#38516D",
     fontSize: 13,
     fontWeight: "800",
-    letterSpacing: 1,
+    letterSpacing: 1.5,
     marginTop: 22,
   },
   title: {
@@ -522,31 +543,51 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   body: { color: palette.textSecondary, fontSize: 16, lineHeight: 24 },
-  uploadCard: {
+  currentCard: {
+    gap: 10,
+    borderWidth: 1,
+    borderColor: "#C9EEE7",
+    borderRadius: 18,
+    padding: 12,
+    backgroundColor: "#EFFBF9",
+  },
+  prescriptionCard: {
     gap: 12,
     borderWidth: 1,
-    borderColor: "#B7DDE5",
-    borderRadius: 20,
-    padding: 18,
-    backgroundColor: "#F0FBFC",
+    borderStyle: "dashed",
+    borderColor: "#B8DCE8",
+    borderRadius: 18,
+    padding: 14,
+    backgroundColor: "#FFFFFF",
+  },
+  cardHeading: { flexDirection: "row", alignItems: "center", gap: 12 },
+  headingCopy: { flex: 1, gap: 2 },
+  uploadIcon: {
+    width: 50,
+    height: 50,
+    borderRadius: 15,
+    backgroundColor: "#DDF5F1",
+    alignItems: "center",
+    justifyContent: "center",
   },
   card: {
     gap: 10,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    borderRadius: 20,
+    borderColor: "#D2E7ED",
+    borderRadius: 18,
     padding: 18,
+    backgroundColor: "#FFFFFF",
   },
   sectionTitle: { color: palette.text, fontSize: 19, fontWeight: "800" },
   label: { color: palette.text, fontSize: 15, fontWeight: "700" },
   input: {
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: "#D6E8EF",
     borderRadius: 12,
-    padding: 13,
-    fontSize: 17,
+    padding: 12,
+    fontSize: 16,
     color: palette.text,
-    backgroundColor: "#FFF",
+    backgroundColor: "#FFFFFF",
   },
   multiline: { minHeight: 76, textAlignVertical: "top" },
   preview: { width: "100%", height: 180, borderRadius: 14 },
@@ -564,9 +605,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
     borderWidth: 1,
-    borderColor: "#CDEAE4",
-    borderRadius: 14,
-    padding: 12,
+    borderColor: "#D8ECEF",
+    borderRadius: 16,
+    padding: 14,
     backgroundColor: "#FFFFFF",
   },
   medInfo: { gap: 2, flexShrink: 1 },
