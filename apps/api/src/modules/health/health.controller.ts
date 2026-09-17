@@ -149,6 +149,25 @@ export class HealthController {
   ocrMedication(@UploadedFile() file: Express.Multer.File) {
     return this.medicationOcrService.processPrescription(file);
   }
+  @UseGuards(StaffJwtGuard)
+  @Post('screenings')
+  createScreening(@Body() body: {
+    memberId: string;
+    measurements: Record<string, string>;
+  }) {
+    const notes = Object.entries(body.measurements ?? {})
+      .filter(([, value]) => value !== undefined && value !== '')
+      .map(([key, value]) => `${key}: ${value}`)
+      .join('; ');
+
+    return this.healthService.createRecord(body.memberId, {
+      title: 'Pharmacist health screening',
+      type: 'health-check',
+      notes,
+      recordDate: new Date(),
+    });
+  }
+
   @Post('purchases')
     @UseGuards(StaffJwtGuard)
     createPurchase(

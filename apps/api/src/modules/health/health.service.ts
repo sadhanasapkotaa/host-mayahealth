@@ -127,6 +127,9 @@ export class HealthService {
     if (data.type?.toLowerCase().includes('hospital')) {
       await this.rewardsService.award(memberId, 'hospital', `hospital:${record._id}`);
     }
+    if (data.type === 'health-check') {
+      await this.rewardsService.award(memberId, 'healthCheck', `health-check:${record._id}`);
+    }
     return record;
   }
 
@@ -265,24 +268,40 @@ export class HealthService {
       });
     }
 
+    const originalEligibleBill = dto.originalEligibleBill;
+    const standardDiscount = dto.standardDiscount ?? 0;
+    if (standardDiscount > originalEligibleBill) {
+      throw new Error('Standard discount cannot exceed the original eligible bill');
+    }
+    const customerPaidAmount = originalEligibleBill - standardDiscount;
+    const pointsEarned = originalEligibleBill / 100;
+
     const purchase = await this.purchaseModel.create({
       memberId: dto.memberId,
       pharmacyId: staffUser.pharmacyId,
       staffId: staffUser.staffId,
       items: resolvedItems,
-      totalAmount: dto.totalAmount ?? 0,
+      totalAmount: customerPaidAmount,
+      originalEligibleBill,
+      standardDiscount,
+      customerPaidAmount,
+      pointsEarned,
       purchasedAt: new Date(),
     });
 
     await this.rewardsService.award(
       dto.memberId,
-      'medication',
+      'pharmacyPurchase',
       `purchase:${purchase._id.toString()}`,
+      pointsEarned,
     );
+
+    const availableBalance = await this.rewardsService.getTotalPoints(dto.memberId);
 
     return {
       message: 'Purchase saved successfully',
       purchase,
+      reward: { pointsEarned, availableBalance },
     };
   }
 }

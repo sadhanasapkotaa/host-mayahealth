@@ -41,4 +41,18 @@ export class CreatePurchaseDto {
   @IsNumber()
   @Min(0)
   totalAmount?: number;
+
+  @IsNumber()
+  @Min(0)
+  originalEligibleBill: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  standardDiscount?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  customerPaidAmount?: number;
 }

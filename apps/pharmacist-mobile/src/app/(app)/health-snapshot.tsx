@@ -1,0 +1,195 @@
+import {
+  Header,
+  Notice,
+  PrimaryButton,
+  Screen,
+} from "@/components/enrollment-primitives";
+import { storeConfig } from "@/config/store-config";
+import { Colors } from "@/constants/theme";
+import { apiClient } from "@/lib/api-client";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
+
+const palette = Colors.light;
+
+const measurements = [
+  ["Blood Pressure", "systolic", "diastolic", "mmHg"],
+  ["Pulse", "pulse", "", "bpm"],
+  ["Random Blood Sugar", "sugar", "", "mg/dL"],
+  ["SpO2", "spo2", "", "%"],
+  ["Weight", "weight", "", "kg"],
+] as const;
+
+export default function HealthSnapshotScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<Record<string, string>>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const continueToPurchase = async () => {
+    if (!params.memberId) {
+      setError("A verified customer is required to save a health screening.");
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+
+    try {
+      await apiClient.request("/health/screenings", {
+        method: "POST",
+        body: JSON.stringify({
+          memberId: params.memberId,
+          measurements: {
+            bloodPressure: `${params.systolic}/${params.diastolic} mmHg`,
+            pulse: `${params.pulse} bpm`,
+            randomBloodSugar: `${params.sugar} mg/dL`,
+            spo2: `${params.spo2}%`,
+            weight: `${params.weight} kg`,
+          },
+        }),
+      });
+
+      router.push({
+        pathname: "/(app)/purchase",
+        params: {
+          customerType: params.customerType ?? "verified",
+          memberId: params.memberId,
+          customerName: params.customerName ?? "",
+          healthCheck: "recorded",
+        },
+      });
+    } catch (requestError) {
+      console.error("[v0] Failed to save screening:", requestError);
+      setError("Could not save this screening. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen>
+      <SafeAreaView style={styles.safe}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <Header
+            storeName={storeConfig.storeName}
+            eyebrow="Pharmacist workspace"
+          />
+
+          <Text style={styles.back} onPress={() => router.back()}>
+            ← Back
+          </Text>
+
+          <Text style={styles.kicker}>HEALTH SNAPSHOT</Text>
+
+          <Text style={styles.title}>Today&apos;s measurements</Text>
+
+          <Text style={styles.body}>
+            Review the screening values with the customer before continuing.
+          </Text>
+
+          <View style={styles.card}>
+            {measurements.map(([label, first, second, unit]) => (
+              <View key={label} style={styles.measurement}>
+                <Text style={styles.label}>{label}</Text>
+
+                <Text style={styles.value}>
+                  {params[first]}
+                  {second ? ` / ${params[second]}` : ""}{" "}
+                  <Text style={styles.unit}>{unit}</Text>
+                </Text>
+              </View>
+            ))}
+          </View>
+
+          <Notice tone="success">
+            These are screening measurements, not a diagnosis.
+          </Notice>
+
+          {error ? <Notice>{error}</Notice> : null}
+
+          <PrimaryButton
+            label={busy ? "Saving screening…" : "Continue to purchase"}
+            onPress={continueToPurchase}
+            disabled={busy}
+          />
+        </ScrollView>
+      </SafeAreaView>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+  },
+
+  content: {
+    paddingBottom: 40,
+    gap: 16,
+  },
+
+  back: {
+    color: "#087F78",
+    fontSize: 18,
+    fontWeight: "700",
+    marginTop: 4,
+  },
+
+  kicker: {
+    color: palette.textSecondary,
+    fontSize: 13,
+    fontWeight: "800",
+    letterSpacing: 1.4,
+    marginTop: 10,
+  },
+
+  title: {
+    color: palette.text,
+    fontSize: 30,
+    fontWeight: "800",
+  },
+
+  body: {
+    color: palette.textSecondary,
+    fontSize: 16,
+    lineHeight: 24,
+  },
+
+  card: {
+    padding: 20,
+    borderRadius: 20,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#D8E8EC",
+  },
+
+  measurement: {
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E5EEF0",
+    gap: 5,
+  },
+
+  label: {
+    color: palette.textSecondary,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+
+  value: {
+    color: palette.text,
+    fontSize: 23,
+    fontWeight: "800",
+  },
+
+  unit: {
+    color: palette.textSecondary,
+    fontSize: 15,
+    fontWeight: "600",
+  },
+});

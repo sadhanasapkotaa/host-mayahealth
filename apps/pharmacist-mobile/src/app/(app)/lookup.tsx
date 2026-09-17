@@ -112,14 +112,27 @@ export default function LookupScreen() {
     });
   };
 
+  const continueToHealthCheck = () => {
+    if (!member) return;
+    router.push({
+      pathname: "/health-check",
+      params: {
+        customerType: "existing",
+        memberId: member._id,
+        customerName: member.fullName,
+        phone: member.phone_number,
+      },
+    });
+  };
+
   const addNewMedication = () => {
     if (!member) return;
-
     router.push({
       pathname: "/purchase",
       params: {
         customerType: "existing",
         memberId: member._id,
+        customerName: member.fullName,
       },
     });
   };
@@ -223,11 +236,7 @@ export default function LookupScreen() {
               placeholder="+977 9800000000"
               keyboardType="phone-pad"
             />
-            <MaterialCommunityIcons
-                name="magnify"
-                size={31}
-                color="#FFFFFF"
-              />
+            <MaterialCommunityIcons name="magnify" size={31} color="#FFFFFF" />
 
             <PrimaryButton
               label={busy ? "Searching…" : "Search customer"}
@@ -273,6 +282,15 @@ export default function LookupScreen() {
                     </Text>
                   </View>
                 </View>
+
+                <Text style={styles.mayaId}>Maya ID: {member.mayaId}</Text>
+                <Text style={styles.identified}>
+                  Customer identified successfully.
+                </Text>
+                <PrimaryButton
+                  label="Continue to health check"
+                  onPress={continueToHealthCheck}
+                />
 
                 <View style={styles.consentRow}>
                   <MaterialCommunityIcons
@@ -488,6 +506,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "800",
   },
+  mayaId: { color: palette.text, fontSize: 16, fontWeight: "800" },
+  identified: { color: "#087F78", fontSize: 15, fontWeight: "600" },
 
   resultHeader: {
     flexDirection: "row",

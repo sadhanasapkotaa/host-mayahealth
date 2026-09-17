@@ -59,6 +59,18 @@ export class Purchase {
   })
   totalAmount: number;
 
+  @Prop({ type: Number, required: true, min: 0 })
+  originalEligibleBill: number;
+
+  @Prop({ type: Number, min: 0, default: 0 })
+  standardDiscount: number;
+
+  @Prop({ type: Number, min: 0, required: true })
+  customerPaidAmount: number;
+
+  @Prop({ type: Number, min: 0, default: 0 })
+  pointsEarned: number;
+
   @Prop({
     type: Date,
     default: Date.now,

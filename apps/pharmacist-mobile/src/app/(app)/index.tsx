@@ -123,10 +123,10 @@ export default function HomeScreen() {
               onPress={() => router.push("/(app)/lookup")}
             />
             <QuickAction
-              icon="qrcode-scan"
-              title="Scan Prescription"
-              description="Use camera to read prescription"
-              onPress={() => router.push("/(app)/lookup")}
+              icon="cash-refund"
+              title="Redeem Points"
+              description="Apply eligible points to a bill"
+              onPress={() => router.push("/(app)/redeem")}
             />
           </View>
 
