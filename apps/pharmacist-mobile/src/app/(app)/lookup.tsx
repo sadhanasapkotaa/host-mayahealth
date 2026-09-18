@@ -112,12 +112,11 @@ export default function LookupScreen() {
     });
   };
 
-  const continueToHealthCheck = () => {
+  const continueToServiceSelection = () => {
     if (!member) return;
     router.push({
-      pathname: "/health-check",
+      pathname: "/(app)/service-select",
       params: {
-        customerType: "existing",
         memberId: member._id,
         customerName: member.fullName,
         phone: member.phone_number,
@@ -288,8 +287,8 @@ export default function LookupScreen() {
                   Customer identified successfully.
                 </Text>
                 <PrimaryButton
-                  label="Continue to health check"
-                  onPress={continueToHealthCheck}
+                  label="Choose service"
+                  onPress={continueToServiceSelection}
                 />
 
                 <View style={styles.consentRow}>

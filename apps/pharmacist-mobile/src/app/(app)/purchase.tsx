@@ -14,6 +14,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
   Image,
+  Modal,
   Platform,
   SafeAreaView,
   ScrollView,
@@ -51,6 +52,7 @@ export default function PurchaseScreen() {
       customerType?: string;
       memberId?: string;
       continueMedicationId?: string;
+      healthCheck?: string;
     }>();
 
   const isExisting = customerType === "existing" && !!memberId;
@@ -68,6 +70,7 @@ export default function PurchaseScreen() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [saved, setSaved] = useState(false);
+  const [showCompletion, setShowCompletion] = useState(false);
   const [redirectIn, setRedirectIn] = useState(0);
 
   const [activeMedications, setActiveMedications] = useState<Medication[]>([]);
@@ -338,7 +341,7 @@ export default function PurchaseScreen() {
 
       setReward(response.reward ?? null);
       setSaved(true);
-      scheduleRedirect();
+      setShowCompletion(true);
     } catch (error) {
       console.error("[v0] Failed to save purchase:", error);
       setMessage("Could not save this purchase. Try again.");
@@ -368,6 +371,37 @@ export default function PurchaseScreen() {
   return (
     <Screen>
       <SafeAreaView style={styles.safe}>
+        <Modal visible={showCompletion} transparent animationType="fade">
+          <View style={styles.modalBackdrop}>
+            <View style={styles.modalCard}>
+              <Text style={styles.modalTitle}>Purchase Complete</Text>
+              <Text style={styles.modalBody}>
+                The medication purchase has been recorded successfully.\n\nWould
+                you also like to have a health check?
+              </Text>
+              <PrimaryButton
+                label="Yes, Health Check"
+                onPress={() => {
+                  setShowCompletion(false);
+                  router.replace({
+                    pathname: "/(app)/health-check",
+                    params: {
+                      customerType: customerType ?? "existing",
+                      memberId: memberId ?? "",
+                    },
+                  });
+                }}
+              />
+              <SecondaryButton
+                label="Skip & Go Home"
+                onPress={() => {
+                  setShowCompletion(false);
+                  router.replace("/");
+                }}
+              />
+            </View>
+          </View>
+        </Modal>
         <ScrollView contentContainerStyle={styles.content}>
           <Header storeName={storeConfig.storeName} eyebrow="Record purchase" />
 
@@ -667,6 +701,37 @@ export default function PurchaseScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
+  },
+
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(13, 38, 52, 0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24,
+  },
+
+  modalCard: {
+    width: "100%",
+    maxWidth: 520,
+    borderRadius: 22,
+    padding: 24,
+    gap: 16,
+    backgroundColor: "#FFFFFF",
+  },
+
+  modalTitle: {
+    color: palette.text,
+    fontSize: 24,
+    fontWeight: "800",
+    textAlign: "center",
+  },
+
+  modalBody: {
+    color: palette.textSecondary,
+    fontSize: 16,
+    lineHeight: 24,
+    textAlign: "center",
   },
 
   content: {

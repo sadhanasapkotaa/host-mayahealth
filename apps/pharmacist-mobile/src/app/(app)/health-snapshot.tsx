@@ -3,13 +3,21 @@ import {
   Notice,
   PrimaryButton,
   Screen,
+  SecondaryButton,
 } from "@/components/enrollment-primitives";
 import { storeConfig } from "@/config/store-config";
 import { Colors } from "@/constants/theme";
 import { apiClient } from "@/lib/api-client";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Modal,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 const palette = Colors.light;
 
@@ -26,6 +34,7 @@ export default function HealthSnapshotScreen() {
   const params = useLocalSearchParams<Record<string, string>>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [showCompletion, setShowCompletion] = useState(false);
 
   const continueToPurchase = async () => {
     if (!params.memberId) {
@@ -51,15 +60,11 @@ export default function HealthSnapshotScreen() {
         }),
       });
 
-      router.push({
-        pathname: "/(app)/purchase",
-        params: {
-          customerType: params.customerType ?? "verified",
-          memberId: params.memberId,
-          customerName: params.customerName ?? "",
-          healthCheck: "recorded",
-        },
-      });
+      if (params.fromPurchase === "true") {
+        router.replace("/");
+      } else {
+        setShowCompletion(true);
+      }
     } catch (requestError) {
       console.error("[v0] Failed to save screening:", requestError);
       setError("Could not save this screening. Try again.");
@@ -71,6 +76,35 @@ export default function HealthSnapshotScreen() {
   return (
     <Screen>
       <SafeAreaView style={styles.safe}>
+        <Modal visible={showCompletion} transparent animationType="fade">
+          <View style={styles.modalBackdrop}>
+            <View style={styles.modalCard}>
+              <Text style={styles.modalTitle}>Health Check Complete</Text>
+              <Text style={styles.modalBody}>
+                The health check has been recorded successfully.\n\nWould you
+                like to purchase medication too?
+              </Text>
+              <PrimaryButton
+                label="Buy Medication"
+                onPress={() =>
+                  router.replace({
+                    pathname: "/(app)/purchase",
+                    params: {
+                      customerType: params.customerType ?? "existing",
+                      memberId: params.memberId,
+                      customerName: params.customerName ?? "",
+                      healthCheck: "recorded",
+                    },
+                  })
+                }
+              />
+              <SecondaryButton
+                label="Skip & Go Home"
+                onPress={() => router.replace("/")}
+              />
+            </View>
+          </View>
+        </Modal>
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
@@ -158,6 +192,34 @@ const styles = StyleSheet.create({
     color: palette.textSecondary,
     fontSize: 16,
     lineHeight: 24,
+  },
+
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(13, 38, 52, 0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24,
+  },
+  modalCard: {
+    width: "100%",
+    maxWidth: 520,
+    borderRadius: 22,
+    padding: 24,
+    gap: 16,
+    backgroundColor: "#FFFFFF",
+  },
+  modalTitle: {
+    color: palette.text,
+    fontSize: 24,
+    fontWeight: "800",
+    textAlign: "center",
+  },
+  modalBody: {
+    color: palette.textSecondary,
+    fontSize: 16,
+    lineHeight: 24,
+    textAlign: "center",
   },
 
   card: {

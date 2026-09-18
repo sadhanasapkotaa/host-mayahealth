@@ -15,7 +15,11 @@ const palette = Colors.light;
 
 export default function OtpScreen() {
   const router = useRouter();
-  const { phone } = useLocalSearchParams<{ phone?: string }>();
+  const { phone, memberId, customerName } = useLocalSearchParams<{
+    phone?: string;
+    memberId?: string;
+    customerName?: string;
+  }>();
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
 
@@ -25,9 +29,14 @@ export default function OtpScreen() {
       return;
     }
 
-    router.push({
-      pathname: "/health-check",
-      params: { phone: phone ?? "", customerType: "verified" },
+    router.replace({
+      pathname: "/(app)/service-select",
+      params: {
+        phone: phone ?? "",
+        memberId: memberId ?? "",
+        customerName: customerName ?? "",
+        customerType: "verified",
+      },
     });
   };
 

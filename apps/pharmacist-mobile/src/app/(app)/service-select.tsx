@@ -1,0 +1,151 @@
+import { Header, Screen } from "@/components/enrollment-primitives";
+import { storeConfig } from "@/config/store-config";
+import { Colors } from "@/constants/theme";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import {
+  Pressable,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+
+const palette = Colors.light;
+
+type ServiceCardProps = {
+  icon: keyof typeof MaterialCommunityIcons.glyphMap;
+  title: string;
+  description: string;
+  onPress: () => void;
+};
+
+function ServiceCard({ icon, title, description, onPress }: ServiceCardProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      onPress={onPress}
+      style={({ pressed }) => [styles.serviceCard, pressed && styles.pressed]}
+    >
+      <View style={styles.iconWrap}>
+        <MaterialCommunityIcons name={icon} size={34} color="#087F78" />
+      </View>
+      <View style={styles.copy}>
+        <Text style={styles.serviceTitle}>{title}</Text>
+        <Text style={styles.serviceDescription}>{description}</Text>
+      </View>
+      <MaterialCommunityIcons name="chevron-right" size={30} color="#087F78" />
+    </Pressable>
+  );
+}
+
+export default function ServiceSelectScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{
+    memberId?: string;
+    customerName?: string;
+    phone?: string;
+    customerType?: string;
+  }>();
+
+  const serviceParams = {
+    customerType: params.customerType ?? "existing",
+    memberId: params.memberId ?? "",
+    customerName: params.customerName ?? "",
+    phone: params.phone ?? "",
+  };
+
+  return (
+    <Screen>
+      <SafeAreaView style={styles.safe}>
+        <ScrollView contentContainerStyle={styles.content}>
+          <Header
+            storeName={storeConfig.storeName}
+            eyebrow="Pharmacist workspace"
+          />
+          <Text style={styles.back} onPress={() => router.back()}>
+            ← Back
+          </Text>
+          <Text style={styles.kicker}>CUSTOMER VISIT</Text>
+          <Text style={styles.title}>What would you like to do?</Text>
+          {params.customerName ? (
+            <Text style={styles.customer}>For {params.customerName}</Text>
+          ) : null}
+          <View style={styles.cards}>
+            <ServiceCard
+              icon="heart-pulse"
+              title="Health Check"
+              description="Check health and vital measurements"
+              onPress={() =>
+                router.push({
+                  pathname: "/(app)/health-check",
+                  params: serviceParams,
+                })
+              }
+            />
+            <ServiceCard
+              icon="pill"
+              title="Buy Medication"
+              description="Record a prescription and purchase"
+              onPress={() =>
+                router.push({
+                  pathname: "/(app)/purchase",
+                  params: serviceParams,
+                })
+              }
+            />
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1 },
+  content: { paddingBottom: 40, gap: 16 },
+  back: { color: "#087F78", fontSize: 18, fontWeight: "700", marginTop: 4 },
+  kicker: {
+    color: palette.textSecondary,
+    fontSize: 13,
+    fontWeight: "800",
+    letterSpacing: 1.4,
+    marginTop: 10,
+  },
+  title: {
+    color: palette.text,
+    fontSize: 30,
+    lineHeight: 37,
+    fontWeight: "800",
+  },
+  customer: { color: palette.textSecondary, fontSize: 17 },
+  cards: { gap: 16, marginTop: 12 },
+  serviceCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    padding: 20,
+    borderRadius: 20,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#D8E8EC",
+  },
+  pressed: { opacity: 0.75 },
+  iconWrap: {
+    width: 62,
+    height: 62,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#E2F8F2",
+  },
+  copy: { flex: 1, gap: 5 },
+  serviceTitle: { color: palette.text, fontSize: 20, fontWeight: "800" },
+  serviceDescription: {
+    color: palette.textSecondary,
+    fontSize: 15,
+    lineHeight: 21,
+  },
+});
