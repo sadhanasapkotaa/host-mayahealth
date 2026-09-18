@@ -50,6 +50,11 @@ export default function HealthSnapshotScreen() {
         method: "POST",
         body: JSON.stringify({
           memberId: params.memberId,
+          hospitalId: params.hospitalId,
+          hospitalName: params.hospitalName,
+          doctorName: params.doctorName,
+          diagnosticNotes: params.diagnosticNotes,
+          prescriptionNotes: params.prescriptionNotes,
           measurements: {
             bloodPressure: `${params.systolic}/${params.diastolic} mmHg`,
             pulse: `${params.pulse} bpm`,

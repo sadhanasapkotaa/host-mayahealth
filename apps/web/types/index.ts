@@ -47,9 +47,25 @@ export type FamilyMember = {
 
 export type HealthRecord = {
   _id: string;
+  memberId: string;
+
   title: string;
   type: string;
   notes?: string;
+
+  hospitalId?: string;
+  hospitalName?: string;
+  doctorName?: string;
+
+  bloodPressure?: string;
+  pulse?: number;
+  randomBloodSugar?: number;
+  spo2?: number;
+  weight?: number;
+
+  diagnosticNotes?: string;
+  prescriptionNotes?: string;
+
   recordDate: string;
   createdAt: string;
   updatedAt: string;

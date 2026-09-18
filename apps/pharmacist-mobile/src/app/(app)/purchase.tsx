@@ -13,6 +13,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Image,
   Modal,
   Platform,
@@ -21,12 +22,30 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
 } from "react-native";
 
 const palette = Colors.light;
 
 const REDIRECT_DELAY_MS = 2500;
+
+// Progressive "still working" timings (ms).
+const SLOW_HINT_DELAY_MS = 5000;
+const VERY_SLOW_HINT_DELAY_MS = 15000;
+const ALMOST_DONE_HINT_DELAY_MS = 45000;
+
+// Client-side hard cap. If the request hasn't completed by then,
+// we abort and show the retry message. Keep slightly above the
+// backend's TOTAL_BUDGET_MS (60s) so the backend has a chance to
+// answer first.
+const CLIENT_TIMEOUT_MS = 65_000;
+
+// Fallback messages if the backend doesn't send a friendly one.
+const RETRY_MESSAGE_IMAGE =
+  "We could not read the prescription right now. Please wait a moment and try again.";
+const RETRY_MESSAGE_TEXT =
+  "We could not parse the recent prescription right now. Please wait a moment and try again.";
 
 type Medication = {
   _id?: string;
@@ -44,6 +63,43 @@ type Medication = {
   notes?: string;
   continuing?: boolean;
 };
+
+/**
+ * Tries to extract a user-friendly message from whatever the
+ * apiClient throws. If it looks technical/empty, returns the
+ * supplied fallback instead.
+ */
+function resolveFriendlyMessage(error: unknown, fallback: string): string {
+  const err = error as {
+    response?: { data?: { message?: string | string[] } };
+    message?: string;
+    status?: number;
+    name?: string;
+  };
+
+  // Our own abort → always the friendly fallback.
+  if (err?.name === "AbortError") {
+    return fallback;
+  }
+
+  const raw = err?.response?.data?.message ?? err?.message ?? "";
+
+  const backendMessage = Array.isArray(raw) ? raw.join(" ") : String(raw);
+
+  const status = err?.status;
+
+  const looksTechnical =
+    !backendMessage ||
+    status === 500 ||
+    status === 502 ||
+    status === 503 ||
+    status === 504 ||
+    /Network request failed|Failed to fetch|TypeError|Internal Server Error|Aborted|5\d\d/i.test(
+      backendMessage,
+    );
+
+  return looksTechnical ? fallback : backendMessage;
+}
 
 export default function PurchaseScreen() {
   const router = useRouter();
@@ -73,8 +129,50 @@ export default function PurchaseScreen() {
   const [showCompletion, setShowCompletion] = useState(false);
   const [redirectIn, setRedirectIn] = useState(0);
 
+  // Tracks whether the current image has been analyzed successfully.
+  const [imageAnalyzed, setImageAnalyzed] = useState(false);
+
+  // Whether the last analyze attempt failed (shows Retry button).
+  const [analyzeFailed, setAnalyzeFailed] = useState(false);
+
+  // Progressive "still analyzing" hint state.
+  const [slowHint, setSlowHint] = useState<string | null>(null);
+
   const [activeMedications, setActiveMedications] = useState<Medication[]>([]);
   const [loadingMedications, setLoadingMedications] = useState(false);
+  const [recentHealthCheck, setRecentHealthCheck] = useState<{
+    hospitalName?: string;
+    doctorName?: string;
+    prescriptionNotes?: string;
+    diagnosticNotes?: string;
+    recordDate?: string;
+  } | null>(null);
+  const [loadingRecentVisit, setLoadingRecentVisit] = useState(false);
+  const [recentVisitApplied, setRecentVisitApplied] = useState(false);
+  const [applyingRecent, setApplyingRecent] = useState(false);
+
+  // ── Accordion state (independent per section) ─────────────────────────────
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
+    recent: isExisting && !!recentHealthCheck,
+    manual: !(isExisting && !!recentHealthCheck),
+    active: false,
+    upload: false,
+    review: false,
+    billing: false,
+  });
+
+  const toggleSection = (section: string) => {
+    setOpenSections((current) => ({
+      ...current,
+      [section]: !current[section],
+    }));
+  };
+
+  const openSectionNow = (section: string) => {
+    setOpenSections((current) => ({ ...current, [section]: true }));
+  };
+
+  const isSectionOpen = (section: string) => !!openSections[section];
 
   const [pendingReview, setPendingReview] = useState<Medication[]>([]);
   const [originalEligibleBill, setOriginalEligibleBill] = useState("");
@@ -87,10 +185,27 @@ export default function PurchaseScreen() {
   const redirectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const countdownTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  // Timers for the progressive "still analyzing" hint.
+  const slowHintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const verySlowHintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const almostDoneHintTimer = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+
+  // Client-side abort + timeout for the OCR request.
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const clientTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   useEffect(() => {
     return () => {
       if (redirectTimer.current) clearTimeout(redirectTimer.current);
       if (countdownTimer.current) clearInterval(countdownTimer.current);
+      if (slowHintTimer.current) clearTimeout(slowHintTimer.current);
+      if (verySlowHintTimer.current) clearTimeout(verySlowHintTimer.current);
+      if (almostDoneHintTimer.current)
+        clearTimeout(almostDoneHintTimer.current);
+      if (clientTimeoutRef.current) clearTimeout(clientTimeoutRef.current);
+      if (abortControllerRef.current) abortControllerRef.current.abort();
     };
   }, []);
 
@@ -98,6 +213,7 @@ export default function PurchaseScreen() {
     if (!isExisting || !memberId) return;
 
     setLoadingMedications(true);
+    setLoadingRecentVisit(true);
 
     apiClient
       .request<{ medications: Medication[] }>(
@@ -105,7 +221,6 @@ export default function PurchaseScreen() {
       )
       .then((response) => {
         const medications = response.medications ?? [];
-
         setActiveMedications(medications);
 
         if (continueMedicationId) {
@@ -113,17 +228,23 @@ export default function PurchaseScreen() {
             (medication) => medication._id === continueMedicationId,
           );
 
-          if (match) {
-            addContinuedMedication(match);
-          }
+          if (match) addContinuedMedication(match);
         }
       })
       .catch((error) => {
         console.error("[v0] Failed to load active medications:", error);
       })
-      .finally(() => {
-        setLoadingMedications(false);
-      });
+      .finally(() => setLoadingMedications(false));
+
+    apiClient
+      .request<{ healthCheck: typeof recentHealthCheck }>(
+        `/health/members/${memberId}/recent-health-check`,
+      )
+      .then((response) => setRecentHealthCheck(response.healthCheck ?? null))
+      .catch((error) => {
+        console.error("[v0] Failed to load recent health check:", error);
+      })
+      .finally(() => setLoadingRecentVisit(false));
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isExisting, memberId, continueMedicationId]);
@@ -138,6 +259,48 @@ export default function PurchaseScreen() {
     });
 
     setMessage(`Continuing ${medication.name}. Add another below if needed.`);
+  };
+
+  const applyRecentPrescription = async () => {
+    const prescription = recentHealthCheck?.prescriptionNotes?.trim();
+    if (!prescription || applyingRecent) return;
+
+    setApplyingRecent(true);
+    setMessage("Reading the recent prescription…");
+
+    try {
+      const response = await apiClient.request<{ medications: Medication[] }>(
+        "/health/medications/parse-prescription",
+        {
+          method: "POST",
+          body: JSON.stringify({ prescriptionNotes: prescription }),
+        },
+      );
+      const analyzed = response.medications ?? [];
+
+      if (analyzed.length === 0) {
+        setMessage(
+          "No medication was detected in the recent prescription. Add it manually below.",
+        );
+        return;
+      }
+
+      const [first, ...rest] = analyzed;
+      setPendingReview(rest);
+      fillFormWith({ ...first, quantity: first.quantity ?? 1 });
+      setRecentVisitApplied(true);
+      setMessage(
+        `Recent prescription analyzed. Found ${analyzed.length} medication${
+          analyzed.length > 1 ? "s" : ""
+        }. Review the fields below and tap "Add medication" for each one.`,
+      );
+    } catch (error) {
+      console.error("[v0] Recent prescription parsing failed:", error);
+
+      setMessage(resolveFriendlyMessage(error, RETRY_MESSAGE_TEXT));
+    } finally {
+      setApplyingRecent(false);
+    }
   };
 
   const fillFormWith = (medication: Medication) => {
@@ -218,17 +381,94 @@ export default function PurchaseScreen() {
       setImageMimeType(mimeType);
       setImageFileName(asset.fileName ?? `prescription.${extension}`);
 
+      // A new image has been picked — reset all analyze state.
+      setImageAnalyzed(false);
+      setAnalyzeFailed(false);
+      setSlowHint(null);
+
       setMessage(
         "Image selected. Tap Analyze image to pre-fill the medication fields.",
       );
     }
   };
 
+  /**
+   * Clears any pending progressive-hint timers and resets the hint text.
+   */
+  const clearSlowHintTimers = () => {
+    if (slowHintTimer.current) {
+      clearTimeout(slowHintTimer.current);
+      slowHintTimer.current = null;
+    }
+    if (verySlowHintTimer.current) {
+      clearTimeout(verySlowHintTimer.current);
+      verySlowHintTimer.current = null;
+    }
+    if (almostDoneHintTimer.current) {
+      clearTimeout(almostDoneHintTimer.current);
+      almostDoneHintTimer.current = null;
+    }
+    setSlowHint(null);
+  };
+
+  /**
+   * Starts progressive "still working" hints:
+   *  - 5s  → gentle nudge
+   *  - 15s → moderate nudge
+   *  - 45s → "almost done, please don't close"
+   */
+  const startSlowHintTimers = () => {
+    clearSlowHintTimers();
+
+    slowHintTimer.current = setTimeout(() => {
+      setSlowHint(
+        "Still analyzing your prescription… please give it a minute while we read it.",
+      );
+    }, SLOW_HINT_DELAY_MS);
+
+    verySlowHintTimer.current = setTimeout(() => {
+      setSlowHint(
+        "Taking longer than usual — the service is busy. Please wait a moment; we'll keep trying.",
+      );
+    }, VERY_SLOW_HINT_DELAY_MS);
+
+    almostDoneHintTimer.current = setTimeout(() => {
+      setSlowHint(
+        "Almost done — the AI service is under heavy load. Please don't close this screen.",
+      );
+    }, ALMOST_DONE_HINT_DELAY_MS);
+  };
+
+  /**
+   * Clears client-side abort/timeout state.
+   */
+  const clearClientTimeout = () => {
+    if (clientTimeoutRef.current) {
+      clearTimeout(clientTimeoutRef.current);
+      clientTimeoutRef.current = null;
+    }
+    abortControllerRef.current = null;
+  };
+
   const analyzePrescription = async () => {
     if (!imageUri) return;
 
     setBusy(true);
+    setImageAnalyzed(false);
+    setAnalyzeFailed(false);
     setMessage("Analyzing prescription…");
+    startSlowHintTimers();
+
+    // Fresh abort controller + client-side timeout.
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    clientTimeoutRef.current = setTimeout(() => {
+      console.warn(
+        `[v0] Prescription OCR client-side timeout after ${CLIENT_TIMEOUT_MS}ms — aborting.`,
+      );
+      controller.abort();
+    }, CLIENT_TIMEOUT_MS);
 
     try {
       const response =
@@ -259,6 +499,7 @@ export default function PurchaseScreen() {
 
         setPendingReview(rest);
         fillFormWith(first);
+        setImageAnalyzed(true);
       }
 
       setMessage(
@@ -271,10 +512,13 @@ export default function PurchaseScreen() {
     } catch (error) {
       console.error("[v0] Prescription OCR failed:", error);
 
-      setMessage(
-        "We could not read that image. Try a clearer prescription photo or add the medication manually.",
-      );
+      setImageAnalyzed(false);
+      setAnalyzeFailed(true);
+
+      setMessage(resolveFriendlyMessage(error, RETRY_MESSAGE_IMAGE));
     } finally {
+      clearClientTimeout();
+      clearSlowHintTimers();
       setBusy(false);
     }
   };
@@ -344,7 +588,12 @@ export default function PurchaseScreen() {
       setShowCompletion(true);
     } catch (error) {
       console.error("[v0] Failed to save purchase:", error);
-      setMessage("Could not save this purchase. Try again.");
+      setMessage(
+        resolveFriendlyMessage(
+          error,
+          "Could not save this purchase right now. Please wait a moment and try again.",
+        ),
+      );
     } finally {
       setBusy(false);
     }
@@ -423,212 +672,447 @@ export default function PurchaseScreen() {
           </Text>
 
           {isExisting &&
-          (loadingMedications || activeMedications.length > 0) ? (
-            <View style={styles.currentCard}>
-              <View style={styles.cardHeading}>
-                <MaterialCommunityIcons name="pill" size={27} color="#087F78" />
-                <Text style={styles.sectionTitle}>Currently taking</Text>
-              </View>
+          (loadingRecentVisit || recentHealthCheck?.prescriptionNotes) ? (
+            <View style={styles.accordionCard}>
+              <TouchableOpacity
+                style={styles.accordionHeader}
+                onPress={() => toggleSection("recent")}
+              >
+                <MaterialCommunityIcons
+                  name="clipboard-text-outline"
+                  size={24}
+                  color="#087F78"
+                />
+                <View style={styles.accordionCopy}>
+                  <Text style={styles.sectionTitle}>
+                    Recent visit {recentVisitApplied ? "✓" : ""}
+                  </Text>
+                  <Text style={styles.body}>
+                    {recentHealthCheck?.recordDate ?? "Latest health check"}
+                  </Text>
+                </View>
+                <MaterialCommunityIcons
+                  name={isSectionOpen("recent") ? "chevron-up" : "chevron-down"}
+                  size={24}
+                  color="#38516D"
+                />
+              </TouchableOpacity>
+              {isSectionOpen("recent") &&
+                (loadingRecentVisit ? (
+                  <View style={styles.loadingRow}>
+                    <ActivityIndicator size="small" color="#087F78" />
+                    <Text style={styles.body}>
+                      Loading recent health check…
+                    </Text>
+                  </View>
+                ) : recentHealthCheck ? (
+                  <View style={styles.accordionBody}>
+                    <Text style={styles.label}>
+                      {[
+                        recentHealthCheck.hospitalName,
+                        recentHealthCheck.doctorName
+                          ? `Dr. ${recentHealthCheck.doctorName}`
+                          : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || "Recent pharmacist health screening"}
+                    </Text>
+                    <Text style={styles.body}>
+                      {recentHealthCheck.prescriptionNotes}
+                    </Text>
+                    <SecondaryButton
+                      label={
+                        applyingRecent
+                          ? "Reading prescription…"
+                          : recentVisitApplied
+                            ? "Added for review"
+                            : "Use recent prescription"
+                      }
+                      onPress={async () => {
+                        await applyRecentPrescription();
+                        openSectionNow("review");
+                      }}
+                    />
 
-              {loadingMedications ? (
-                <Text style={styles.body}>Loading medication history…</Text>
-              ) : (
-                activeMedications.map((medication) => {
-                  const alreadyAdded = items.some(
-                    (item) => item._id === medication._id,
-                  );
-
-                  return (
-                    <View key={medication._id} style={styles.medRow}>
-                      <View style={styles.medInfo}>
-                        <Text style={styles.label}>{medication.name}</Text>
-
-                        <Text style={styles.body}>
-                          {[medication.dosage, medication.frequency]
-                            .filter(Boolean)
-                            .join(" · ")}
+                    {applyingRecent ? (
+                      <View style={styles.loadingRow}>
+                        <ActivityIndicator size="small" color="#087F78" />
+                        <Text style={styles.loadingText}>
+                          Detecting medications from the recent visit…
                         </Text>
                       </View>
+                    ) : null}
+                  </View>
+                ) : null)}
+            </View>
+          ) : null}
 
-                      <SecondaryButton
-                        label={alreadyAdded ? "Added" : "Continue"}
-                        onPress={() => {
-                          if (!alreadyAdded) {
-                            addContinuedMedication(medication);
-                          }
-                        }}
-                      />
+          {isExisting &&
+          (loadingMedications || activeMedications.length > 0) ? (
+            <View style={styles.accordionCard}>
+              <TouchableOpacity
+                style={styles.accordionHeader}
+                onPress={() => toggleSection("active")}
+              >
+                <MaterialCommunityIcons name="pill" size={24} color="#087F78" />
+                <View style={styles.accordionCopy}>
+                  <Text style={styles.sectionTitle}>Currently taking</Text>
+                  <Text style={styles.body}>
+                    {activeMedications.length} active medications
+                  </Text>
+                </View>
+                <MaterialCommunityIcons
+                  name={isSectionOpen("active") ? "chevron-up" : "chevron-down"}
+                  size={24}
+                  color="#38516D"
+                />
+              </TouchableOpacity>
+              {isSectionOpen("active") && (
+                <View style={styles.accordionBody}>
+                  {loadingMedications ? (
+                    <View style={styles.loadingRow}>
+                      <ActivityIndicator size="small" color="#087F78" />
+                      <Text style={styles.body}>
+                        Loading medication history…
+                      </Text>
                     </View>
-                  );
-                })
+                  ) : (
+                    activeMedications.map((medication) => {
+                      const alreadyAdded = items.some(
+                        (item) => item._id === medication._id,
+                      );
+                      return (
+                        <View key={medication._id} style={styles.medRow}>
+                          <View style={styles.medInfo}>
+                            <Text style={styles.label}>{medication.name}</Text>
+                            <Text style={styles.body}>
+                              {[medication.dosage, medication.frequency]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </Text>
+                          </View>
+                          <SecondaryButton
+                            label={alreadyAdded ? "Added" : "Continue"}
+                            onPress={() => {
+                              if (!alreadyAdded) {
+                                addContinuedMedication(medication);
+                                openSectionNow("review");
+                              }
+                            }}
+                          />
+                        </View>
+                      );
+                    })
+                  )}
+                </View>
               )}
             </View>
           ) : null}
 
           {saved ? null : (
-            <View style={styles.prescriptionCard}>
-              <View style={styles.cardHeading}>
-                <View style={styles.uploadIcon}>
-                  <MaterialCommunityIcons
-                    name="image-plus-outline"
-                    size={27}
-                    color="#087F78"
-                  />
+            <View style={styles.accordionCard}>
+              <TouchableOpacity
+                style={styles.accordionHeader}
+                onPress={() => toggleSection("upload")}
+              >
+                <MaterialCommunityIcons
+                  name="image-plus-outline"
+                  size={24}
+                  color="#087F78"
+                />
+                <View style={styles.accordionCopy}>
+                  <Text style={styles.sectionTitle}>
+                    Prescription image {imageAnalyzed ? "✓" : ""}
+                  </Text>
+                  <Text style={styles.body}>
+                    {imageAnalyzed
+                      ? "Image analyzed successfully"
+                      : "Upload and analyze a prescription"}
+                  </Text>
                 </View>
-
-                <View style={styles.headingCopy}>
-                  <Text style={styles.sectionTitle}>Prescription image</Text>
-
+                <MaterialCommunityIcons
+                  name={isSectionOpen("upload") ? "chevron-up" : "chevron-down"}
+                  size={24}
+                  color="#38516D"
+                />
+              </TouchableOpacity>
+              {isSectionOpen("upload") && (
+                <View style={styles.accordionBody}>
                   <Text style={styles.body}>
                     Use a clear JPG, PNG, WEBP, or HEIC photo.
                   </Text>
+                  {imageUri ? (
+                    <Image source={{ uri: imageUri }} style={styles.preview} />
+                  ) : null}
+                  <SecondaryButton
+                    label="Choose prescription image"
+                    onPress={selectPrescription}
+                  />
+                  {imageUri ? (
+                    <PrimaryButton
+                      label={
+                        busy
+                          ? "Analyzing prescription…"
+                          : imageAnalyzed
+                            ? "Analyzed ✓  Done"
+                            : analyzeFailed
+                              ? "Try again"
+                              : "Analyze image"
+                      }
+                      onPress={async () => {
+                        if (imageAnalyzed) return;
+                        await analyzePrescription();
+                        openSectionNow("review");
+                      }}
+                      disabled={busy || imageAnalyzed}
+                    />
+                  ) : null}
+
+                  {imageAnalyzed ? (
+                    <View style={styles.loadingRow}>
+                      <MaterialCommunityIcons
+                        name="check-circle"
+                        size={18}
+                        color="#087F78"
+                      />
+                      <Text style={styles.doneText}>
+                        Prescription analyzed. Medications are ready below.
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  {busy && slowHint ? (
+                    <View style={styles.slowHintRow}>
+                      <MaterialCommunityIcons
+                        name="timer-sand"
+                        size={18}
+                        color="#8A6D00"
+                      />
+                      <Text style={styles.slowHintText}>{slowHint}</Text>
+                    </View>
+                  ) : null}
+
+                  {busy ? (
+                    <View style={styles.loadingRow}>
+                      <ActivityIndicator size="small" color="#087F78" />
+                      <Text style={styles.loadingText}>
+                        Detecting medications from the image…
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  {!busy && analyzeFailed ? (
+                    <View style={styles.retryRow}>
+                      <MaterialCommunityIcons
+                        name="alert-circle-outline"
+                        size={18}
+                        color="#A33A2B"
+                      />
+                      <Text style={styles.retryText}>
+                        The last attempt did not finish. Tap “Try again” to
+                        re-scan the same image.
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
-              </View>
-
-              {imageUri && (
-                <Image source={{ uri: imageUri }} style={styles.preview} />
               )}
-
-              <SecondaryButton
-                label="Choose prescription image"
-                onPress={selectPrescription}
-              />
-
-              {imageUri ? (
-                <PrimaryButton
-                  label={busy ? "Analyzing prescription…" : "Analyze image"}
-                  onPress={analyzePrescription}
-                  disabled={busy}
-                />
-              ) : null}
             </View>
           )}
 
           {saved ? null : (
-            <View style={styles.card}>
-              <View style={styles.cardHeading}>
+            <View style={styles.accordionCard}>
+              <TouchableOpacity
+                style={styles.accordionHeader}
+                onPress={() => toggleSection("manual")}
+              >
                 <MaterialCommunityIcons
                   name="plus-circle"
-                  size={27}
+                  size={24}
                   color="#087F78"
                 />
-
-                <Text style={styles.sectionTitle}>
-                  {pendingReview.length > 0
-                    ? `Add new medication (${pendingReview.length} more detected after this)`
-                    : "Add new medication"}
-                </Text>
-              </View>
-
-              <Text style={styles.label}>Medicine name</Text>
-
-              <TextInput
-                value={medicine}
-                onChangeText={setMedicine}
-                placeholder="Metformin"
-                placeholderTextColor={palette.textSecondary}
-                style={styles.input}
-              />
-
-              <Text style={styles.label}>Dose</Text>
-
-              <TextInput
-                value={dose}
-                onChangeText={setDose}
-                placeholder="500 mg"
-                placeholderTextColor={palette.textSecondary}
-                style={styles.input}
-              />
-
-              <Text style={styles.label}>Form</Text>
-
-              <TextInput
-                value={form}
-                onChangeText={setForm}
-                placeholder="Tablet"
-                placeholderTextColor={palette.textSecondary}
-                style={styles.input}
-              />
-
-              <Text style={styles.label}>Frequency</Text>
-
-              <TextInput
-                value={frequency}
-                onChangeText={setFrequency}
-                placeholder="Twice daily"
-                placeholderTextColor={palette.textSecondary}
-                style={styles.input}
-              />
-
-              <Text style={styles.label}>Instructions</Text>
-
-              <TextInput
-                value={instructions}
-                onChangeText={setInstructions}
-                placeholder="Take with food"
-                placeholderTextColor={palette.textSecondary}
-                style={[styles.input, styles.multiline]}
-                multiline
-              />
-
-              <Text style={styles.label}>Quantity</Text>
-
-              <TextInput
-                value={quantity}
-                onChangeText={setQuantity}
-                placeholder="30"
-                keyboardType="number-pad"
-                placeholderTextColor={palette.textSecondary}
-                style={styles.input}
-              />
-
-              <SecondaryButton label="Add medication" onPress={addMedicine} />
+                <View style={styles.accordionCopy}>
+                  <Text style={styles.sectionTitle}>Add new medication</Text>
+                  <Text style={styles.body}>Enter medication manually</Text>
+                </View>
+                <MaterialCommunityIcons
+                  name={isSectionOpen("manual") ? "chevron-up" : "chevron-down"}
+                  size={24}
+                  color="#38516D"
+                />
+              </TouchableOpacity>
+              {isSectionOpen("manual") && (
+                <View style={styles.accordionBody}>
+                  <Text style={styles.label}>Medicine name</Text>
+                  <TextInput
+                    value={medicine}
+                    onChangeText={setMedicine}
+                    placeholder="Metformin"
+                    placeholderTextColor={palette.textSecondary}
+                    style={styles.input}
+                  />
+                  <Text style={styles.label}>Dose</Text>
+                  <TextInput
+                    value={dose}
+                    onChangeText={setDose}
+                    placeholder="500 mg"
+                    placeholderTextColor={palette.textSecondary}
+                    style={styles.input}
+                  />
+                  <Text style={styles.label}>Form</Text>
+                  <TextInput
+                    value={form}
+                    onChangeText={setForm}
+                    placeholder="Tablet"
+                    placeholderTextColor={palette.textSecondary}
+                    style={styles.input}
+                  />
+                  <Text style={styles.label}>Frequency</Text>
+                  <TextInput
+                    value={frequency}
+                    onChangeText={setFrequency}
+                    placeholder="Twice daily"
+                    placeholderTextColor={palette.textSecondary}
+                    style={styles.input}
+                  />
+                  <Text style={styles.label}>Instructions</Text>
+                  <TextInput
+                    value={instructions}
+                    onChangeText={setInstructions}
+                    placeholder="Take with food"
+                    placeholderTextColor={palette.textSecondary}
+                    style={[styles.input, styles.multiline]}
+                    multiline
+                  />
+                  <Text style={styles.label}>Quantity</Text>
+                  <TextInput
+                    value={quantity}
+                    onChangeText={setQuantity}
+                    placeholder="30"
+                    keyboardType="number-pad"
+                    placeholderTextColor={palette.textSecondary}
+                    style={styles.input}
+                  />
+                  <SecondaryButton
+                    label="Add medication"
+                    onPress={() => {
+                      addMedicine();
+                      openSectionNow("review");
+                    }}
+                  />
+                </View>
+              )}
             </View>
           )}
 
           {items.length > 0 && !saved ? (
-            <View style={styles.billingCard}>
-              <Text style={styles.sectionTitle}>Purchase summary</Text>
+            <View style={styles.accordionCard}>
+              <TouchableOpacity
+                style={styles.accordionHeader}
+                onPress={() => toggleSection("review")}
+              >
+                <MaterialCommunityIcons
+                  name="clipboard-check-outline"
+                  size={24}
+                  color="#087F78"
+                />
+                <View style={styles.accordionCopy}>
+                  <Text style={styles.sectionTitle}>Today's medications</Text>
+                  <Text style={styles.body}>
+                    {items.length} medication{items.length === 1 ? "" : "s"}
+                  </Text>
+                </View>
+                <MaterialCommunityIcons
+                  name={isSectionOpen("review") ? "chevron-up" : "chevron-down"}
+                  size={24}
+                  color="#38516D"
+                />
+              </TouchableOpacity>
+              {isSectionOpen("review") && (
+                <View style={styles.accordionBody}>
+                  {items.map((item, index) => (
+                    <View
+                      key={`${item.name}-${index}`}
+                      style={styles.medicationSummary}
+                    >
+                      <Text style={styles.label}>✓ {item.name}</Text>
+                      <Text style={styles.body}>
+                        {[item.dosage, item.form].filter(Boolean).join(" · ")}{" "}
+                        {item.quantity ? `· Qty ${item.quantity}` : ""}
+                      </Text>
+                      <Text style={styles.badge}>
+                        {item.continuing
+                          ? "Continuing"
+                          : recentVisitApplied
+                            ? "Recent prescription"
+                            : "Manual"}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+          ) : null}
 
-              <Text style={styles.label}>Original eligible bill</Text>
-
-              <TextInput
-                value={originalEligibleBill}
-                onChangeText={setOriginalEligibleBill}
-                placeholder="2000"
-                keyboardType="decimal-pad"
-                placeholderTextColor={palette.textSecondary}
-                style={styles.input}
-              />
-
-              <Text style={styles.label}>Standard discount</Text>
-
-              <TextInput
-                value={standardDiscount}
-                onChangeText={setStandardDiscount}
-                placeholder="200"
-                keyboardType="decimal-pad"
-                placeholderTextColor={palette.textSecondary}
-                style={styles.input}
-              />
-
-              <View style={styles.totalRow}>
-                <Text style={styles.label}>Customer pays</Text>
-
-                <Text style={styles.totalValue}>
-                  NPR{" "}
-                  {Math.max(
-                    0,
-                    (Number(originalEligibleBill) || 0) -
-                      (Number(standardDiscount) || 0),
-                  ).toFixed(2)}
-                </Text>
-              </View>
-
-              <Text style={styles.pointsHint}>
-                Maya Points are calculated automatically at 1% of the eligible
-                bill.
-              </Text>
+          {items.length > 0 && !saved ? (
+            <View style={styles.accordionCard}>
+              <TouchableOpacity
+                style={styles.accordionHeader}
+                onPress={() => toggleSection("billing")}
+              >
+                <MaterialCommunityIcons
+                  name="credit-card-outline"
+                  size={24}
+                  color="#087F78"
+                />
+                <View style={styles.accordionCopy}>
+                  <Text style={styles.sectionTitle}>Billing</Text>
+                  <Text style={styles.body}>Enter purchase amount</Text>
+                </View>
+                <MaterialCommunityIcons
+                  name={
+                    isSectionOpen("billing") ? "chevron-up" : "chevron-down"
+                  }
+                  size={24}
+                  color="#38516D"
+                />
+              </TouchableOpacity>
+              {isSectionOpen("billing") && (
+                <View style={styles.accordionBody}>
+                  <Text style={styles.label}>Original eligible bill</Text>
+                  <TextInput
+                    value={originalEligibleBill}
+                    onChangeText={setOriginalEligibleBill}
+                    placeholder="2000"
+                    keyboardType="decimal-pad"
+                    placeholderTextColor={palette.textSecondary}
+                    style={styles.input}
+                  />
+                  <Text style={styles.label}>Standard discount</Text>
+                  <TextInput
+                    value={standardDiscount}
+                    onChangeText={setStandardDiscount}
+                    placeholder="200"
+                    keyboardType="decimal-pad"
+                    placeholderTextColor={palette.textSecondary}
+                    style={styles.input}
+                  />
+                  <View style={styles.totalRow}>
+                    <Text style={styles.label}>Customer pays</Text>
+                    <Text style={styles.totalValue}>
+                      NPR{" "}
+                      {Math.max(
+                        0,
+                        (Number(originalEligibleBill) || 0) -
+                          (Number(standardDiscount) || 0),
+                      ).toFixed(2)}
+                    </Text>
+                  </View>
+                  <Text style={styles.pointsHint}>
+                    Maya Points are calculated automatically at 1% of the
+                    eligible bill.
+                  </Text>
+                </View>
+              )}
             </View>
           ) : null}
 
@@ -774,6 +1258,50 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 12,
     backgroundColor: "#EFFBF9",
+  },
+
+  accordionCard: {
+    gap: 10,
+    borderWidth: 1,
+    borderColor: "#D2E7ED",
+    borderRadius: 18,
+    padding: 14,
+    backgroundColor: "#FFFFFF",
+  },
+
+  accordionHeader: {
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+
+  accordionCopy: {
+    flex: 1,
+    gap: 2,
+  },
+
+  accordionBody: {
+    gap: 10,
+    paddingTop: 8,
+  },
+
+  medicationSummary: {
+    gap: 2,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E3EEF1",
+    paddingVertical: 8,
+  },
+
+  badge: {
+    alignSelf: "flex-start",
+    color: "#087F78",
+    backgroundColor: "#E8F8F2",
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    fontSize: 12,
+    fontWeight: "800",
   },
 
   prescriptionCard: {
@@ -932,6 +1460,66 @@ const styles = StyleSheet.create({
 
   medInfo: {
     gap: 2,
+    flexShrink: 1,
+  },
+
+  loadingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 4,
+  },
+
+  loadingText: {
+    color: palette.textSecondary,
+    fontSize: 14,
+    flexShrink: 1,
+  },
+
+  doneText: {
+    color: "#087F78",
+    fontSize: 14,
+    fontWeight: "700",
+    flexShrink: 1,
+  },
+
+  slowHintRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    marginTop: 4,
+    padding: 10,
+    borderRadius: 12,
+    backgroundColor: "#FFF7E0",
+    borderWidth: 1,
+    borderColor: "#F1DEA6",
+  },
+
+  slowHintText: {
+    color: "#8A6D00",
+    fontSize: 14,
+    fontWeight: "600",
+    lineHeight: 20,
+    flexShrink: 1,
+  },
+
+  retryRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    marginTop: 4,
+    padding: 10,
+    borderRadius: 12,
+    backgroundColor: "#FDECEA",
+    borderWidth: 1,
+    borderColor: "#F3C6C0",
+  },
+
+  retryText: {
+    color: "#A33A2B",
+    fontSize: 14,
+    fontWeight: "600",
+    lineHeight: 20,
     flexShrink: 1,
   },
 });

@@ -22,6 +22,28 @@ function formatDateTime(value: string) {
   }).format(new Date(value));
 }
 
+function DetailRow({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | number | null | undefined;
+}) {
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+
+  return (
+    <div className="grid grid-cols-2 gap-4 px-4 py-3">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+
+      <dd className="text-right text-sm font-medium text-foreground">
+        {value}
+      </dd>
+    </div>
+  );
+}
+
 export default function RecordsPage() {
   const [records, setRecords] = useState<HealthRecord[]>([]);
   const [query, setQuery] = useState("");
@@ -38,19 +60,35 @@ export default function RecordsPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const filtered = useMemo(
-    () =>
-      records.filter((record) =>
-        `${record.title} ${record.type} ${record.notes ?? ""}`
-          .toLowerCase()
-          .includes(query.toLowerCase()),
-      ),
-    [records, query],
-  );
+  const filtered = useMemo(() => {
+    const search = query.toLowerCase().trim();
+
+    if (!search) {
+      return records;
+    }
+
+    return records.filter((record) =>
+      [
+        record.title,
+        record.type,
+        record.notes,
+        record.hospitalName,
+        record.hospitalId,
+        record.doctorName,
+        record.diagnosticNotes,
+        record.prescriptionNotes,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(search),
+    );
+  }, [records, query]);
 
   return (
     <>
       <div className="mx-auto max-w-5xl">
+        {/* Page Header */}
         <header className="mb-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="eyebrow">Your care history</p>
@@ -76,7 +114,8 @@ export default function RecordsPage() {
           </label>
         </header>
 
-        {loading ? (
+        {/* Loading */}
+        {loading && (
           <div
             className="flex flex-col gap-3"
             aria-label="Loading medical records"
@@ -85,11 +124,17 @@ export default function RecordsPage() {
               <div key={item} className="panel h-24 animate-pulse" />
             ))}
           </div>
-        ) : error ? (
+        )}
+
+        {/* Error */}
+        {!loading && error && (
           <div role="alert" className="panel p-8 text-sm text-destructive">
             We couldn&apos;t load your records right now. Please try again.
           </div>
-        ) : filtered.length === 0 ? (
+        )}
+
+        {/* Empty */}
+        {!loading && !error && filtered.length === 0 && (
           <div className="panel flex flex-col items-center px-6 py-20 text-center">
             <p className="eyebrow">Nothing here yet</p>
 
@@ -102,7 +147,10 @@ export default function RecordsPage() {
               able to securely review it from this space.
             </p>
           </div>
-        ) : (
+        )}
+
+        {/* Records */}
+        {!loading && !error && filtered.length > 0 && (
           <section aria-label="Medical records" className="flex flex-col gap-3">
             {filtered.map((record) => (
               <button
@@ -111,7 +159,8 @@ export default function RecordsPage() {
                 onClick={() => setSelectedRecord(record)}
                 className="panel group flex w-full flex-col gap-4 p-5 text-left transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg sm:flex-row sm:items-center sm:justify-between sm:px-6"
               >
-                <div className="flex items-start gap-4">
+                <div className="flex min-w-0 items-start gap-4">
+                  {/* Icon */}
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
                     <svg
                       width="20"
@@ -130,14 +179,33 @@ export default function RecordsPage() {
                     </svg>
                   </div>
 
-                  <div>
+                  {/* Summary */}
+                  <div className="min-w-0">
                     <p className="text-base font-semibold text-foreground">
                       {record.title}
                     </p>
 
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {record.type}
-                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <span className="text-sm text-muted-foreground">
+                        {record.type || "Medical record"}
+                      </span>
+
+                      {record.hospitalName && (
+                        <>
+                          <span className="text-muted-foreground">•</span>
+
+                          <span className="text-sm text-muted-foreground">
+                            {record.hospitalName}
+                          </span>
+                        </>
+                      )}
+                    </div>
+
+                    {record.doctorName && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Dr. {record.doctorName}
+                      </p>
+                    )}
 
                     {record.notes && (
                       <p className="mt-2 line-clamp-1 max-w-xl text-sm text-muted-foreground">
@@ -147,6 +215,7 @@ export default function RecordsPage() {
                   </div>
                 </div>
 
+                {/* Date */}
                 <div className="flex items-center gap-3 sm:shrink-0">
                   <time
                     dateTime={record.recordDate}
@@ -192,7 +261,8 @@ export default function RecordsPage() {
             {/* Modal Header */}
             <div className="border-b border-border bg-secondary/60 px-6 py-5">
               <div className="flex items-start justify-between gap-4">
-                <div className="flex items-start gap-4">
+                <div className="flex min-w-0 items-start gap-4">
+                  {/* Icon */}
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                     <svg
                       width="22"
@@ -211,7 +281,8 @@ export default function RecordsPage() {
                     </svg>
                   </div>
 
-                  <div>
+                  {/* Title */}
+                  <div className="min-w-0">
                     <p className="eyebrow">Medical record</p>
 
                     <h2
@@ -227,6 +298,7 @@ export default function RecordsPage() {
                   </div>
                 </div>
 
+                {/* Close */}
                 <button
                   type="button"
                   onClick={() => setSelectedRecord(null)}
@@ -251,56 +323,146 @@ export default function RecordsPage() {
 
             {/* Modal Body */}
             <div className="max-h-[70vh] overflow-y-auto px-6 py-6">
-              {/* What happened */}
-              <div className="rounded-2xl border border-border bg-background p-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                  What happened
-                </p>
+              {/* Visit Information */}
+              <div>
+                <p className="eyebrow">Visit information</p>
 
-                <p className="mt-3 text-sm leading-7 text-foreground">
-                  {selectedRecord.notes ||
-                    "No additional notes were provided for this record."}
-                </p>
+                <dl className="mt-4 divide-y divide-border rounded-2xl border border-border">
+                  <DetailRow
+                    label="Hospital"
+                    value={selectedRecord.hospitalName}
+                  />
+
+                  <DetailRow
+                    label="Hospital ID"
+                    value={selectedRecord.hospitalId}
+                  />
+
+                  <DetailRow
+                    label="Doctor"
+                    value={
+                      selectedRecord.doctorName
+                        ? `Dr. ${selectedRecord.doctorName}`
+                        : undefined
+                    }
+                  />
+
+                  <DetailRow label="Record type" value={selectedRecord.type} />
+
+                  <DetailRow
+                    label="Record date"
+                    value={formatDate(selectedRecord.recordDate)}
+                  />
+                </dl>
               </div>
+
+              {/* Health Measurements */}
+              {(selectedRecord.bloodPressure ||
+                selectedRecord.pulse !== undefined ||
+                selectedRecord.randomBloodSugar !== undefined ||
+                selectedRecord.spo2 !== undefined ||
+                selectedRecord.weight !== undefined) && (
+                <div className="mt-6">
+                  <p className="eyebrow">Health measurements</p>
+
+                  <dl className="mt-4 divide-y divide-border rounded-2xl border border-border">
+                    <DetailRow
+                      label="Blood pressure"
+                      value={selectedRecord.bloodPressure}
+                    />
+
+                    <DetailRow
+                      label="Pulse"
+                      value={
+                        selectedRecord.pulse !== undefined
+                          ? `${selectedRecord.pulse} bpm`
+                          : undefined
+                      }
+                    />
+
+                    <DetailRow
+                      label="Random blood sugar"
+                      value={
+                        selectedRecord.randomBloodSugar !== undefined
+                          ? `${selectedRecord.randomBloodSugar} mg/dL`
+                          : undefined
+                      }
+                    />
+
+                    <DetailRow
+                      label="SpO₂"
+                      value={
+                        selectedRecord.spo2 !== undefined
+                          ? `${selectedRecord.spo2}%`
+                          : undefined
+                      }
+                    />
+
+                    <DetailRow
+                      label="Weight"
+                      value={
+                        selectedRecord.weight !== undefined
+                          ? `${selectedRecord.weight} kg`
+                          : undefined
+                      }
+                    />
+                  </dl>
+                </div>
+              )}
+
+              {/* Diagnostic Notes */}
+              {selectedRecord.diagnosticNotes && (
+                <div className="mt-6">
+                  <p className="eyebrow">Diagnostic notes</p>
+
+                  <div className="mt-4 rounded-2xl border border-border bg-background p-5">
+                    <p className="text-sm leading-7 text-foreground">
+                      {selectedRecord.diagnosticNotes}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Prescription Notes */}
+              {selectedRecord.prescriptionNotes && (
+                <div className="mt-6">
+                  <p className="eyebrow">Prescription notes</p>
+
+                  <div className="mt-4 rounded-2xl border border-border bg-background p-5">
+                    <p className="text-sm leading-7 text-foreground">
+                      {selectedRecord.prescriptionNotes}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Additional Notes */}
+              {selectedRecord.notes && (
+                <div className="mt-6">
+                  <p className="eyebrow">Additional notes</p>
+
+                  <div className="mt-4 rounded-2xl border border-border bg-background p-5">
+                    <p className="text-sm leading-7 text-foreground">
+                      {selectedRecord.notes}
+                    </p>
+                  </div>
+                </div>
+              )}
 
               {/* Record Information */}
               <div className="mt-6">
                 <p className="eyebrow">Record information</p>
 
                 <dl className="mt-4 divide-y divide-border rounded-2xl border border-border">
-                  <div className="grid grid-cols-2 gap-4 px-4 py-3">
-                    <dt className="text-sm text-muted-foreground">
-                      Record type
-                    </dt>
-                    <dd className="text-right text-sm font-medium text-foreground">
-                      {selectedRecord.type}
-                    </dd>
-                  </div>
+                  <DetailRow
+                    label="Added"
+                    value={formatDateTime(selectedRecord.createdAt)}
+                  />
 
-                  <div className="grid grid-cols-2 gap-4 px-4 py-3">
-                    <dt className="text-sm text-muted-foreground">
-                      Record date
-                    </dt>
-                    <dd className="text-right text-sm font-medium text-foreground">
-                      {formatDate(selectedRecord.recordDate)}
-                    </dd>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4 px-4 py-3">
-                    <dt className="text-sm text-muted-foreground">Added</dt>
-                    <dd className="text-right text-sm font-medium text-foreground">
-                      {formatDateTime(selectedRecord.createdAt)}
-                    </dd>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4 px-4 py-3">
-                    <dt className="text-sm text-muted-foreground">
-                      Last updated
-                    </dt>
-                    <dd className="text-right text-sm font-medium text-foreground">
-                      {formatDateTime(selectedRecord.updatedAt)}
-                    </dd>
-                  </div>
+                  <DetailRow
+                    label="Last updated"
+                    value={formatDateTime(selectedRecord.updatedAt)}
+                  />
                 </dl>
               </div>
 

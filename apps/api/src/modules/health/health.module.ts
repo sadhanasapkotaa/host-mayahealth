@@ -5,7 +5,12 @@ import { PassportModule } from '@nestjs/passport';
 import { HealthController } from './health.controller.js';
 import { HealthService } from './health.service.js';
 import { MedicationOcrService } from './medication-ocr.service.js';
-import { SupportTicket, SupportTicketSchema } from './support-ticket.schema.js';
+
+import {
+  SupportTicket,
+  SupportTicketSchema,
+} from './support-ticket.schema.js';
+
 import {
   Purchase,
   PurchaseSchema,
@@ -25,6 +30,11 @@ import {
   Allergy,
   AllergySchema,
 } from './allergy.schema.js';
+
+import {
+  Member,
+  MemberSchema,
+} from '../identity/member.schema.js';
 
 import { RewardsModule } from '../rewards/reward.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
@@ -51,21 +61,27 @@ import { IdentityModule } from '../identity/identity.module.js';
         name: Allergy.name,
         schema: AllergySchema,
       },
-       {
+      {
         name: SupportTicket.name,
         schema: SupportTicketSchema,
       },
       {
-      name: Purchase.name,
-      schema: PurchaseSchema,
-    },
+        name: Purchase.name,
+        schema: PurchaseSchema,
+      },
+      {
+        name: Member.name,
+        schema: MemberSchema,
+      },
     ]),
-     RewardsModule,
   ],
 
   controllers: [HealthController],
 
-  providers: [HealthService, MedicationOcrService],
+  providers: [
+    HealthService,
+    MedicationOcrService,
+  ],
 
   exports: [HealthService],
 })

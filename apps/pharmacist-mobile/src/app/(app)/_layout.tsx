@@ -4,6 +4,7 @@ export default function AppLayout() {
   return (
     <Stack>
       <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="activity" options={{ headerShown: false }} />
       <Stack.Screen name="profile" options={{ headerShown: false }} />
       <Stack.Screen name="lookup" options={{ headerShown: false }} />
       <Stack.Screen name="service-select" options={{ headerShown: false }} />

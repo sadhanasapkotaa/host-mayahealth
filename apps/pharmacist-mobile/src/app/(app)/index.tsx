@@ -1,13 +1,21 @@
 import { Header, Screen } from "@/components/enrollment-primitives";
 import { storeConfig } from "@/config/store-config";
 import { Colors } from "@/constants/theme";
+import { apiClient } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const palette = Colors.light;
+
+type DashboardStats = {
+  purchasesToday: number;
+  newEnrollmentsToday: number;
+  customersToday: number;
+};
 
 function QuickAction({
   icon,
@@ -39,6 +47,26 @@ function QuickAction({
 export default function HomeScreen() {
   const router = useRouter();
   const auth = useAuth();
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [statsError, setStatsError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    apiClient
+      .request<DashboardStats>("/health/dashboard/stats")
+      .then((nextStats) => {
+        if (active) setStats(nextStats);
+      })
+      .catch(() => {
+        if (active) setStatsError(true);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const firstName = auth.user?.fullName?.split(" ")[0] ?? "Kapil";
   const fullName = auth.user?.fullName ?? "Kapil Dev Sapkota";
   const initials = fullName
@@ -140,10 +168,10 @@ export default function HomeScreen() {
               <Text style={styles.sectionTitle}>Today&apos;s Activity</Text>
             </View>
             <Pressable
-              onPress={() => router.push("/(app)/lookup")}
+              onPress={() => router.push("/(app)/activity")}
               accessibilityRole="button"
             >
-              <Text style={styles.viewAll}>View All ›</Text>
+              {/* <Text style={styles.viewAll}>View All ›</Text> */}
             </Pressable>
           </View>
           <View style={styles.statsCard}>
@@ -153,7 +181,9 @@ export default function HomeScreen() {
                 size={23}
                 color="#008F87"
               />
-              <Text style={styles.statValue}>12</Text>
+              <Text style={styles.statValue}>
+                {stats?.purchasesToday ?? "—"}
+              </Text>
               <Text style={styles.statLabel}>Purchases</Text>
             </View>
             <View style={styles.statDivider} />
@@ -163,7 +193,9 @@ export default function HomeScreen() {
                 size={23}
                 color="#008F87"
               />
-              <Text style={styles.statValue}>8</Text>
+              <Text style={styles.statValue}>
+                {stats?.newEnrollmentsToday ?? "—"}
+              </Text>
               <Text style={styles.statLabel}>New Enrollments</Text>
             </View>
             <View style={styles.statDivider} />
@@ -173,10 +205,17 @@ export default function HomeScreen() {
                 size={23}
                 color="#008F87"
               />
-              <Text style={styles.statValue}>2</Text>
+              <Text style={styles.statValue}>
+                {stats?.customersToday ?? "—"}
+              </Text>
               <Text style={styles.statLabel}>Customers Today</Text>
             </View>
           </View>
+          {statsError && (
+            <Text style={styles.statsError}>
+              Unable to load today&apos;s activity.
+            </Text>
+          )}
 
           <View style={styles.promoCard}>
             <View style={styles.promoCopy}>
@@ -329,6 +368,12 @@ const styles = StyleSheet.create({
   statDivider: { width: 1, height: 70, backgroundColor: "#FFFFFF" },
   statValue: { color: palette.text, fontSize: 24, fontWeight: "800" },
   statLabel: { color: "#56718A", fontSize: 14, textAlign: "center" },
+  statsError: {
+    color: "#9A5B3A",
+    fontSize: 13,
+    textAlign: "center",
+    marginTop: 8,
+  },
   promoCard: {
     minHeight: 190,
     borderRadius: 20,

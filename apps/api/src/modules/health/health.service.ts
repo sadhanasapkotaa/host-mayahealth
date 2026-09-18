@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { SupportTicket, SupportTicketDocument } from './support-ticket.schema.js';
+
+import {
+  SupportTicket,
+  SupportTicketDocument,
+} from './support-ticket.schema.js';
 
 import {
   MedicalRecord,
@@ -20,12 +24,42 @@ import {
 
 import { RewardsService } from '../rewards/rewards.service.js';
 import { MembersService } from '../identity/members.service.js';
+
+import {
+  Member,
+  MemberDocument,
+} from '../identity/member.schema.js';
+
 import {
   Purchase,
   PurchaseDocument,
 } from './purchase.schema.js';
 
 import { CreatePurchaseDto } from './dto/create-purchase.dto.js';
+
+const NEPAL_TIME_ZONE = 'Asia/Kathmandu';
+
+function getNepalDayBounds(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: NEPAL_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+
+  const values = Object.fromEntries(
+    parts.map(({ type, value }) => [type, value]),
+  );
+
+  const day = `${values.year}-${values.month}-${values.day}`;
+
+  const start = new Date(`${day}T00:00:00+05:45`);
+
+  return {
+    start,
+    end: new Date(start.getTime() + 24 * 60 * 60 * 1000),
+  };
+}
 
 
 
@@ -44,13 +78,61 @@ export class HealthService {
     @InjectModel(SupportTicket.name)
     private readonly supportTicketModel: Model<SupportTicketDocument>,
 
+    @InjectModel(Member.name)
+    private readonly memberModel: Model<MemberDocument>,
+
     private readonly rewardsService: RewardsService,
+
     private readonly membersService: MembersService,
+
     @InjectModel(Purchase.name)
-      private readonly purchaseModel: Model<PurchaseDocument>,
-
-
+    private readonly purchaseModel: Model<PurchaseDocument>,
   ) {}
+
+  async getDashboardStats(pharmacyId: string) {
+    const { start, end } = getNepalDayBounds();
+
+    const dateRange = {
+      $gte: start,
+      $lt: end,
+    };
+
+    const [
+      purchasesToday,
+      newEnrollmentsToday,
+      purchaseMembers,
+      healthCheckMembers,
+    ] = await Promise.all([
+      this.purchaseModel.countDocuments({
+        pharmacyId,
+        purchasedAt: dateRange,
+      }),
+
+      this.memberModel.countDocuments({
+        createdAt: dateRange,
+      }),
+
+      this.purchaseModel.distinct('memberId', {
+        pharmacyId,
+        purchasedAt: dateRange,
+      }),
+
+      this.medicalRecordModel.distinct('memberId', {
+        type: 'health-check',
+        recordDate: dateRange,
+      }),
+    ]);
+
+    return {
+      purchasesToday,
+      newEnrollmentsToday,
+
+      customersToday: new Set([
+        ...purchaseMembers.map(String),
+        ...healthCheckMembers.map(String),
+      ]).size,
+    };
+  }
 
   async getOverview(memberId: string) {
     const [
@@ -104,8 +186,18 @@ export class HealthService {
     return this.medicalRecordModel
       .find({ memberId })
       .sort({ recordDate: -1, createdAt: -1 })
-      .select('_id title type notes recordDate createdAt updatedAt')
+      .select('_id title type notes hospitalId hospitalName doctorName systolic diastolic pulse randomBloodSugar spo2 weight diagnosticNotes prescriptionNotes recordDate createdAt updatedAt')
       .lean();
+  }
+
+  async getRecentHealthCheck(memberId: string) {
+    const healthCheck = await this.medicalRecordModel
+      .findOne({ memberId, type: 'health-check' })
+      .sort({ recordDate: -1, createdAt: -1 })
+      .select('_id memberId hospitalId hospitalName doctorName prescriptionNotes diagnosticNotes recordDate')
+      .lean();
+
+    return { healthCheck: healthCheck ?? null };
   }
 
   async createRecord(
@@ -114,6 +206,17 @@ export class HealthService {
       title: string;
       type?: string;
       notes?: string;
+      hospitalId?: string;
+      hospitalName?: string;
+      doctorName?: string;
+      systolic?: number;
+      diastolic?: number;
+      pulse?: number;
+      randomBloodSugar?: number;
+      spo2?: number;
+      weight?: number;
+      diagnosticNotes?: string;
+      prescriptionNotes?: string;
       recordDate?: Date;
     },
   ) {
@@ -122,6 +225,17 @@ export class HealthService {
       title: data.title,
       type: data.type,
       notes: data.notes,
+      hospitalId: data.hospitalId,
+      hospitalName: data.hospitalName,
+      doctorName: data.doctorName,
+      systolic: data.systolic,
+      diastolic: data.diastolic,
+      pulse: data.pulse,
+      randomBloodSugar: data.randomBloodSugar,
+      spo2: data.spo2,
+      weight: data.weight,
+      diagnosticNotes: data.diagnosticNotes,
+      prescriptionNotes: data.prescriptionNotes,
       recordDate: data.recordDate,
     });
     if (data.type?.toLowerCase().includes('hospital')) {
@@ -176,7 +290,6 @@ export class HealthService {
       .lean();
   }
 
-  // NEW: Delete medication
   async deleteMedication(
     memberId: string,
     id: string,
@@ -215,6 +328,8 @@ export class HealthService {
       status: 'open',
     });
   }
+
+  
 
   async createPurchase(
     staffUser: {

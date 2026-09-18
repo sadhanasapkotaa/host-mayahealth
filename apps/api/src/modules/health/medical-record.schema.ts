@@ -32,6 +32,39 @@ export class MedicalRecord {
   })
   notes?: string;
 
+  @Prop({ trim: true })
+  hospitalId?: string;
+
+  @Prop({ trim: true })
+  hospitalName?: string;
+
+  @Prop({ trim: true })
+  doctorName?: string;
+
+  @Prop({ type: Number })
+  systolic?: number;
+
+  @Prop({ type: Number })
+  diastolic?: number;
+
+  @Prop({ type: Number })
+  pulse?: number;
+
+  @Prop({ type: Number })
+  randomBloodSugar?: number;
+
+  @Prop({ type: Number })
+  spo2?: number;
+
+  @Prop({ type: Number })
+  weight?: number;
+
+  @Prop({ trim: true })
+  diagnosticNotes?: string;
+
+  @Prop({ trim: true })
+  prescriptionNotes?: string;
+
   @Prop({
     type: Date,
   })

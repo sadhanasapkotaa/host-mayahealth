@@ -93,7 +93,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { paddingBottom: 40 },
-  back: { color: "#0E7490", fontSize: 17, fontWeight: "700", marginBottom: 12 },
+  back: { color: "#087F78", fontSize: 17, fontWeight: "700", marginBottom: 12 },
   kicker: {
     color: palette.textSecondary,
     fontSize: 13,

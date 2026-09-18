@@ -9,28 +9,64 @@ import { storeConfig } from "@/config/store-config";
 import { Colors } from "@/constants/theme";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Modal,
+  Pressable,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
 const palette = Colors.light;
 
+const hospitals = [
+  { id: "city-care", name: "City Care Hospital" },
+  { id: "grande-international", name: "Grande International Hospital" },
+  { id: "norvic-international", name: "Norvic International Hospital" },
+  { id: "hams", name: "HAMS Hospital" },
+  { id: "civil-service", name: "Civil Service Hospital" },
+  { id: "other", name: "Other" },
+] as const;
+
 export default function HealthCheckScreen() {
   const router = useRouter();
-
   const params = useLocalSearchParams<{
     memberId?: string;
     customerName?: string;
     phone?: string;
+    customerType?: string;
+    fromPurchase?: string;
   }>();
 
+  const [hospital, setHospital] = useState<(typeof hospitals)[number] | null>(
+    null,
+  );
+  const [doctorName, setDoctorName] = useState("");
   const [systolic, setSystolic] = useState("");
   const [diastolic, setDiastolic] = useState("");
   const [pulse, setPulse] = useState("");
   const [sugar, setSugar] = useState("");
   const [spo2, setSpo2] = useState("");
   const [weight, setWeight] = useState("");
+  const [diagnosticNotes, setDiagnosticNotes] = useState("");
+  const [prescriptionNotes, setPrescriptionNotes] = useState("");
+  const [showHospitals, setShowHospitals] = useState(false);
   const [error, setError] = useState("");
 
   const continueToSnapshot = () => {
+    if (!hospital) {
+      setError("Please select a hospital.");
+      return;
+    }
+
+    if (!doctorName.trim()) {
+      setError("Please enter the doctor's name.");
+      return;
+    }
+
     if (
       ![systolic, diastolic, pulse, sugar, spo2, weight].every((value) =>
         value.trim(),
@@ -44,12 +80,17 @@ export default function HealthCheckScreen() {
       pathname: "/(app)/health-snapshot",
       params: {
         ...params,
+        hospitalId: hospital.id,
+        hospitalName: hospital.name,
+        doctorName: doctorName.trim(),
         systolic,
         diastolic,
         pulse,
         sugar,
         spo2,
         weight,
+        diagnosticNotes,
+        prescriptionNotes,
       },
     });
   };
@@ -57,6 +98,38 @@ export default function HealthCheckScreen() {
   return (
     <Screen>
       <SafeAreaView style={styles.safe}>
+        <Modal visible={showHospitals} transparent animationType="fade">
+          <Pressable
+            style={styles.modalBackdrop}
+            onPress={() => setShowHospitals(false)}
+          >
+            <Pressable
+              style={styles.modalCard}
+              onPress={(event) => event.stopPropagation()}
+            >
+              <Text style={styles.modalTitle}>Select Hospital</Text>
+              {hospitals.map((option) => (
+                <Pressable
+                  key={option.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: hospital?.id === option.id }}
+                  style={styles.hospitalOption}
+                  onPress={() => {
+                    setHospital(option);
+                    setShowHospitals(false);
+                    setError("");
+                  }}
+                >
+                  <Text style={styles.radio}>
+                    {hospital?.id === option.id ? "●" : "○"}
+                  </Text>
+                  <Text style={styles.optionLabel}>{option.name}</Text>
+                </Pressable>
+              ))}
+            </Pressable>
+          </Pressable>
+        </Modal>
+
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
@@ -65,25 +138,50 @@ export default function HealthCheckScreen() {
             storeName={storeConfig.storeName}
             eyebrow="Pharmacist workspace"
           />
-
           <Text style={styles.back} onPress={() => router.back()}>
             ← Back
           </Text>
-
           <Text style={styles.kicker}>HEALTH CHECK</Text>
-
           <Text style={styles.title}>
             Complete today&apos;s basic screening.
           </Text>
-
           <Text style={styles.body}>
             Record the customer&apos;s measurements before starting the
             purchase.
           </Text>
 
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Blood pressure</Text>
+            <Text style={styles.sectionLabel}>HOSPITAL & DOCTOR</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Select hospital"
+              style={styles.selector}
+              onPress={() => setShowHospitals(true)}
+            >
+              <View>
+                <Text style={styles.fieldLabel}>Hospital</Text>
+                <Text
+                  style={[
+                    styles.selectorValue,
+                    !hospital && styles.placeholder,
+                  ]}
+                >
+                  {hospital?.name ?? "Select hospital"}
+                </Text>
+              </View>
+              <Text style={styles.chevron}>⌄</Text>
+            </Pressable>
+            <Field
+              label="Doctor name"
+              value={doctorName}
+              onChangeText={setDoctorName}
+              placeholder="Dr. Raj Sharma"
+            />
+          </View>
 
+          <View style={styles.card}>
+            <Text style={styles.sectionLabel}>BASIC SCREENING</Text>
+            <Text style={styles.sectionTitle}>Blood pressure</Text>
             <View style={styles.row}>
               <Field
                 label="Systolic"
@@ -92,7 +190,6 @@ export default function HealthCheckScreen() {
                 placeholder="120"
                 keyboardType="number-pad"
               />
-
               <Field
                 label="Diastolic"
                 value={diastolic}
@@ -101,7 +198,6 @@ export default function HealthCheckScreen() {
                 keyboardType="number-pad"
               />
             </View>
-
             <Field
               label="Pulse (bpm)"
               value={pulse}
@@ -109,7 +205,6 @@ export default function HealthCheckScreen() {
               placeholder="72"
               keyboardType="number-pad"
             />
-
             <Field
               label="Random blood sugar (mg/dL)"
               value={sugar}
@@ -117,7 +212,6 @@ export default function HealthCheckScreen() {
               placeholder="94"
               keyboardType="number-pad"
             />
-
             <Field
               label="SpO2 (%)"
               value={spo2}
@@ -125,7 +219,6 @@ export default function HealthCheckScreen() {
               placeholder="98"
               keyboardType="number-pad"
             />
-
             <Field
               label="Weight (kg)"
               value={weight}
@@ -135,8 +228,27 @@ export default function HealthCheckScreen() {
             />
           </View>
 
-          {error ? <Notice>{error}</Notice> : null}
+          <View style={styles.card}>
+            <Text style={styles.sectionLabel}>DIAGNOSTIC NOTES</Text>
+            <NotesField
+              label="Diagnostic / Clinical Notes"
+              value={diagnosticNotes}
+              onChangeText={setDiagnosticNotes}
+              placeholder="Enter doctor's observations, symptoms, diagnosis or recommendations..."
+            />
+          </View>
 
+          <View style={styles.card}>
+            <Text style={styles.sectionLabel}>PRESCRIPTION</Text>
+            <NotesField
+              label="Prescription / Medication Notes"
+              value={prescriptionNotes}
+              onChangeText={setPrescriptionNotes}
+              placeholder="Enter prescribed medicines, dosage, frequency and instructions..."
+            />
+          </View>
+
+          {error ? <Notice>{error}</Notice> : null}
           <PrimaryButton
             label="Continue to health snapshot"
             onPress={continueToSnapshot}
@@ -147,23 +259,38 @@ export default function HealthCheckScreen() {
   );
 }
 
+function NotesField({
+  label,
+  value,
+  onChangeText,
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChangeText: (value: string) => void;
+  placeholder: string;
+}) {
+  return (
+    <View style={styles.notesField}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <TextInput
+        accessibilityLabel={label}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={palette.textSecondary}
+        multiline
+        textAlignVertical="top"
+        style={styles.notesInput}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-  },
-
-  content: {
-    paddingBottom: 40,
-    gap: 16,
-  },
-
-  back: {
-    color: "#087F78",
-    fontSize: 18,
-    fontWeight: "700",
-    marginTop: 4,
-  },
-
+  safe: { flex: 1 },
+  content: { paddingBottom: 40, gap: 16 },
+  back: { color: "#087F78", fontSize: 18, fontWeight: "700", marginTop: 4 },
   kicker: {
     color: palette.textSecondary,
     fontSize: 13,
@@ -171,20 +298,13 @@ const styles = StyleSheet.create({
     letterSpacing: 1.4,
     marginTop: 10,
   },
-
   title: {
     color: palette.text,
     fontSize: 30,
     lineHeight: 37,
     fontWeight: "800",
   },
-
-  body: {
-    color: palette.textSecondary,
-    fontSize: 16,
-    lineHeight: 24,
-  },
-
+  body: { color: palette.textSecondary, fontSize: 16, lineHeight: 24 },
   card: {
     gap: 16,
     padding: 20,
@@ -193,15 +313,69 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#D8E8EC",
   },
-
-  row: {
+  row: { flexDirection: "row", gap: 12 },
+  sectionLabel: {
+    color: palette.textSecondary,
+    fontSize: 13,
+    fontWeight: "800",
+    letterSpacing: 1.1,
+  },
+  sectionTitle: { color: palette.text, fontSize: 18, fontWeight: "800" },
+  fieldLabel: { color: palette.text, fontSize: 15, fontWeight: "700" },
+  selector: {
+    minHeight: 58,
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: "#FFFFFF",
     flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  selectorValue: { color: palette.text, fontSize: 17, marginTop: 4 },
+  placeholder: { color: palette.textSecondary },
+  chevron: { color: palette.textSecondary, fontSize: 24 },
+  notesField: { gap: 8 },
+  notesInput: {
+    minHeight: 120,
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+    borderRadius: 12,
+    padding: 14,
+    color: palette.text,
+    fontSize: 16,
+    lineHeight: 22,
+    backgroundColor: "#FFFFFF",
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(13, 38, 52, 0.45)",
+    justifyContent: "center",
+    padding: 24,
+  },
+  modalCard: {
+    width: "100%",
+    maxWidth: 520,
+    alignSelf: "center",
+    borderRadius: 22,
+    padding: 24,
+    gap: 8,
+    backgroundColor: "#FFFFFF",
+  },
+  modalTitle: {
+    color: palette.text,
+    fontSize: 22,
+    fontWeight: "800",
+    marginBottom: 8,
+  },
+  hospitalOption: {
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
   },
-
-  sectionTitle: {
-    color: palette.text,
-    fontSize: 18,
-    fontWeight: "800",
-  },
+  radio: { color: "#087F78", fontSize: 23, width: 26, textAlign: "center" },
+  optionLabel: { color: palette.text, fontSize: 16, flex: 1 },
 });

@@ -53,6 +53,12 @@ export class HealthController {
     return this.healthService.getRecords(request.user.memberId);
   }
 
+  @UseGuards(StaffJwtGuard)
+  @Get('members/:memberId/recent-health-check')
+  getRecentHealthCheck(@Param('memberId') memberId: string) {
+    return this.healthService.getRecentHealthCheck(memberId);
+  }
+
   @UseGuards(JwtAuthGuard)
   @Post('records')
   createRecord(
@@ -150,20 +156,51 @@ export class HealthController {
     return this.medicationOcrService.processPrescription(file);
   }
   @UseGuards(StaffJwtGuard)
+  @Post('medications/parse-prescription')
+  parsePrescription(@Body() body: { prescriptionNotes?: string }) {
+    return this.medicationOcrService.parsePrescriptionText(
+      body.prescriptionNotes ?? '',
+    );
+  }
+
+  @UseGuards(StaffJwtGuard)
   @Post('screenings')
   createScreening(@Body() body: {
     memberId: string;
-    measurements: Record<string, string>;
+    hospitalId?: string;
+    hospitalName?: string;
+    doctorName?: string;
+    diagnosticNotes?: string;
+    prescriptionNotes?: string;
+    measurements?: Record<string, string>;
   }) {
-    const notes = Object.entries(body.measurements ?? {})
+    const measurements = body.measurements ?? {};
+    const notes = Object.entries(measurements)
       .filter(([, value]) => value !== undefined && value !== '')
       .map(([key, value]) => `${key}: ${value}`)
       .join('; ');
+    const numericValue = (key: string) => {
+      const value = measurements[key];
+      if (!value) return undefined;
+      const parsed = Number.parseFloat(value);
+      return Number.isFinite(parsed) ? parsed : undefined;
+    };
 
     return this.healthService.createRecord(body.memberId, {
       title: 'Pharmacist health screening',
       type: 'health-check',
       notes,
+      hospitalId: body.hospitalId,
+      hospitalName: body.hospitalName,
+      doctorName: body.doctorName,
+      systolic: numericValue('systolic'),
+      diastolic: numericValue('diastolic'),
+      pulse: numericValue('pulse'),
+      randomBloodSugar: numericValue('randomBloodSugar'),
+      spo2: numericValue('spo2'),
+      weight: numericValue('weight'),
+      diagnosticNotes: body.diagnosticNotes,
+      prescriptionNotes: body.prescriptionNotes,
       recordDate: new Date(),
     });
   }
@@ -179,6 +216,12 @@ export class HealthController {
         dto,
       );
     }
+
+    @UseGuards(StaffJwtGuard)
+  @Get('dashboard/stats')
+  getDashboardStats(@Req() request: StaffRequest) {
+    return this.healthService.getDashboardStats(request.user.pharmacyId);
+  }
 
   
 }
