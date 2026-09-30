@@ -15,7 +15,7 @@ import { login } from "@/services/auth.service";
 import { saveSession } from "@/lib/auth-storage";
 
 export default function LoginScreen() {
-  const [email, setEmail] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -24,15 +24,15 @@ export default function LoginScreen() {
   async function submit() {
     setError("");
 
-    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedPhoneNumber = phoneNumber.replace(/\D/g, "");
 
-    if (!normalizedEmail) {
-      setError("Enter your email address.");
+    if (!normalizedPhoneNumber) {
+      setError("Enter your phone number.");
       return;
     }
 
-    if (!normalizedEmail.includes("@")) {
-      setError("Enter a valid email address.");
+    if (!/^9\d{9}$/.test(normalizedPhoneNumber)) {
+      setError("Enter a valid 10-digit mobile number.");
       return;
     }
 
@@ -50,7 +50,7 @@ export default function LoginScreen() {
 
     try {
       const session = await login({
-        email: normalizedEmail,
+        phoneNumber: normalizedPhoneNumber,
         password,
       });
 
@@ -108,20 +108,20 @@ export default function LoginScreen() {
 
           {/* Form */}
           <View style={styles.form}>
-            {/* Email */}
+            {/* Phone number */}
             <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Email address</Text>
+              <Text style={styles.label}>Phone number</Text>
 
               <TextInput
-                value={email}
-                onChangeText={setEmail}
-                placeholder="you@example.com"
+                value={phoneNumber}
+                onChangeText={setPhoneNumber}
+                placeholder="98XXXXXXXX"
                 placeholderTextColor={colors.mutedForeground}
-                keyboardType="email-address"
+                keyboardType="phone-pad"
                 autoCapitalize="none"
                 autoCorrect={false}
-                autoComplete="email"
-                textContentType="emailAddress"
+                autoComplete="tel"
+                textContentType="telephoneNumber"
                 style={styles.input}
                 returnKeyType="next"
               />

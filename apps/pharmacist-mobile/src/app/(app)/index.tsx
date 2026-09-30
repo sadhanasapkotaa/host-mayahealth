@@ -36,7 +36,7 @@ function QuickAction({
       style={({ pressed }) => [styles.actionCard, pressed && styles.pressed]}
     >
       <View style={styles.actionIcon}>
-        <MaterialCommunityIcons name={icon} size={28} color="#008F87" />
+        <MaterialCommunityIcons name={icon} size={28} color={palette.accent} />
       </View>
       <Text style={styles.actionTitle}>{title}</Text>
       <Text style={styles.actionDescription}>{description}</Text>
@@ -77,69 +77,73 @@ export default function HomeScreen() {
     .toUpperCase();
 
   return (
-    <Screen>
+    <Screen fullBleed>
       <SafeAreaView style={styles.safe}>
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.topRow}>
-            <Header storeName="MayaHealth" eyebrow="Pharmacist Workspace" />
-            <Pressable
-              onPress={() => router.push("/(app)/profile")}
-              accessibilityRole="button"
-              accessibilityLabel="Open profile"
-              style={styles.avatar}
-            >
-              <Text style={styles.avatarText}>{initials || "KP"}</Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.greeting}>
-            <Text style={styles.greetingIntro}>Good morning,</Text>
-            <Text style={styles.greetingName}>{fullName}</Text>
-            <Text style={styles.pharmacyName}>{storeConfig.storeName}</Text>
-          </View>
-
-          <View style={styles.customerCard}>
-            <View style={styles.customerIntro}>
-              <View style={styles.customerIcon}>
-                <MaterialCommunityIcons
-                  name="account-group"
-                  size={31}
-                  color="#008F87"
-                />
-              </View>
-              <View style={styles.customerCopy}>
-                <Text style={styles.customerTitle}>
-                  Ready for the next customer?
-                </Text>
-                <Text style={styles.customerDescription}>
-                  Find a customer or enroll a new one to record their purchase.
-                </Text>
-              </View>
+          <View style={styles.hero}>
+            <View style={styles.topRow}>
+              <Header storeName="MayaHealth" eyebrow="Pharmacist Workspace" />
+              <Pressable
+                onPress={() => router.push("/(app)/profile")}
+                accessibilityRole="button"
+                accessibilityLabel="Open profile"
+                style={styles.avatar}
+              >
+                <Text style={styles.avatarText}>{initials || "KP"}</Text>
+              </Pressable>
             </View>
-            <Pressable
-              onPress={() => router.push("/(app)/lookup")}
-              accessibilityRole="button"
-              accessibilityLabel="Find customer"
-              style={({ pressed }) => [
-                styles.findButton,
-                pressed && styles.pressed,
-              ]}
-            >
-              <MaterialCommunityIcons
-                name="magnify"
-                size={31}
-                color="#FFFFFF"
-              />
-              <Text style={styles.findButtonLabel}>Find Customer</Text>
-              <MaterialCommunityIcons
-                name="chevron-right"
-                size={31}
-                color="#FFFFFF"
-              />
-            </Pressable>
+
+            <View style={styles.greeting}>
+              <Text style={styles.greetingIntro}>Good morning,</Text>
+              <Text style={styles.greetingName}>{fullName}</Text>
+              <Text style={styles.pharmacyName}>{storeConfig.storeName}</Text>
+            </View>
+          </View>
+
+          <View style={styles.customerOuter}>
+            <View style={styles.customerCard}>
+              <View style={styles.customerIntro}>
+                <View style={styles.customerIcon}>
+                  <MaterialCommunityIcons
+                    name="account-group"
+                    size={31}
+                    color={palette.accent}
+                  />
+                </View>
+                <View style={styles.customerCopy}>
+                  <Text style={styles.customerTitle}>
+                    Ready for the next customer?
+                  </Text>
+                  <Text style={styles.customerDescription}>
+                    Find a customer or enroll a new one to record their purchase.
+                  </Text>
+                </View>
+              </View>
+              <Pressable
+                onPress={() => router.push("/(app)/lookup")}
+                accessibilityRole="button"
+                accessibilityLabel="Find customer"
+                style={({ pressed }) => [
+                  styles.findButton,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <MaterialCommunityIcons
+                  name="magnify"
+                  size={31}
+                  color={palette.textOnAccent}
+                />
+                <Text style={styles.findButtonLabel}>Find Customer</Text>
+                <MaterialCommunityIcons
+                  name="chevron-right"
+                  size={31}
+                  color={palette.textOnAccent}
+                />
+              </Pressable>
+            </View>
           </View>
 
           <Text style={styles.sectionTitle}>Quick Actions</Text>
@@ -163,7 +167,7 @@ export default function HomeScreen() {
               <MaterialCommunityIcons
                 name="calendar-month-outline"
                 size={25}
-                color="#008F87"
+                color={palette.accent}
               />
               <Text style={styles.sectionTitle}>Today&apos;s Activity</Text>
             </View>
@@ -179,7 +183,7 @@ export default function HomeScreen() {
               <MaterialCommunityIcons
                 name="briefcase-outline"
                 size={23}
-                color="#008F87"
+                color={palette.accent}
               />
               <Text style={styles.statValue}>
                 {stats?.purchasesToday ?? "—"}
@@ -191,7 +195,7 @@ export default function HomeScreen() {
               <MaterialCommunityIcons
                 name="account-plus-outline"
                 size={23}
-                color="#008F87"
+                color={palette.accent}
               />
               <Text style={styles.statValue}>
                 {stats?.newEnrollmentsToday ?? "—"}
@@ -203,7 +207,7 @@ export default function HomeScreen() {
               <MaterialCommunityIcons
                 name="account-check-outline"
                 size={23}
-                color="#008F87"
+                color={palette.accent}
               />
               <Text style={styles.statValue}>
                 {stats?.customersToday ?? "—"}
@@ -230,13 +234,13 @@ export default function HomeScreen() {
               <MaterialCommunityIcons
                 name="medical-bag"
                 size={56}
-                color="#FFFFFF"
+                color={palette.textOnAccent}
               />
-              <MaterialCommunityIcons name="pill" size={30} color="#6CCBC0" />
+              <MaterialCommunityIcons name="pill" size={30} color={palette.surfaceMuted} />
               <MaterialCommunityIcons
                 name="bottle-tonic-plus-outline"
                 size={32}
-                color="#55BEB6"
+                color={palette.surfaceMuted}
               />
             </View>
           </View>
@@ -248,7 +252,15 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { paddingBottom: 38 },
+  content: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 38 },
+  hero: {
+    backgroundColor: palette.surfaceMuted,
+    marginHorizontal: -24,
+    marginTop: -16,
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 54,
+  },
   topRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -258,39 +270,52 @@ const styles = StyleSheet.create({
     width: 54,
     height: 54,
     borderRadius: 27,
-    backgroundColor: "#E4F6F4",
+    backgroundColor: palette.cardSubtle,
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { color: "#006F6C", fontSize: 17, fontWeight: "800" },
+  avatarText: { color: palette.accent, fontSize: 17, fontWeight: "800" },
   greeting: { marginTop: 28 },
-  greetingIntro: { color: "#173B5B", fontSize: 20, lineHeight: 20 },
+  greetingIntro: { color: palette.textPrimary, fontSize: 20, lineHeight: 20 },
   greetingName: {
     color: palette.text,
     fontSize: 30,
     lineHeight: 38,
     fontWeight: "800",
   },
-  pharmacyName: { color: "#365875", fontSize: 17, marginTop: 4 },
+  pharmacyName: { color: palette.textSecondary, fontSize: 17, marginTop: 4 },
+  customerOuter: {
+    backgroundColor: palette.background,
+    marginHorizontal: -24,
+    marginTop: -30,
+    padding: 16,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    zIndex: 1,
+  },
   customerCard: {
-    backgroundColor: "#EAF8F6",
-    borderRadius: 21,
-    padding: 19,
-    marginTop: 36,
+    backgroundColor: palette.surface,
+    borderRadius: 22,
+    padding: 24,
+    elevation: 3,
+    shadowColor: palette.text,
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
   },
   customerIntro: { flexDirection: "row", alignItems: "center" },
   customerIcon: {
     width: 60,
     height: 60,
     borderRadius: 20,
-    backgroundColor: "#D2F1ED",
+    backgroundColor: palette.accentSoft,
     alignItems: "center",
     justifyContent: "center",
   },
   customerCopy: { flex: 1, marginLeft: 18 },
-  customerTitle: { color: "#00766F", fontSize: 19, fontWeight: "800" },
+  customerTitle: { color: palette.accent, fontSize: 19, fontWeight: "800" },
   customerDescription: {
-    color: "#365875",
+    color: palette.textSecondary,
     fontSize: 16,
     lineHeight: 24,
     marginTop: 8,
@@ -298,14 +323,14 @@ const styles = StyleSheet.create({
   findButton: {
     minHeight: 65,
     borderRadius: 17,
-    backgroundColor: "#008F87",
+    backgroundColor: palette.accent,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 24,
     marginTop: 25,
   },
-  findButtonLabel: { color: "#FFFFFF", fontSize: 21, fontWeight: "800" },
+  findButtonLabel: { color: palette.textOnAccent, fontSize: 21, fontWeight: "800" },
   sectionTitle: {
     color: palette.text,
     fontSize: 21,
@@ -317,16 +342,16 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 220,
     borderWidth: 1,
-    borderColor: "#D8E5EB",
+    borderColor: palette.border,
     borderRadius: 19,
     padding: 20,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
   },
   actionIcon: {
     width: 57,
     height: 57,
     borderRadius: 17,
-    backgroundColor: "#E6F7F5",
+    backgroundColor: palette.accentSoft,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 16,
@@ -338,14 +363,14 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   actionDescription: {
-    color: "#56718A",
+    color: palette.textSecondary,
     fontSize: 16,
     lineHeight: 24,
     marginTop: 8,
   },
   activityHeader: {
     borderTopWidth: 1,
-    borderTopColor: "#E1EBEF",
+    borderTopColor: palette.border,
     marginTop: 29,
     paddingTop: 27,
     flexDirection: "row",
@@ -353,9 +378,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   activityTitleRow: { flexDirection: "row", alignItems: "center", gap: 13 },
-  viewAll: { color: "#007D77", fontSize: 16, fontWeight: "700" },
+  viewAll: { color: palette.accent, fontSize: 16, fontWeight: "700" },
   statsCard: {
-    backgroundColor: "#EFFAF8",
+    backgroundColor: palette.surface,
     borderRadius: 19,
     minHeight: 158,
     marginTop: 21,
@@ -365,11 +390,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   stat: { flex: 1, alignItems: "center", gap: 8 },
-  statDivider: { width: 1, height: 70, backgroundColor: "#FFFFFF" },
+  statDivider: { width: 1, height: 70, backgroundColor: palette.textOnAccent },
   statValue: { color: palette.text, fontSize: 24, fontWeight: "800" },
-  statLabel: { color: "#56718A", fontSize: 14, textAlign: "center" },
+  statLabel: { color: palette.textSecondary, fontSize: 14, textAlign: "center" },
   statsError: {
-    color: "#9A5B3A",
+    color: palette.warning,
     fontSize: 13,
     textAlign: "center",
     marginTop: 8,
@@ -377,27 +402,27 @@ const styles = StyleSheet.create({
   promoCard: {
     minHeight: 190,
     borderRadius: 20,
-    backgroundColor: "#DDF6F3",
+    backgroundColor: palette.surface,
     marginTop: 29,
     overflow: "hidden",
     flexDirection: "row",
   },
   promoCopy: { flex: 1, padding: 25 },
   promoTitle: {
-    color: "#00766F",
+    color: palette.accent,
     fontSize: 19,
     lineHeight: 25,
     fontWeight: "800",
   },
   promoDescription: {
-    color: "#2D7180",
+    color: palette.info,
     fontSize: 14,
     lineHeight: 21,
     marginTop: 17,
   },
   promoArt: {
     width: 120,
-    backgroundColor: "#BFECE8",
+    backgroundColor: palette.accentSoft,
     alignItems: "center",
     justifyContent: "center",
     gap: 10,

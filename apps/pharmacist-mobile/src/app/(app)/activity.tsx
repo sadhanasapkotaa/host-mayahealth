@@ -190,7 +190,7 @@ function Tab({
       <MaterialCommunityIcons
         name={icon}
         size={18}
-        color={selected ? "#FFFFFF" : "#008F87"}
+        color={selected ? palette.textOnAccent : palette.accent}
       />
       <Text style={[styles.tabLabel, selected && styles.selectedTabLabel]}>
         {label}
@@ -214,7 +214,7 @@ function Section({
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
-        <MaterialCommunityIcons name={icon} size={24} color="#008F87" />
+        <MaterialCommunityIcons name={icon} size={24} color={palette.accent} />
         <Text style={styles.sectionTitle}>{title}</Text>
       </View>
       <View style={styles.card}>{children}</View>
@@ -247,7 +247,7 @@ function Empty({ label }: { label: string }) {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { paddingBottom: 40 },
-  back: { color: "#087F78", fontSize: 18, fontWeight: "700", marginTop: 22 },
+  back: { color: palette.accent, fontSize: 18, fontWeight: "700", marginTop: 22 },
   kicker: {
     color: palette.textSecondary,
     fontSize: 13,
@@ -255,9 +255,9 @@ const styles = StyleSheet.create({
     marginTop: 28,
   },
   title: { color: palette.text, fontSize: 30, fontWeight: "800", marginTop: 8 },
-  body: { color: "#56718A", fontSize: 16, lineHeight: 24, marginTop: 8 },
-  error: { color: "#9A5B3A", marginTop: 22 },
-  loading: { color: "#56718A", marginTop: 22 },
+  body: { color: palette.textSecondary, fontSize: 16, lineHeight: 24, marginTop: 8 },
+  error: { color: palette.error, marginTop: 22 },
+  loading: { color: palette.textSecondary, marginTop: 22 },
   tabs: { marginTop: 26, gap: 9 },
   tab: {
     minHeight: 48,
@@ -266,14 +266,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#E8F5F2",
+    backgroundColor: palette.accentSoft,
     borderWidth: 1,
-    borderColor: "#D0EAE5",
+    borderColor: palette.border,
   },
-  selectedTab: { backgroundColor: "#008F87", borderColor: "#008F87" },
-  tabLabel: { color: "#087F78", fontSize: 15, fontWeight: "800", flex: 1 },
-  tabCount: { color: "#087F78", fontSize: 15, fontWeight: "800" },
-  selectedTabLabel: { color: "#FFFFFF" },
+  selectedTab: { backgroundColor: palette.accent, borderColor: palette.accent },
+  tabLabel: { color: palette.accent, fontSize: 15, fontWeight: "800", flex: 1 },
+  tabCount: { color: palette.accent, fontSize: 15, fontWeight: "800" },
+  selectedTabLabel: { color: palette.textOnAccent },
   section: { marginTop: 20 },
   sectionHeader: {
     flexDirection: "row",
@@ -282,17 +282,17 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sectionTitle: { color: palette.text, fontSize: 20, fontWeight: "800" },
-  card: { backgroundColor: "#EFFAF8", borderRadius: 18, paddingHorizontal: 17 },
+  card: { backgroundColor: palette.card, borderRadius: 18, paddingHorizontal: 17 },
   row: {
     borderBottomWidth: 1,
-    borderBottomColor: "#D8ECE9",
+    borderBottomColor: palette.border,
     paddingVertical: 16,
     flexDirection: "row",
     alignItems: "center",
   },
   rowCopy: { flex: 1 },
   rowTitle: { color: palette.text, fontSize: 16, fontWeight: "800" },
-  rowDetail: { color: "#56718A", fontSize: 14, marginTop: 5 },
-  time: { color: "#007D77", fontSize: 13, fontWeight: "700", marginLeft: 8 },
-  empty: { color: "#56718A", paddingVertical: 18 },
+  rowDetail: { color: palette.textSecondary, fontSize: 14, marginTop: 5 },
+  time: { color: palette.accent, fontSize: 13, fontWeight: "700", marginLeft: 8 },
+  empty: { color: palette.textSecondary, paddingVertical: 18 },
 });

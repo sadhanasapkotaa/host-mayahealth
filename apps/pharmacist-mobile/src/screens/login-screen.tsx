@@ -57,6 +57,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
         <ScrollView
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
           <Header
             storeName={storeConfig.storeName}
@@ -116,8 +117,18 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  scroll: { paddingBottom: Spacing.five },
-  content: { flex: 1 },
+  scroll: {
+    flexGrow: 1,
+    paddingBottom: Spacing.five,
+  },
+  content: {
+    flex: 1,
+    width: "100%",
+    maxWidth: 560,
+    alignSelf: "center",
+    justifyContent: "center",
+    paddingVertical: Spacing.five,
+  },
   kicker: {
     fontSize: 13,
     fontWeight: "600",
@@ -138,6 +149,7 @@ const styles = StyleSheet.create({
     color: palette.textSecondary,
     marginTop: Spacing.two,
     lineHeight: 24,
+    maxWidth: 520,
   },
   form: {
     gap: Spacing.three,

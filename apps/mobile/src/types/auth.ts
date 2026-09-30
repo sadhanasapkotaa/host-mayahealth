@@ -12,7 +12,7 @@ export type Session = {
 };
 
 export type LoginPayload = {
-  email: string;
+  phoneNumber: string;
   password: string;
 };
 
