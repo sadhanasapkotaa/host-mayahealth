@@ -1,13 +1,19 @@
-import { StyleSheet, Text, View, Pressable } from "react-native";
+import { fontFamilies } from "@mayahealth/theme";
+import { Image, StyleSheet, Text, View, Pressable } from "react-native";
 import { router } from "expo-router";
+import { logoMark } from "@mayahealth/brand-assets";
+import { colors, spacing, Typography } from "@/constants/theme";
+import { brandColors } from "@mayahealth/theme";
 
 export default function WelcomeScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.content}>
-        <View style={styles.logo}>
-          <Text style={styles.logoText}>M</Text>
-        </View>
+        <Image
+          source={logoMark}
+          style={styles.logo}
+          accessibilityLabel="Maya Pharmacy"
+        />
 
         <Text style={styles.title}>Maya Health</Text>
 
@@ -41,7 +47,7 @@ export default function WelcomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8FAF9",
+    backgroundColor: colors.background,
     paddingHorizontal: 24,
     paddingTop: 80,
     paddingBottom: 36,
@@ -52,29 +58,22 @@ const styles = StyleSheet.create({
   },
   logo: {
     width: 72,
-    height: 72,
-    borderRadius: 22,
-    backgroundColor: "#0F766E",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 24,
-  },
-  logoText: {
-    color: "#FFFFFF",
-    fontSize: 34,
-    fontWeight: "700",
+    height: 91,
+    marginBottom: spacing.xxl,
+    resizeMode: "contain",
   },
   title: {
-    fontSize: 34,
-    fontWeight: "700",
-    color: "#17211F",
+    ...Typography.latin.h2,
+    color: colors.foreground,
     letterSpacing: -0.8,
   },
   subtitle: {
     marginTop: 10,
     fontSize: 20,
     fontWeight: "600",
-    color: "#0F766E",
+    color: brandColors.teal,
+
+    fontFamily: fontFamilies.latin.semiBold,
   },
   description: {
     marginTop: 20,
@@ -82,7 +81,9 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 16,
     lineHeight: 25,
-    color: "#66736F",
+    color: colors.mutedForeground,
+
+    fontFamily: fontFamilies.latin.regular,
   },
   actions: {
     gap: 12,
@@ -90,27 +91,31 @@ const styles = StyleSheet.create({
   primaryButton: {
     height: 56,
     borderRadius: 16,
-    backgroundColor: "#0F766E",
+    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   primaryButtonText: {
-    color: "#FFFFFF",
+    color: colors.primaryForeground,
     fontSize: 17,
     fontWeight: "700",
+
+    fontFamily: fontFamilies.latin.bold,
   },
   secondaryButton: {
     height: 56,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#CBD5D1",
-    backgroundColor: "#FFFFFF",
+    borderColor: colors.border,
+    backgroundColor: colors.card,
     alignItems: "center",
     justifyContent: "center",
   },
   secondaryButtonText: {
-    color: "#17211F",
+    color: colors.foreground,
     fontSize: 17,
     fontWeight: "600",
+
+    fontFamily: fontFamilies.latin.semiBold,
   },
 });

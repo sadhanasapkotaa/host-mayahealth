@@ -1,3 +1,4 @@
+import { fontFamilies } from "@mayahealth/theme";
 import {
   Field,
   Header,
@@ -17,10 +18,11 @@ export default function AddStaffScreen() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={styles.content}>
-        <Header storeName={storeConfig.storeName} eyebrow="Add staff" />
-        <Text style={styles.back} onPress={() => router.back()}>
-          ← Back
-        </Text>
+        <Header
+          storeName={storeConfig.storeName}
+          eyebrow="Add staff"
+          onBack={() => router.back()}
+        />
         <Text style={styles.title}>Add a team member</Text>
         <Text style={styles.body}>
           Create a temporary staff login for someone at this pharmacy.
@@ -48,12 +50,19 @@ export default function AddStaffScreen() {
 }
 const styles = StyleSheet.create({
   content: { paddingBottom: 40, gap: Spacing.two },
-  back: { color: "#0E7490", fontSize: 17, fontWeight: "700" },
   title: {
     color: Colors.light.text,
     fontSize: 30,
     fontWeight: "800",
     marginTop: 20,
+
+    fontFamily: fontFamilies.latin.bold,
   },
-  body: { color: Colors.light.textSecondary, fontSize: 16, lineHeight: 24 },
+  body: {
+    color: Colors.light.text,
+    opacity: 0.82,
+    fontSize: 16,
+    lineHeight: 24,
+    fontFamily: fontFamilies.latin.regular,
+  },
 });

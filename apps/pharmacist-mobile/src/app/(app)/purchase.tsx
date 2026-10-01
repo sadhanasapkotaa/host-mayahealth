@@ -1,3 +1,4 @@
+import { fontFamilies } from "@mayahealth/theme";
 import {
   Header,
   Notice,
@@ -652,11 +653,11 @@ export default function PurchaseScreen() {
           </View>
         </Modal>
         <ScrollView contentContainerStyle={styles.content}>
-          <Header storeName={storeConfig.storeName} eyebrow="Record purchase" />
-
-          <Text style={styles.back} onPress={() => router.back()}>
-            ← Back
-          </Text>
+          <Header
+            storeName={storeConfig.storeName}
+            eyebrow="Record purchase"
+            onBack={() => router.back()}
+          />
 
           <Text style={styles.kicker}>
             {customerType === "existing"
@@ -666,7 +667,7 @@ export default function PurchaseScreen() {
 
           <Text style={styles.title}>Add today&apos;s medication.</Text>
 
-          <Text style={styles.body}>
+          <Text style={[styles.body, styles.pageCopy]}>
             Upload a prescription to pre-fill the medication details, or enter
             them manually.
           </Text>
@@ -681,7 +682,7 @@ export default function PurchaseScreen() {
                 <MaterialCommunityIcons
                   name="clipboard-text-outline"
                   size={24}
-                  color="#087F78"
+                  color={palette.gold}
                 />
                 <View style={styles.accordionCopy}>
                   <Text style={styles.sectionTitle}>
@@ -694,13 +695,13 @@ export default function PurchaseScreen() {
                 <MaterialCommunityIcons
                   name={isSectionOpen("recent") ? "chevron-up" : "chevron-down"}
                   size={24}
-                  color="#38516D"
+                  color={palette.navy}
                 />
               </TouchableOpacity>
               {isSectionOpen("recent") &&
                 (loadingRecentVisit ? (
                   <View style={styles.loadingRow}>
-                    <ActivityIndicator size="small" color="#087F78" />
+                    <ActivityIndicator size="small" color={palette.gold} />
                     <Text style={styles.body}>
                       Loading recent health check…
                     </Text>
@@ -736,7 +737,7 @@ export default function PurchaseScreen() {
 
                     {applyingRecent ? (
                       <View style={styles.loadingRow}>
-                        <ActivityIndicator size="small" color="#087F78" />
+                        <ActivityIndicator size="small" color={palette.gold} />
                         <Text style={styles.loadingText}>
                           Detecting medications from the recent visit…
                         </Text>
@@ -754,7 +755,11 @@ export default function PurchaseScreen() {
                 style={styles.accordionHeader}
                 onPress={() => toggleSection("active")}
               >
-                <MaterialCommunityIcons name="pill" size={24} color="#087F78" />
+                <MaterialCommunityIcons
+                  name="pill"
+                  size={24}
+                  color={palette.gold}
+                />
                 <View style={styles.accordionCopy}>
                   <Text style={styles.sectionTitle}>Currently taking</Text>
                   <Text style={styles.body}>
@@ -764,14 +769,14 @@ export default function PurchaseScreen() {
                 <MaterialCommunityIcons
                   name={isSectionOpen("active") ? "chevron-up" : "chevron-down"}
                   size={24}
-                  color="#38516D"
+                  color={palette.navy}
                 />
               </TouchableOpacity>
               {isSectionOpen("active") && (
                 <View style={styles.accordionBody}>
                   {loadingMedications ? (
                     <View style={styles.loadingRow}>
-                      <ActivityIndicator size="small" color="#087F78" />
+                      <ActivityIndicator size="small" color={palette.gold} />
                       <Text style={styles.body}>
                         Loading medication history…
                       </Text>
@@ -818,7 +823,7 @@ export default function PurchaseScreen() {
                 <MaterialCommunityIcons
                   name="image-plus-outline"
                   size={24}
-                  color="#087F78"
+                  color={palette.gold}
                 />
                 <View style={styles.accordionCopy}>
                   <Text style={styles.sectionTitle}>
@@ -833,7 +838,7 @@ export default function PurchaseScreen() {
                 <MaterialCommunityIcons
                   name={isSectionOpen("upload") ? "chevron-up" : "chevron-down"}
                   size={24}
-                  color="#38516D"
+                  color={palette.navy}
                 />
               </TouchableOpacity>
               {isSectionOpen("upload") && (
@@ -873,7 +878,7 @@ export default function PurchaseScreen() {
                       <MaterialCommunityIcons
                         name="check-circle"
                         size={18}
-                        color="#087F78"
+                        color={palette.teal}
                       />
                       <Text style={styles.doneText}>
                         Prescription analyzed. Medications are ready below.
@@ -886,7 +891,7 @@ export default function PurchaseScreen() {
                       <MaterialCommunityIcons
                         name="timer-sand"
                         size={18}
-                        color="#8A6D00"
+                        color={palette.navy}
                       />
                       <Text style={styles.slowHintText}>{slowHint}</Text>
                     </View>
@@ -894,7 +899,7 @@ export default function PurchaseScreen() {
 
                   {busy ? (
                     <View style={styles.loadingRow}>
-                      <ActivityIndicator size="small" color="#087F78" />
+                      <ActivityIndicator size="small" color={palette.gold} />
                       <Text style={styles.loadingText}>
                         Detecting medications from the image…
                       </Text>
@@ -906,7 +911,7 @@ export default function PurchaseScreen() {
                       <MaterialCommunityIcons
                         name="alert-circle-outline"
                         size={18}
-                        color="#A33A2B"
+                        color={palette.error}
                       />
                       <Text style={styles.retryText}>
                         The last attempt did not finish. Tap “Try again” to
@@ -928,7 +933,7 @@ export default function PurchaseScreen() {
                 <MaterialCommunityIcons
                   name="plus-circle"
                   size={24}
-                  color="#087F78"
+                  color={palette.gold}
                 />
                 <View style={styles.accordionCopy}>
                   <Text style={styles.sectionTitle}>Add new medication</Text>
@@ -937,7 +942,7 @@ export default function PurchaseScreen() {
                 <MaterialCommunityIcons
                   name={isSectionOpen("manual") ? "chevron-up" : "chevron-down"}
                   size={24}
-                  color="#38516D"
+                  color={palette.navy}
                 />
               </TouchableOpacity>
               {isSectionOpen("manual") && (
@@ -1013,7 +1018,7 @@ export default function PurchaseScreen() {
                 <MaterialCommunityIcons
                   name="clipboard-check-outline"
                   size={24}
-                  color="#087F78"
+                  color={palette.gold}
                 />
                 <View style={styles.accordionCopy}>
                   <Text style={styles.sectionTitle}>Today's medications</Text>
@@ -1024,7 +1029,7 @@ export default function PurchaseScreen() {
                 <MaterialCommunityIcons
                   name={isSectionOpen("review") ? "chevron-up" : "chevron-down"}
                   size={24}
-                  color="#38516D"
+                  color={palette.navy}
                 />
               </TouchableOpacity>
               {isSectionOpen("review") && (
@@ -1062,7 +1067,7 @@ export default function PurchaseScreen() {
                 <MaterialCommunityIcons
                   name="credit-card-outline"
                   size={24}
-                  color="#087F78"
+                  color={palette.gold}
                 />
                 <View style={styles.accordionCopy}>
                   <Text style={styles.sectionTitle}>Billing</Text>
@@ -1073,7 +1078,7 @@ export default function PurchaseScreen() {
                     isSectionOpen("billing") ? "chevron-up" : "chevron-down"
                   }
                   size={24}
-                  color="#38516D"
+                  color={palette.navy}
                 />
               </TouchableOpacity>
               {isSectionOpen("billing") && (
@@ -1189,7 +1194,7 @@ const styles = StyleSheet.create({
 
   modalBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(13, 38, 52, 0.45)",
+    backgroundColor: palette.overlay,
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
@@ -1201,7 +1206,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     padding: 24,
     gap: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
   },
 
   modalTitle: {
@@ -1209,6 +1214,8 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: "800",
     textAlign: "center",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   modalBody: {
@@ -1216,6 +1223,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 24,
     textAlign: "center",
+
+    fontFamily: fontFamilies.latin.regular,
   },
 
   content: {
@@ -1223,50 +1232,50 @@ const styles = StyleSheet.create({
     gap: 14,
   },
 
-  back: {
-    color: "#087F78",
-    fontSize: 18,
-    fontWeight: "700",
-    marginTop: 18,
-  },
-
   kicker: {
-    color: "#38516D",
+    color: palette.textOnNavy,
     fontSize: 13,
     fontWeight: "800",
     letterSpacing: 1.5,
     marginTop: 22,
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   title: {
-    color: palette.text,
+    color: palette.textOnNavy,
     fontSize: 30,
     lineHeight: 36,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   body: {
-    color: palette.textSecondary,
+    color: palette.textOnNavy,
     fontSize: 16,
     lineHeight: 24,
+
+    fontFamily: fontFamilies.latin.regular,
   },
+  pageCopy: { color: palette.textOnNavy, opacity: 0.82 },
 
   currentCard: {
     gap: 10,
     borderWidth: 1,
-    borderColor: "#C9EEE7",
+    borderColor: palette.borderSubtle,
     borderRadius: 18,
     padding: 12,
-    backgroundColor: "#EFFBF9",
+    backgroundColor: palette.infoSoft,
   },
 
   accordionCard: {
     gap: 10,
     borderWidth: 1,
-    borderColor: "#D2E7ED",
+    borderColor: palette.borderSubtle,
     borderRadius: 18,
     padding: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
   },
 
   accordionHeader: {
@@ -1289,38 +1298,40 @@ const styles = StyleSheet.create({
   medicationSummary: {
     gap: 2,
     borderBottomWidth: 1,
-    borderBottomColor: "#E3EEF1",
+    borderBottomColor: palette.borderSubtle,
     paddingVertical: 8,
   },
 
   badge: {
     alignSelf: "flex-start",
-    color: "#087F78",
-    backgroundColor: "#E8F8F2",
+    color: palette.teal,
+    backgroundColor: palette.successSoft,
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 3,
     fontSize: 12,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   prescriptionCard: {
     gap: 12,
     borderWidth: 1,
     borderStyle: "dashed",
-    borderColor: "#B8DCE8",
+    borderColor: palette.borderSubtle,
     borderRadius: 18,
     padding: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
   },
 
   billingCard: {
     gap: 10,
     borderWidth: 1,
-    borderColor: "#C9EEE7",
+    borderColor: palette.borderSubtle,
     borderRadius: 18,
     padding: 18,
-    backgroundColor: "#F5FFFD",
+    backgroundColor: palette.surface,
   },
 
   totalRow: {
@@ -1331,34 +1342,42 @@ const styles = StyleSheet.create({
   },
 
   totalValue: {
-    color: "#087F78",
+    color: palette.navy,
     fontSize: 18,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   pointsHint: {
-    color: palette.textSecondary,
+    color: palette.textOnNavy,
     fontSize: 13,
     lineHeight: 19,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 
   rewardCard: {
     gap: 4,
     borderRadius: 14,
     padding: 14,
-    backgroundColor: "#E8F8F2",
+    backgroundColor: palette.accentSoft,
   },
 
   rewardTitle: {
-    color: "#087F78",
+    color: palette.navy,
     fontSize: 14,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   rewardPoints: {
-    color: "#087F78",
+    color: palette.navy,
     fontSize: 28,
     fontWeight: "900",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   cardHeading: {
@@ -1376,7 +1395,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 15,
-    backgroundColor: "#DDF5F1",
+    backgroundColor: palette.accentSoft,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1384,32 +1403,38 @@ const styles = StyleSheet.create({
   card: {
     gap: 10,
     borderWidth: 1,
-    borderColor: "#D2E7ED",
+    borderColor: palette.borderSubtle,
     borderRadius: 18,
     padding: 18,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
   },
 
   sectionTitle: {
-    color: palette.text,
+    color: palette.textOnNavy,
     fontSize: 19,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   label: {
-    color: palette.text,
+    color: palette.textOnNavy,
     fontSize: 15,
     fontWeight: "700",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   input: {
     borderWidth: 1,
-    borderColor: "#D6E8EF",
+    borderColor: palette.borderSubtle,
     borderRadius: 12,
     padding: 12,
     fontSize: 16,
     color: palette.text,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 
   multiline: {
@@ -1426,7 +1451,7 @@ const styles = StyleSheet.create({
   list: {
     gap: 12,
     borderRadius: 20,
-    backgroundColor: "#E8F7FA",
+    backgroundColor: palette.infoSoft,
     padding: 18,
   },
 
@@ -1434,6 +1459,8 @@ const styles = StyleSheet.create({
     color: palette.text,
     fontSize: 16,
     lineHeight: 24,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 
   savedBlock: {
@@ -1444,6 +1471,8 @@ const styles = StyleSheet.create({
     color: palette.textSecondary,
     fontSize: 15,
     fontWeight: "600",
+
+    fontFamily: fontFamilies.latin.semiBold,
   },
 
   medRow: {
@@ -1452,10 +1481,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
     borderWidth: 1,
-    borderColor: "#D8ECEF",
+    borderColor: palette.borderSubtle,
     borderRadius: 16,
     padding: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
   },
 
   medInfo: {
@@ -1474,13 +1503,17 @@ const styles = StyleSheet.create({
     color: palette.textSecondary,
     fontSize: 14,
     flexShrink: 1,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 
   doneText: {
-    color: "#087F78",
+    color: palette.teal,
     fontSize: 14,
     fontWeight: "700",
     flexShrink: 1,
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   slowHintRow: {
@@ -1490,17 +1523,19 @@ const styles = StyleSheet.create({
     marginTop: 4,
     padding: 10,
     borderRadius: 12,
-    backgroundColor: "#FFF7E0",
+    backgroundColor: palette.warningSoft,
     borderWidth: 1,
-    borderColor: "#F1DEA6",
+    borderColor: palette.borderSubtle,
   },
 
   slowHintText: {
-    color: "#8A6D00",
+    color: palette.navy,
     fontSize: 14,
     fontWeight: "600",
     lineHeight: 20,
     flexShrink: 1,
+
+    fontFamily: fontFamilies.latin.semiBold,
   },
 
   retryRow: {
@@ -1510,16 +1545,18 @@ const styles = StyleSheet.create({
     marginTop: 4,
     padding: 10,
     borderRadius: 12,
-    backgroundColor: "#FDECEA",
+    backgroundColor: palette.errorSoft,
     borderWidth: 1,
-    borderColor: "#F3C6C0",
+    borderColor: palette.borderSubtle,
   },
 
   retryText: {
-    color: "#A33A2B",
+    color: palette.error,
     fontSize: 14,
     fontWeight: "600",
     lineHeight: 20,
     flexShrink: 1,
+
+    fontFamily: fontFamilies.latin.semiBold,
   },
 });

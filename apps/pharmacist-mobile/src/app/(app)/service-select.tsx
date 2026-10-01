@@ -1,3 +1,4 @@
+import { fontFamilies } from "@mayahealth/theme";
 import { Header, Screen } from "@/components/enrollment-primitives";
 import { storeConfig } from "@/config/store-config";
 import { Colors } from "@/constants/theme";
@@ -30,13 +31,17 @@ function ServiceCard({ icon, title, description, onPress }: ServiceCardProps) {
       style={({ pressed }) => [styles.serviceCard, pressed && styles.pressed]}
     >
       <View style={styles.iconWrap}>
-        <MaterialCommunityIcons name={icon} size={34} color="#087F78" />
+        <MaterialCommunityIcons name={icon} size={34} color={palette.gold} />
       </View>
       <View style={styles.copy}>
         <Text style={styles.serviceTitle}>{title}</Text>
         <Text style={styles.serviceDescription}>{description}</Text>
       </View>
-      <MaterialCommunityIcons name="chevron-right" size={30} color="#087F78" />
+      <MaterialCommunityIcons
+        name="chevron-right"
+        size={30}
+        color={palette.navy}
+      />
     </Pressable>
   );
 }
@@ -64,10 +69,8 @@ export default function ServiceSelectScreen() {
           <Header
             storeName={storeConfig.storeName}
             eyebrow="Pharmacist workspace"
+            onBack={() => router.back()}
           />
-          <Text style={styles.back} onPress={() => router.back()}>
-            ← Back
-          </Text>
           <Text style={styles.kicker}>CUSTOMER VISIT</Text>
           <Text style={styles.title}>What would you like to do?</Text>
           {params.customerName ? (
@@ -106,21 +109,29 @@ export default function ServiceSelectScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { paddingBottom: 40, gap: 16 },
-  back: { color: "#087F78", fontSize: 18, fontWeight: "700", marginTop: 4 },
   kicker: {
-    color: palette.textSecondary,
+    color: palette.textOnNavy,
     fontSize: 13,
     fontWeight: "800",
     letterSpacing: 1.4,
     marginTop: 10,
+
+    fontFamily: fontFamilies.latin.bold,
   },
   title: {
-    color: palette.text,
+    color: palette.textOnNavy,
     fontSize: 30,
     lineHeight: 37,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
   },
-  customer: { color: palette.textSecondary, fontSize: 17 },
+  customer: {
+    color: palette.textOnNavy,
+    opacity: 0.82,
+    fontSize: 17,
+    fontFamily: fontFamilies.latin.regular,
+  },
   cards: { gap: 16, marginTop: 12 },
   serviceCard: {
     flexDirection: "row",
@@ -128,9 +139,9 @@ const styles = StyleSheet.create({
     gap: 16,
     padding: 20,
     borderRadius: 20,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
     borderWidth: 1,
-    borderColor: "#D8E8EC",
+    borderColor: palette.borderSubtle,
   },
   pressed: { opacity: 0.75 },
   iconWrap: {
@@ -139,13 +150,20 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#E2F8F2",
+    backgroundColor: palette.accentSoft,
   },
   copy: { flex: 1, gap: 5 },
-  serviceTitle: { color: palette.text, fontSize: 20, fontWeight: "800" },
+  serviceTitle: {
+    color: palette.textOnNavy,
+    fontSize: 20,
+    fontWeight: "800",
+    fontFamily: fontFamilies.latin.bold,
+  },
   serviceDescription: {
     color: palette.textSecondary,
     fontSize: 15,
     lineHeight: 21,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 });

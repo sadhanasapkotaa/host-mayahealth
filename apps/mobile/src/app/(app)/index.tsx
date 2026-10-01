@@ -1,10 +1,16 @@
+import { fontFamilies } from "@mayahealth/theme";
+import { logoMark } from "@mayahealth/brand-assets";
 import { colors, radius, spacing } from "@/constants/theme";
 import { getSession } from "@/lib/auth-storage";
 import { getHealthOverview } from "@/services/health.service";
-import type { HealthOverview, Member } from "@/types/auth";
+import type { HealthOverview } from "@/types/auth";
+import { customerSessionStore, useCustomerSession } from "@/lib/session-store";
+import { queryKeys } from "@mayahealth/api";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -16,19 +22,23 @@ import QRCode from "react-native-qrcode-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function HomeScreen() {
-  const [member, setMember] = useState<Member | null>(null);
-  const [overview, setOverview] = useState<HealthOverview | null>(null);
-  const [error, setError] = useState("");
+  const member = useCustomerSession((state) => state.user);
+  const overviewQuery = useQuery({
+    queryKey: queryKeys.customer.healthOverview(member?.mayaId ?? "anonymous"),
+    queryFn: getHealthOverview,
+    enabled: Boolean(member),
+  });
+  const overview: HealthOverview | undefined = overviewQuery.data;
+  const error = overviewQuery.isError
+    ? "We couldn't load your health overview."
+    : "";
   const [qrVisible, setQrVisible] = useState(false);
   const [idRevealed, setIdRevealed] = useState(false);
 
   useEffect(() => {
-    Promise.all([getSession(), getHealthOverview()])
-      .then(([session, health]) => {
-        setMember(session?.member ?? null);
-        setOverview(health);
-      })
-      .catch(() => setError("We couldn't load your health overview."));
+    getSession().then((session) => {
+      customerSessionStore.getState().setUser(session?.member ?? null);
+    });
   }, []);
 
   const firstName = member?.fullName?.split(" ")[0] ?? "there";
@@ -49,12 +59,20 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <View>
-            <Text style={styles.eyebrow}>YOUR CARE SPACE</Text>
-            <Text style={styles.greeting}>Good morning, {firstName}</Text>
-            <Text style={styles.subtitle}>
-              Your health information, thoughtfully together.
-            </Text>
+          <View style={styles.headerIdentity}>
+            <Image
+              source={logoMark}
+              style={styles.brandMark}
+              resizeMode="contain"
+              accessibilityLabel="Maya Health logo"
+            />
+            <View style={styles.headerCopy}>
+              <Text style={styles.eyebrow}>Your care space</Text>
+              <Text style={styles.greeting}>Good morning, {firstName}</Text>
+              <Text style={styles.subtitle}>
+                Your health information, thoughtfully together.
+              </Text>
+            </View>
           </View>
           <Pressable
             style={styles.avatar}
@@ -165,8 +183,8 @@ export default function HomeScreen() {
               <QRCode
                 value={memberQrValue}
                 size={240}
-                color="#123d34"
-                backgroundColor="#ffffff"
+                color={colors.primary}
+                backgroundColor={colors.white}
               />
             </View>
             <Text style={styles.qrName}>
@@ -205,15 +223,34 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 28,
   },
+  headerIdentity: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    flex: 1,
+  },
+  brandMark: { width: 42, height: 42 },
+  headerCopy: { flex: 1 },
   eyebrow: {
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 2,
     color: colors.mutedForeground,
     marginBottom: 7,
+
+    fontFamily: fontFamilies.latin.bold,
   },
-  greeting: { fontFamily: "Georgia", fontSize: 27, color: colors.foreground },
-  subtitle: { marginTop: 6, fontSize: 13, color: colors.mutedForeground },
+  greeting: {
+    fontFamily: fontFamilies.latin.semiBold,
+    fontSize: 27,
+    color: colors.foreground,
+  },
+  subtitle: {
+    marginTop: 6,
+    fontSize: 13,
+    color: colors.mutedForeground,
+    fontFamily: fontFamilies.latin.regular,
+  },
   avatar: {
     width: 46,
     height: 46,
@@ -224,7 +261,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  avatarText: { fontWeight: "700", color: colors.primary },
+  avatarText: {
+    fontWeight: "700",
+    color: colors.primary,
+    fontFamily: fontFamilies.latin.bold,
+  },
   hero: {
     minHeight: 245,
     borderRadius: radius.card,
@@ -248,51 +289,69 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 2,
-    color: colors.primary,
+    color: colors.primaryForeground,
+
+    fontFamily: fontFamilies.latin.bold,
   },
   revealButton: {
     height: 32,
     paddingHorizontal: 14,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.primary,
+    borderColor: colors.accent,
     justifyContent: "center",
   },
-  revealButtonText: { color: colors.primary, fontWeight: "700", fontSize: 11 },
+  revealButtonText: {
+    color: colors.accent,
+    fontWeight: "700",
+    fontSize: 11,
+    fontFamily: fontFamilies.latin.bold,
+  },
   heroTitle: {
     marginTop: 35,
     maxWidth: 270,
-    fontFamily: "Georgia",
+    fontFamily: fontFamilies.latin.bold,
     fontSize: 29,
     lineHeight: 35,
-    color: colors.foreground,
+    color: colors.primaryForeground,
   },
   heroDescription: {
     marginTop: 12,
     maxWidth: 300,
     fontSize: 13,
     lineHeight: 20,
-    color: colors.foreground,
-    opacity: 0.72,
+    color: colors.primaryForeground,
+    opacity: 0.78,
+
+    fontFamily: fontFamilies.latin.regular,
   },
   heroButton: {
     alignSelf: "flex-start",
     paddingHorizontal: 18,
     height: 44,
     borderRadius: radius.pill,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.accent,
     justifyContent: "center",
   },
-  heroButtonText: { color: colors.primaryForeground, fontWeight: "700" },
+  heroButtonText: {
+    color: colors.primary,
+    fontWeight: "700",
+    fontFamily: fontFamilies.latin.bold,
+  },
   qrButton: {
     height: 44,
     paddingHorizontal: 14,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.primary,
+    borderColor: colors.accent,
     justifyContent: "center",
   },
-  qrButtonText: { color: colors.primary, fontWeight: "700", fontSize: 12 },
+  qrButtonText: {
+    color: colors.accent,
+    fontWeight: "700",
+    fontSize: 12,
+    fontFamily: fontFamilies.latin.bold,
+  },
   section: { marginBottom: 28 },
   sectionHeader: {
     flexDirection: "row",
@@ -305,8 +364,14 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: colors.foreground,
     marginBottom: 12,
+
+    fontFamily: fontFamilies.latin.bold,
   },
-  sectionHint: { fontSize: 11, color: colors.mutedForeground },
+  sectionHint: {
+    fontSize: 11,
+    color: colors.mutedForeground,
+    fontFamily: fontFamilies.latin.regular,
+  },
   metrics: { flexDirection: "row", gap: 10 },
   metric: {
     flex: 1,
@@ -316,8 +381,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  metricValue: { fontFamily: "Georgia", fontSize: 26, color: colors.primary },
-  metricLabel: { marginTop: 6, fontSize: 11, color: colors.mutedForeground },
+  metricValue: {
+    fontFamily: fontFamilies.latin.bold,
+    fontSize: 26,
+    color: colors.primary,
+  },
+  metricLabel: {
+    marginTop: 6,
+    fontSize: 11,
+    color: colors.mutedForeground,
+    fontFamily: fontFamilies.latin.regular,
+  },
   card: {
     paddingHorizontal: 16,
     borderRadius: radius.lg,
@@ -342,11 +416,29 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginRight: 12,
   },
-  iconText: { fontSize: 20, color: colors.primary },
+  iconText: {
+    fontSize: 20,
+    color: colors.primary,
+    fontFamily: fontFamilies.latin.regular,
+  },
   activityText: { flex: 1 },
-  activityTitle: { fontWeight: "700", color: colors.foreground },
-  activityMeta: { marginTop: 4, fontSize: 11, color: colors.mutedForeground },
-  empty: { paddingVertical: 20, fontSize: 12, color: colors.mutedForeground },
+  activityTitle: {
+    fontWeight: "700",
+    color: colors.foreground,
+    fontFamily: fontFamilies.latin.bold,
+  },
+  activityMeta: {
+    marginTop: 4,
+    fontSize: 11,
+    color: colors.mutedForeground,
+    fontFamily: fontFamilies.latin.regular,
+  },
+  empty: {
+    paddingVertical: 20,
+    fontSize: 12,
+    color: colors.mutedForeground,
+    fontFamily: fontFamilies.latin.regular,
+  },
   error: { marginBottom: 18, color: colors.destructive },
   privacy: {
     flexDirection: "row",
@@ -355,26 +447,38 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     backgroundColor: colors.secondary,
   },
-  privacyMark: { color: colors.primary, fontSize: 20 },
-  privacyTitle: { fontWeight: "700", color: colors.foreground },
+  privacyMark: {
+    color: colors.primary,
+    fontSize: 20,
+    fontFamily: fontFamilies.latin.regular,
+  },
+  privacyTitle: {
+    fontWeight: "700",
+    color: colors.foreground,
+    fontFamily: fontFamilies.latin.bold,
+  },
   privacyText: {
     marginTop: 4,
     fontSize: 11,
     lineHeight: 17,
     color: colors.mutedForeground,
+
+    fontFamily: fontFamilies.latin.regular,
   },
   footer: {
     marginTop: 30,
     textAlign: "center",
     fontSize: 11,
     color: colors.mutedForeground,
+
+    fontFamily: fontFamilies.latin.regular,
   },
   modalBackdrop: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     padding: spacing.xxl,
-    backgroundColor: "rgba(10, 35, 29, 0.5)",
+    backgroundColor: colors.overlay,
   },
   qrCard: {
     width: "100%",
@@ -393,20 +497,27 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 2,
     color: colors.primary,
+
+    fontFamily: fontFamilies.latin.bold,
   },
   qrTitle: {
     marginTop: 6,
-    fontFamily: "Georgia",
+    fontFamily: fontFamilies.latin.regular,
     fontSize: 26,
     color: colors.foreground,
   },
-  closeText: { fontSize: 30, lineHeight: 30, color: colors.mutedForeground },
+  closeText: {
+    fontSize: 30,
+    lineHeight: 30,
+    color: colors.mutedForeground,
+    fontFamily: fontFamilies.latin.regular,
+  },
   qrImage: {
     alignSelf: "center",
     marginTop: 18,
     padding: 12,
     borderRadius: radius.lg,
-    backgroundColor: "#ffffff",
+    backgroundColor: colors.white,
   },
   qrName: {
     marginTop: 12,
@@ -414,6 +525,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
     color: colors.foreground,
+
+    fontFamily: fontFamilies.latin.bold,
   },
   qrDescription: {
     marginTop: 6,
@@ -421,5 +534,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
     color: colors.mutedForeground,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 });

@@ -1,3 +1,4 @@
+import { fontFamilies } from "@mayahealth/theme";
 import { colors, radius, spacing } from "@/constants/theme";
 import {
   createHealthRecord,
@@ -114,10 +115,12 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 2,
     color: colors.mutedForeground,
+
+    fontFamily: fontFamilies.latin.bold,
   },
   title: {
     marginTop: 9,
-    fontFamily: "Georgia",
+    fontFamily: fontFamilies.latin.bold,
     fontSize: 36,
     color: colors.foreground,
   },
@@ -126,6 +129,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
     color: colors.mutedForeground,
+
+    fontFamily: fontFamilies.latin.bold,
   },
   progress: {
     marginTop: 28,
@@ -140,25 +145,51 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: "700",
     letterSpacing: 1.6,
-    color: colors.primary,
+    color: colors.primaryForeground,
+
+    fontFamily: fontFamilies.latin.bold,
   },
   progressTitle: {
     marginTop: 7,
-    fontFamily: "Georgia",
+    fontFamily: fontFamilies.latin.regular,
     fontSize: 25,
-    color: colors.foreground,
+    color: colors.primaryForeground,
   },
-  progressText: { marginTop: 8, fontSize: 12, color: colors.mutedForeground },
-  points: { fontFamily: "Georgia", fontSize: 30, color: colors.primary },
-  message: { marginBottom: 16, color: colors.primary, fontSize: 12 },
+  progressText: {
+    marginTop: 8,
+    fontSize: 12,
+    color: colors.primaryForeground,
+    opacity: 0.78,
+    fontFamily: fontFamilies.latin.regular,
+  },
+  points: {
+    fontFamily: fontFamilies.latin.bold,
+    fontSize: 30,
+    color: colors.accent,
+  },
+  message: {
+    marginBottom: 16,
+    color: colors.primary,
+    fontSize: 12,
+    fontFamily: fontFamilies.latin.regular,
+  },
   sectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 12,
   },
-  sectionTitle: { fontSize: 18, fontWeight: "700", color: colors.foreground },
-  count: { fontSize: 11, color: colors.mutedForeground },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: colors.foreground,
+    fontFamily: fontFamilies.latin.bold,
+  },
+  count: {
+    fontSize: 11,
+    color: colors.mutedForeground,
+    fontFamily: fontFamilies.latin.regular,
+  },
   card: {
     paddingHorizontal: 16,
     borderWidth: 1,
@@ -183,10 +214,28 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginRight: 12,
   },
-  iconText: { color: colors.primary, fontSize: 20 },
-  rowTitle: { fontWeight: "700", color: colors.foreground },
-  rowMeta: { marginTop: 4, color: colors.mutedForeground, fontSize: 11 },
-  empty: { paddingVertical: 24, color: colors.mutedForeground, fontSize: 12 },
+  iconText: {
+    color: colors.primary,
+    fontSize: 20,
+    fontFamily: fontFamilies.latin.regular,
+  },
+  rowTitle: {
+    fontWeight: "700",
+    color: colors.foreground,
+    fontFamily: fontFamilies.latin.bold,
+  },
+  rowMeta: {
+    marginTop: 4,
+    color: colors.mutedForeground,
+    fontSize: 11,
+    fontFamily: fontFamilies.latin.regular,
+  },
+  empty: {
+    paddingVertical: 24,
+    color: colors.mutedForeground,
+    fontSize: 12,
+    fontFamily: fontFamilies.latin.regular,
+  },
   button: {
     marginTop: 22,
     height: 48,
@@ -195,5 +244,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.primary,
   },
-  buttonText: { color: colors.primaryForeground, fontWeight: "700" },
+  buttonText: {
+    color: colors.primaryForeground,
+    fontWeight: "700",
+    fontFamily: fontFamilies.latin.bold,
+  },
 });

@@ -1,4 +1,6 @@
+import { fontFamilies } from "@mayahealth/theme";
 import {
+  Header,
   PrimaryButton,
   Screen,
   SecondaryButton,
@@ -18,38 +20,19 @@ export default function ConsentScreen() {
     <Screen>
       <SafeAreaView style={styles.safe}>
         <ScrollView contentContainerStyle={styles.content}>
-          <View style={styles.topBar}>
-            <Text style={styles.back} onPress={() => router.back()}>
-              ←
-            </Text>
-
-            <View style={styles.topTitleWrap}>
-              <Text style={styles.topTitle}>Consent Ceremony</Text>
-              <Text style={styles.topSubtitle}>Customer view</Text>
-            </View>
-
-            <View style={styles.customerPill}>
-              <MaterialCommunityIcons
-                name="account"
-                size={21}
-                color="#087F78"
-              />
-              <Text style={styles.customerPillText}>Customer view</Text>
-            </View>
+          <Header
+            storeName="MayaHealth"
+            eyebrow="Consent ceremony"
+            onBack={() => router.back()}
+          />
+          <View style={styles.customerPill}>
+            <MaterialCommunityIcons
+              name="account"
+              size={21}
+              color={palette.navy}
+            />
+            <Text style={styles.customerPillText}>Customer view</Text>
           </View>
-
-          <View style={styles.brandRow}>
-            <View style={styles.brandMark}>
-              <MaterialCommunityIcons
-                name="heart-pulse"
-                size={30}
-                color="#FFFFFF"
-              />
-            </View>
-
-            <Text style={styles.brandName}>MayaHealth</Text>
-          </View>
-
           <Text style={styles.title}>
             Your health information,{`\n`}in one place.
           </Text>
@@ -121,7 +104,7 @@ function Benefit({
   return (
     <View style={styles.benefit}>
       <View style={styles.benefitIcon}>
-        <MaterialCommunityIcons name={icon} size={29} color="#087F78" />
+        <MaterialCommunityIcons name={icon} size={29} color={palette.gold} />
       </View>
 
       <View style={styles.benefitCopy}>
@@ -142,36 +125,6 @@ const styles = StyleSheet.create({
     gap: 16,
   },
 
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 18,
-    minHeight: 60,
-  },
-
-  back: {
-    color: "#0D5362",
-    fontSize: 34,
-    lineHeight: 36,
-    fontWeight: "300",
-  },
-
-  topTitleWrap: {
-    flex: 1,
-    gap: 1,
-  },
-
-  topTitle: {
-    color: palette.text,
-    fontSize: 17,
-    fontWeight: "800",
-  },
-
-  topSubtitle: {
-    color: palette.textSecondary,
-    fontSize: 14,
-  },
-
   customerPill: {
     flexDirection: "row",
     alignItems: "center",
@@ -179,49 +132,33 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     paddingVertical: 11,
     borderRadius: 22,
-    backgroundColor: "#E2F8F2",
+    backgroundColor: palette.successSoft,
   },
 
   customerPillText: {
-    color: "#087F78",
+    color: palette.teal,
     fontSize: 13,
     fontWeight: "700",
-  },
 
-  brandRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    marginTop: 12,
-  },
-
-  brandMark: {
-    width: 50,
-    height: 50,
-    borderRadius: 13,
-    backgroundColor: "#087F78",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  brandName: {
-    color: "#087F78",
-    fontSize: 23,
-    fontWeight: "800",
+    fontFamily: fontFamilies.latin.bold,
   },
 
   title: {
-    color: palette.text,
+    color: palette.textOnNavy,
     fontSize: 30,
     lineHeight: 39,
     fontWeight: "800",
     marginTop: 1,
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   body: {
-    color: palette.textSecondary,
+    color: palette.textOnNavy,
     fontSize: 17,
     lineHeight: 20,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 
   benefits: {
@@ -235,14 +172,14 @@ const styles = StyleSheet.create({
     gap: 15,
     padding: 16,
     borderRadius: 13,
-    backgroundColor: "#F0FBFA",
+    backgroundColor: palette.surface,
   },
 
   benefitIcon: {
     width: 54,
     height: 54,
     borderRadius: 27,
-    backgroundColor: "#DDF6F0",
+    backgroundColor: palette.accentSoft,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -253,15 +190,19 @@ const styles = StyleSheet.create({
   },
 
   benefitTitle: {
-    color: palette.text,
+    color: palette.textOnNavy,
     fontSize: 15,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   benefitText: {
     color: palette.textSecondary,
     fontSize: 14,
     lineHeight: 21,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 
   infoRow: {
@@ -270,34 +211,38 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     padding: 16,
     borderWidth: 1,
-    borderColor: "#BFE8E1",
+    borderColor: palette.borderSubtle,
     borderRadius: 13,
-    backgroundColor: "#F8FDFC",
+    backgroundColor: palette.surface,
   },
 
   infoText: {
-    color: "#0D5362",
+    color: palette.navy,
     fontSize: 15,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   divider: {
     height: 1,
-    backgroundColor: "#E0EBEF",
+    backgroundColor: palette.borderSubtle,
     marginTop: 2,
   },
 
   question: {
-    color: palette.text,
+    color: palette.textOnNavy,
     fontSize: 26,
     fontWeight: "800",
     marginTop: 2,
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   bottomWave: {
     height: 30,
     marginHorizontal: -20,
-    backgroundColor: "#E3FAF4",
+    backgroundColor: palette.successSoft,
     borderTopLeftRadius: 90,
     borderTopRightRadius: 35,
   },

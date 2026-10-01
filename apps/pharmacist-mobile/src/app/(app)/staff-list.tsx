@@ -1,3 +1,4 @@
+import { fontFamilies } from "@mayahealth/theme";
 import { Header, Screen } from "@/components/enrollment-primitives";
 import { storeConfig } from "@/config/store-config";
 import { Colors, Spacing } from "@/constants/theme";
@@ -8,10 +9,11 @@ export default function StaffListScreen() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={styles.content}>
-        <Header storeName={storeConfig.storeName} eyebrow="Staff list" />
-        <Text style={styles.back} onPress={() => router.back()}>
-          ← Back
-        </Text>
+        <Header
+          storeName={storeConfig.storeName}
+          eyebrow="Staff list"
+          onBack={() => router.back()}
+        />
         <Text style={styles.title}>Pharmacy staff</Text>
         <Text style={styles.body}>
           Everyone added to this pharmacy appears here.
@@ -26,21 +28,38 @@ export default function StaffListScreen() {
 }
 const styles = StyleSheet.create({
   content: { paddingBottom: 40, gap: Spacing.two },
-  back: { color: "#0E7490", fontSize: 17, fontWeight: "700" },
   title: {
     color: Colors.light.text,
     fontSize: 30,
     fontWeight: "800",
     marginTop: 20,
+
+    fontFamily: fontFamilies.latin.bold,
   },
-  body: { color: Colors.light.textSecondary, fontSize: 16 },
+  body: {
+    color: Colors.light.text,
+    opacity: 0.82,
+    fontSize: 16,
+    fontFamily: fontFamilies.latin.regular,
+  },
   card: {
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.light.border,
+    backgroundColor: Colors.light.surface,
     borderRadius: 18,
     padding: 20,
     marginTop: 12,
   },
-  name: { color: Colors.light.text, fontSize: 18, fontWeight: "800" },
-  meta: { color: Colors.light.textSecondary, fontSize: 15, marginTop: 6 },
+  name: {
+    color: Colors.light.text,
+    fontSize: 18,
+    fontWeight: "800",
+    fontFamily: fontFamilies.latin.bold,
+  },
+  meta: {
+    color: Colors.light.textSecondary,
+    fontSize: 15,
+    marginTop: 6,
+    fontFamily: fontFamilies.latin.regular,
+  },
 });

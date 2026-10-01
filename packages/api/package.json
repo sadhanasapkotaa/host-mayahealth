@@ -1,0 +1,12 @@
+{
+  "name": "@mayahealth/api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.102.8"
+  }
+}

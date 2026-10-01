@@ -1,3 +1,4 @@
+import { fontFamilies } from "@mayahealth/theme";
 import { colors, radius, spacing } from "@/constants/theme";
 import { askMaya } from "@/services/health.service";
 import { useState } from "react";
@@ -168,10 +169,12 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 1.8,
     color: colors.mutedForeground,
+
+    fontFamily: fontFamilies.latin.bold,
   },
   title: {
     marginTop: 9,
-    fontFamily: "Georgia",
+    fontFamily: fontFamilies.latin.bold,
     fontSize: 36,
     color: colors.foreground,
   },
@@ -180,6 +183,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     color: colors.mutedForeground,
+
+    fontFamily: fontFamilies.latin.bold,
   },
   hero: {
     marginTop: 25,
@@ -193,25 +198,32 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: "700",
     letterSpacing: 1.2,
-    color: colors.primary,
+    color: colors.primaryForeground,
+
+    fontFamily: fontFamilies.latin.bold,
   },
   heroTitle: {
     marginTop: 38,
-    fontFamily: "Georgia",
+    fontFamily: fontFamilies.latin.bold,
     fontSize: 28,
-    color: colors.foreground,
+    color: colors.primaryForeground,
   },
   heroText: {
     marginTop: 10,
     fontSize: 12,
     lineHeight: 19,
-    color: colors.mutedForeground,
+    color: colors.primaryForeground,
+    opacity: 0.8,
+
+    fontFamily: fontFamilies.latin.regular,
   },
   sectionTitle: {
     marginBottom: 12,
     fontSize: 16,
     fontWeight: "700",
     color: colors.foreground,
+
+    fontFamily: fontFamilies.latin.bold,
   },
   suggestions: { gap: 10, paddingRight: 20, marginBottom: 24 },
   suggestion: {
@@ -230,8 +242,15 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     fontWeight: "600",
     color: colors.foreground,
+
+    fontFamily: fontFamilies.latin.semiBold,
   },
-  arrow: { alignSelf: "flex-end", color: colors.primary, fontSize: 17 },
+  arrow: {
+    alignSelf: "flex-end",
+    color: colors.primary,
+    fontSize: 17,
+    fontFamily: fontFamilies.latin.regular,
+  },
   conversation: { gap: 10 },
   activeConversation: { paddingTop: 12, paddingBottom: 18 },
   empty: {
@@ -253,12 +272,22 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 1,
     color: colors.mutedForeground,
+
+    fontFamily: fontFamilies.latin.bold,
   },
   userBubbleLabel: { color: colors.primaryForeground, opacity: 0.8 },
   bubbleText: { lineHeight: 20, color: colors.foreground },
   userBubbleText: { color: colors.primaryForeground },
-  loading: { color: colors.mutedForeground, fontSize: 12 },
-  error: { color: colors.destructive, fontSize: 12 },
+  loading: {
+    color: colors.mutedForeground,
+    fontSize: 12,
+    fontFamily: fontFamilies.latin.regular,
+  },
+  error: {
+    color: colors.destructive,
+    fontSize: 12,
+    fontFamily: fontFamilies.latin.regular,
+  },
   composer: {
     paddingHorizontal: spacing.xxl,
     paddingTop: 10,
@@ -279,7 +308,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.card,
   },
-  input: { flex: 1, maxHeight: 90, color: colors.foreground, fontSize: 13 },
+  input: {
+    flex: 1,
+    maxHeight: 90,
+    color: colors.foreground,
+    fontSize: 13,
+    fontFamily: fontFamilies.latin.regular,
+  },
   send: {
     width: 38,
     height: 38,
@@ -289,12 +324,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   disabled: { opacity: 0.35 },
-  sendText: { fontSize: 20, color: colors.primaryForeground },
+  sendText: {
+    fontSize: 20,
+    color: colors.primaryForeground,
+    fontFamily: fontFamilies.latin.regular,
+  },
   disclaimer: {
     marginTop: 8,
     fontSize: 9,
     lineHeight: 13,
     textAlign: "center",
     color: colors.mutedForeground,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 });

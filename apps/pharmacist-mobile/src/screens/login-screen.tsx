@@ -1,3 +1,4 @@
+import { fontFamilies } from "@mayahealth/theme";
 import {
   Field,
   Header,
@@ -9,7 +10,7 @@ import { storeConfig } from "@/config/store-config";
 import { Colors, Spacing } from "@/constants/theme";
 import { useAuth } from "@/lib/auth-context";
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const palette = Colors.light;
@@ -54,11 +55,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
   return (
     <Screen>
       <SafeAreaView style={styles.safe}>
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
+        <View style={styles.container}>
           <Header
             storeName={storeConfig.storeName}
             eyebrow="Pharmacy staff portal"
@@ -109,7 +106,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
               />
             </View>
           </View>
-        </ScrollView>
+        </View>
       </SafeAreaView>
     </Screen>
   );
@@ -117,8 +114,8 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  scroll: {
-    flexGrow: 1,
+  container: {
+    flex: 1,
     paddingBottom: Spacing.five,
   },
   content: {
@@ -132,24 +129,30 @@ const styles = StyleSheet.create({
   kicker: {
     fontSize: 13,
     fontWeight: "600",
-    color: palette.textSecondary,
+    color: palette.textOnNavy,
     marginTop: Spacing.three,
     textTransform: "uppercase",
     letterSpacing: 0.5,
+
+    fontFamily: fontFamilies.latin.semiBold,
   },
   title: {
     fontSize: 28,
     fontWeight: "700",
-    color: palette.text,
+    color: palette.textOnNavy,
     marginTop: Spacing.one,
     lineHeight: 34,
+
+    fontFamily: fontFamilies.latin.bold,
   },
   body: {
     fontSize: 16,
-    color: palette.textSecondary,
+    color: palette.textOnNavy,
     marginTop: Spacing.two,
     lineHeight: 24,
     maxWidth: 520,
+
+    fontFamily: fontFamilies.latin.regular,
   },
   form: {
     gap: Spacing.three,

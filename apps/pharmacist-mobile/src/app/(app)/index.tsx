@@ -1,11 +1,13 @@
+import { fontFamilies } from "@mayahealth/theme";
 import { Header, Screen } from "@/components/enrollment-primitives";
 import { storeConfig } from "@/config/store-config";
 import { Colors } from "@/constants/theme";
 import { apiClient } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
+import { queryKeys } from "@mayahealth/api";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -36,10 +38,12 @@ function QuickAction({
       style={({ pressed }) => [styles.actionCard, pressed && styles.pressed]}
     >
       <View style={styles.actionIcon}>
-        <MaterialCommunityIcons name={icon} size={28} color={palette.accent} />
+        <MaterialCommunityIcons name={icon} size={28} color={palette.primary} />
       </View>
-      <Text style={styles.actionTitle}>{title}</Text>
-      <Text style={styles.actionDescription}>{description}</Text>
+      <View style={styles.actionCopy}>
+        <Text style={styles.actionTitle}>{title}</Text>
+        <Text style={styles.actionDescription}>{description}</Text>
+      </View>
     </Pressable>
   );
 }
@@ -47,25 +51,15 @@ function QuickAction({
 export default function HomeScreen() {
   const router = useRouter();
   const auth = useAuth();
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [statsError, setStatsError] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-
-    apiClient
-      .request<DashboardStats>("/health/dashboard/stats")
-      .then((nextStats) => {
-        if (active) setStats(nextStats);
-      })
-      .catch(() => {
-        if (active) setStatsError(true);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
+  const statsQuery = useQuery({
+    queryKey: queryKeys.pharmacist.dashboardStats(
+      auth.user?.staffId ?? "anonymous",
+    ),
+    queryFn: () => apiClient.request<DashboardStats>("/health/dashboard/stats"),
+    enabled: Boolean(auth.user),
+  });
+  const stats = statsQuery.data ?? null;
+  const statsError = statsQuery.isError;
 
   const firstName = auth.user?.fullName?.split(" ")[0] ?? "Kapil";
   const fullName = auth.user?.fullName ?? "Kapil Dev Sapkota";
@@ -85,7 +79,11 @@ export default function HomeScreen() {
         >
           <View style={styles.hero}>
             <View style={styles.topRow}>
-              <Header storeName="MayaHealth" eyebrow="Pharmacist Workspace" />
+              <Header
+                storeName="MayaHealth"
+                eyebrow="Pharmacist Workspace"
+                tone="inverse"
+              />
               <Pressable
                 onPress={() => router.push("/(app)/profile")}
                 accessibilityRole="button"
@@ -110,7 +108,7 @@ export default function HomeScreen() {
                   <MaterialCommunityIcons
                     name="account-group"
                     size={31}
-                    color={palette.accent}
+                    color={palette.primary}
                   />
                 </View>
                 <View style={styles.customerCopy}>
@@ -118,7 +116,8 @@ export default function HomeScreen() {
                     Ready for the next customer?
                   </Text>
                   <Text style={styles.customerDescription}>
-                    Find a customer or enroll a new one to record their purchase.
+                    Find a customer or enroll a new one to record their
+                    purchase.
                   </Text>
                 </View>
               </View>
@@ -167,7 +166,7 @@ export default function HomeScreen() {
               <MaterialCommunityIcons
                 name="calendar-month-outline"
                 size={25}
-                color={palette.accent}
+                color={palette.primary}
               />
               <Text style={styles.sectionTitle}>Today&apos;s Activity</Text>
             </View>
@@ -183,31 +182,29 @@ export default function HomeScreen() {
               <MaterialCommunityIcons
                 name="briefcase-outline"
                 size={23}
-                color={palette.accent}
+                color={palette.primary}
               />
               <Text style={styles.statValue}>
                 {stats?.purchasesToday ?? "—"}
               </Text>
               <Text style={styles.statLabel}>Purchases</Text>
             </View>
-            <View style={styles.statDivider} />
             <View style={styles.stat}>
               <MaterialCommunityIcons
                 name="account-plus-outline"
                 size={23}
-                color={palette.accent}
+                color={palette.primary}
               />
               <Text style={styles.statValue}>
                 {stats?.newEnrollmentsToday ?? "—"}
               </Text>
               <Text style={styles.statLabel}>New Enrollments</Text>
             </View>
-            <View style={styles.statDivider} />
             <View style={styles.stat}>
               <MaterialCommunityIcons
                 name="account-check-outline"
                 size={23}
-                color={palette.accent}
+                color={palette.primary}
               />
               <Text style={styles.statValue}>
                 {stats?.customersToday ?? "—"}
@@ -236,7 +233,11 @@ export default function HomeScreen() {
                 size={56}
                 color={palette.textOnAccent}
               />
-              <MaterialCommunityIcons name="pill" size={30} color={palette.surfaceMuted} />
+              <MaterialCommunityIcons
+                name="pill"
+                size={30}
+                color={palette.surfaceMuted}
+              />
               <MaterialCommunityIcons
                 name="bottle-tonic-plus-outline"
                 size={32}
@@ -252,12 +253,17 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 38 },
+  content: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 38,
+    backgroundColor: palette.cream,
+  },
   hero: {
-    backgroundColor: palette.surfaceMuted,
-    marginHorizontal: -24,
+    backgroundColor: palette.navy,
+    marginHorizontal: -16,
     marginTop: -16,
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 54,
   },
@@ -270,25 +276,44 @@ const styles = StyleSheet.create({
     width: 54,
     height: 54,
     borderRadius: 27,
-    backgroundColor: palette.cardSubtle,
+    backgroundColor: palette.accent,
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { color: palette.accent, fontSize: 17, fontWeight: "800" },
+  avatarText: {
+    color: palette.textOnAccent,
+    fontSize: 17,
+    fontWeight: "800",
+    fontFamily: fontFamilies.latin.bold,
+  },
   greeting: { marginTop: 28 },
-  greetingIntro: { color: palette.textPrimary, fontSize: 20, lineHeight: 20 },
+  greetingIntro: {
+    color: palette.textOnNavy,
+    opacity: 0.84,
+    fontSize: 20,
+    lineHeight: 26,
+    fontFamily: fontFamilies.latin.regular,
+  },
   greetingName: {
-    color: palette.text,
+    color: palette.textOnNavy,
     fontSize: 30,
     lineHeight: 38,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
   },
-  pharmacyName: { color: palette.textSecondary, fontSize: 17, marginTop: 4 },
+  pharmacyName: {
+    color: palette.textOnNavy,
+    opacity: 0.76,
+    fontSize: 17,
+    marginTop: 4,
+    fontFamily: fontFamilies.latin.regular,
+  },
   customerOuter: {
-    backgroundColor: palette.background,
-    marginHorizontal: -24,
+    backgroundColor: "transparent",
+    marginHorizontal: 0,
     marginTop: -30,
-    padding: 16,
+    paddingHorizontal: 0,
     borderTopLeftRadius: 30,
     borderTopRightRadius: 30,
     zIndex: 1,
@@ -313,12 +338,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   customerCopy: { flex: 1, marginLeft: 18 },
-  customerTitle: { color: palette.accent, fontSize: 19, fontWeight: "800" },
+  customerTitle: {
+    color: palette.primary,
+    fontSize: 19,
+    fontWeight: "800",
+    fontFamily: fontFamilies.latin.bold,
+  },
   customerDescription: {
     color: palette.textSecondary,
     fontSize: 16,
     lineHeight: 24,
     marginTop: 8,
+
+    fontFamily: fontFamilies.latin.regular,
   },
   findButton: {
     minHeight: 65,
@@ -330,22 +362,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     marginTop: 25,
   },
-  findButtonLabel: { color: palette.textOnAccent, fontSize: 21, fontWeight: "800" },
+  findButtonLabel: {
+    color: palette.textOnAccent,
+    fontSize: 21,
+    fontWeight: "800",
+    fontFamily: fontFamilies.latin.bold,
+  },
   sectionTitle: {
     color: palette.text,
     fontSize: 21,
     fontWeight: "800",
     marginTop: 12,
+
+    fontFamily: fontFamilies.latin.bold,
   },
-  actionsRow: { flexDirection: "row", gap: 16, marginTop: 22 },
+  actionsRow: { gap: 12, marginTop: 18 },
   actionCard: {
-    flex: 1,
-    minHeight: 220,
+    width: "100%",
+    minHeight: 126,
     borderWidth: 1,
     borderColor: palette.border,
     borderRadius: 19,
-    padding: 20,
+    padding: 18,
     backgroundColor: palette.surface,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
   },
   actionIcon: {
     width: 57,
@@ -354,31 +396,39 @@ const styles = StyleSheet.create({
     backgroundColor: palette.accentSoft,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 16,
+    flexShrink: 0,
   },
+  actionCopy: { flex: 1, gap: 5 },
   actionTitle: {
     color: palette.text,
     fontSize: 19,
     lineHeight: 27,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
   },
   actionDescription: {
     color: palette.textSecondary,
     fontSize: 16,
     lineHeight: 24,
     marginTop: 8,
+
+    fontFamily: fontFamilies.latin.regular,
   },
   activityHeader: {
-    borderTopWidth: 1,
-    borderTopColor: palette.border,
-    marginTop: 29,
-    paddingTop: 27,
+    marginTop: 27,
+    paddingTop: 0,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
   activityTitleRow: { flexDirection: "row", alignItems: "center", gap: 13 },
-  viewAll: { color: palette.accent, fontSize: 16, fontWeight: "700" },
+  viewAll: {
+    color: palette.primary,
+    fontSize: 16,
+    fontWeight: "700",
+    fontFamily: fontFamilies.latin.bold,
+  },
   statsCard: {
     backgroundColor: palette.surface,
     borderRadius: 19,
@@ -387,22 +437,35 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-evenly",
-    paddingHorizontal: 8,
+    paddingHorizontal: 12,
   },
   stat: { flex: 1, alignItems: "center", gap: 8 },
-  statDivider: { width: 1, height: 70, backgroundColor: palette.textOnAccent },
-  statValue: { color: palette.text, fontSize: 24, fontWeight: "800" },
-  statLabel: { color: palette.textSecondary, fontSize: 14, textAlign: "center" },
+  statValue: {
+    color: palette.text,
+    fontSize: 24,
+    fontWeight: "800",
+    fontFamily: fontFamilies.latin.bold,
+  },
+  statLabel: {
+    color: palette.textSecondary,
+    fontSize: 14,
+    textAlign: "center",
+    fontFamily: fontFamilies.latin.regular,
+  },
   statsError: {
-    color: palette.warning,
+    color: palette.error,
     fontSize: 13,
     textAlign: "center",
     marginTop: 8,
+
+    fontFamily: fontFamilies.latin.regular,
   },
   promoCard: {
     minHeight: 190,
     borderRadius: 20,
-    backgroundColor: palette.surface,
+    backgroundColor: palette.navy,
+    borderWidth: 1,
+    borderColor: "rgba(248, 246, 239, 0.22)",
     marginTop: 29,
     overflow: "hidden",
     flexDirection: "row",
@@ -413,16 +476,21 @@ const styles = StyleSheet.create({
     fontSize: 19,
     lineHeight: 25,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
   },
   promoDescription: {
-    color: palette.info,
+    color: palette.textOnNavy,
+    opacity: 0.84,
     fontSize: 14,
     lineHeight: 21,
     marginTop: 17,
+
+    fontFamily: fontFamilies.latin.regular,
   },
   promoArt: {
     width: 120,
-    backgroundColor: palette.accentSoft,
+    backgroundColor: palette.accent,
     alignItems: "center",
     justifyContent: "center",
     gap: 10,

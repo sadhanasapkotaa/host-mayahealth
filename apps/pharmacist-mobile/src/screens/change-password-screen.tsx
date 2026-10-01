@@ -1,3 +1,4 @@
+import { fontFamilies } from "@mayahealth/theme";
 import {
   Field,
   Header,
@@ -144,31 +145,39 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: Spacing.five },
   content: { flex: 1 },
   back: {
-    color: "#0E7490",
+    color: palette.primary,
     fontSize: 17,
     fontWeight: "700",
     marginTop: Spacing.three,
+
+    fontFamily: fontFamilies.latin.bold,
   },
   kicker: {
     fontSize: 13,
     fontWeight: "600",
-    color: palette.textSecondary,
+    color: palette.textOnNavy,
     marginTop: Spacing.three,
     textTransform: "uppercase",
     letterSpacing: 0.5,
+
+    fontFamily: fontFamilies.latin.semiBold,
   },
   title: {
     fontSize: 28,
     fontWeight: "700",
-    color: palette.text,
+    color: palette.textOnNavy,
     marginTop: Spacing.one,
     lineHeight: 34,
+
+    fontFamily: fontFamilies.latin.bold,
   },
   body: {
     fontSize: 16,
-    color: palette.textSecondary,
+    color: palette.textOnNavy,
     marginTop: Spacing.two,
     lineHeight: 24,
+
+    fontFamily: fontFamilies.latin.regular,
   },
   form: {
     gap: Spacing.three,

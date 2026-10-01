@@ -1,0 +1,11 @@
+{
+  "name": "@mayahealth/types",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./customer": "./src/customer.ts",
+    "./pharmacist": "./src/pharmacist.ts"
+  }
+}

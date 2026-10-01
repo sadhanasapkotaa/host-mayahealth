@@ -1,3 +1,4 @@
+import { fontFamilies } from "@mayahealth/theme";
 import { Header, Screen } from "@/components/enrollment-primitives";
 import { storeConfig } from "@/config/store-config";
 import { Colors } from "@/constants/theme";
@@ -64,10 +65,8 @@ export default function ActivityScreen() {
           <Header
             storeName={storeConfig.storeName}
             eyebrow="Pharmacist workspace"
+            onBack={() => router.back()}
           />
-          <Pressable accessibilityRole="button" onPress={() => router.back()}>
-            <Text style={styles.back}>← Back</Text>
-          </Pressable>
           <Text style={styles.kicker}>TODAY&apos;S ACTIVITY</Text>
           <Text style={styles.title}>Activity details</Text>
           <Text style={styles.body}>
@@ -190,7 +189,7 @@ function Tab({
       <MaterialCommunityIcons
         name={icon}
         size={18}
-        color={selected ? palette.textOnAccent : palette.accent}
+        color={selected ? palette.textOnAccent : palette.primary}
       />
       <Text style={[styles.tabLabel, selected && styles.selectedTabLabel]}>
         {label}
@@ -214,7 +213,7 @@ function Section({
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
-        <MaterialCommunityIcons name={icon} size={24} color={palette.accent} />
+        <MaterialCommunityIcons name={icon} size={24} color={palette.primary} />
         <Text style={styles.sectionTitle}>{title}</Text>
       </View>
       <View style={styles.card}>{children}</View>
@@ -247,17 +246,31 @@ function Empty({ label }: { label: string }) {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { paddingBottom: 40 },
-  back: { color: palette.accent, fontSize: 18, fontWeight: "700", marginTop: 22 },
   kicker: {
-    color: palette.textSecondary,
+    color: palette.textOnNavy,
     fontSize: 13,
     fontWeight: "800",
     marginTop: 28,
+
+    fontFamily: fontFamilies.latin.bold,
   },
-  title: { color: palette.text, fontSize: 30, fontWeight: "800", marginTop: 8 },
-  body: { color: palette.textSecondary, fontSize: 16, lineHeight: 24, marginTop: 8 },
+  title: {
+    color: palette.textOnNavy,
+    fontSize: 30,
+    fontWeight: "800",
+    marginTop: 8,
+    fontFamily: fontFamilies.latin.bold,
+  },
+  body: {
+    color: palette.textOnNavy,
+    opacity: 0.82,
+    fontSize: 16,
+    lineHeight: 24,
+    marginTop: 8,
+    fontFamily: fontFamilies.latin.regular,
+  },
   error: { color: palette.error, marginTop: 22 },
-  loading: { color: palette.textSecondary, marginTop: 22 },
+  loading: { color: palette.textOnNavy, marginTop: 22 },
   tabs: { marginTop: 26, gap: 9 },
   tab: {
     minHeight: 48,
@@ -271,8 +284,19 @@ const styles = StyleSheet.create({
     borderColor: palette.border,
   },
   selectedTab: { backgroundColor: palette.accent, borderColor: palette.accent },
-  tabLabel: { color: palette.accent, fontSize: 15, fontWeight: "800", flex: 1 },
-  tabCount: { color: palette.accent, fontSize: 15, fontWeight: "800" },
+  tabLabel: {
+    color: palette.primary,
+    fontSize: 15,
+    fontWeight: "800",
+    flex: 1,
+    fontFamily: fontFamilies.latin.bold,
+  },
+  tabCount: {
+    color: palette.primary,
+    fontSize: 15,
+    fontWeight: "800",
+    fontFamily: fontFamilies.latin.bold,
+  },
   selectedTabLabel: { color: palette.textOnAccent },
   section: { marginTop: 20 },
   sectionHeader: {
@@ -281,8 +305,17 @@ const styles = StyleSheet.create({
     gap: 11,
     marginBottom: 12,
   },
-  sectionTitle: { color: palette.text, fontSize: 20, fontWeight: "800" },
-  card: { backgroundColor: palette.card, borderRadius: 18, paddingHorizontal: 17 },
+  sectionTitle: {
+    color: palette.textOnNavy,
+    fontSize: 20,
+    fontWeight: "800",
+    fontFamily: fontFamilies.latin.bold,
+  },
+  card: {
+    backgroundColor: palette.card,
+    borderRadius: 18,
+    paddingHorizontal: 17,
+  },
   row: {
     borderBottomWidth: 1,
     borderBottomColor: palette.border,
@@ -291,8 +324,24 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   rowCopy: { flex: 1 },
-  rowTitle: { color: palette.text, fontSize: 16, fontWeight: "800" },
-  rowDetail: { color: palette.textSecondary, fontSize: 14, marginTop: 5 },
-  time: { color: palette.accent, fontSize: 13, fontWeight: "700", marginLeft: 8 },
+  rowTitle: {
+    color: palette.textOnNavy,
+    fontSize: 16,
+    fontWeight: "800",
+    fontFamily: fontFamilies.latin.bold,
+  },
+  rowDetail: {
+    color: palette.textSecondary,
+    fontSize: 14,
+    marginTop: 5,
+    fontFamily: fontFamilies.latin.regular,
+  },
+  time: {
+    color: palette.primary,
+    fontSize: 13,
+    fontWeight: "700",
+    marginLeft: 8,
+    fontFamily: fontFamilies.latin.bold,
+  },
   empty: { color: palette.textSecondary, paddingVertical: 18 },
 });

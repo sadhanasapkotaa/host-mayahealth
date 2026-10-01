@@ -1,3 +1,4 @@
+import { fontFamilies } from "@mayahealth/theme";
 import {
   Field,
   Header,
@@ -12,7 +13,14 @@ import { apiClient } from "@/lib/api-client";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 const palette = Colors.light;
 
@@ -208,17 +216,14 @@ export default function LookupScreen() {
           <Header
             storeName={storeConfig.storeName}
             eyebrow="Pharmacist workspace"
+            onBack={() => router.back()}
           />
-
-          <Text style={styles.back} onPress={() => router.back()}>
-            ← Back
-          </Text>
 
           <Text style={styles.kicker}>CUSTOMER LOOKUP</Text>
 
           <Text style={styles.title}>Find a returning{`\n`}customer.</Text>
 
-          <Text style={styles.body}>
+          <Text style={[styles.body, styles.pageCopy]}>
             Search by phone number. If they are already{`\n`}
             enrolled, record today&apos;s medicines without{`\n`}
             repeating consent.
@@ -235,7 +240,11 @@ export default function LookupScreen() {
               placeholder="+977 9800000000"
               keyboardType="phone-pad"
             />
-            <MaterialCommunityIcons name="magnify" size={31} color="#FFFFFF" />
+            <MaterialCommunityIcons
+              name="magnify"
+              size={31}
+              color={palette.textOnAccent}
+            />
 
             <PrimaryButton
               label={busy ? "Searching…" : "Search customer"}
@@ -253,7 +262,7 @@ export default function LookupScreen() {
                   <MaterialCommunityIcons
                     name="check-circle"
                     size={26}
-                    color="#087F78"
+                    color={palette.teal}
                   />
 
                   <Text style={styles.resultKicker}>
@@ -266,7 +275,7 @@ export default function LookupScreen() {
                     <MaterialCommunityIcons
                       name="account"
                       size={30}
-                      color="#087F78"
+                      color={palette.gold}
                     />
                   </View>
 
@@ -295,7 +304,7 @@ export default function LookupScreen() {
                   <MaterialCommunityIcons
                     name="shield-check-outline"
                     size={26}
-                    color="#087F78"
+                    color={palette.teal}
                   />
 
                   <Text style={styles.consentText}>
@@ -311,7 +320,7 @@ export default function LookupScreen() {
                       <MaterialCommunityIcons
                         name="pill"
                         size={25}
-                        color="#087F78"
+                        color={palette.gold}
                       />
 
                       <Text style={styles.sectionTitle}>
@@ -363,17 +372,17 @@ export default function LookupScreen() {
               <MaterialCommunityIcons
                 name="account-plus-outline"
                 size={50}
-                color="#087F78"
+                color={palette.gold}
               />
 
               <Text style={styles.enrollTitle}>New customer?</Text>
 
-              <Text style={styles.body}>
+              <Text style={styles.enrollBody}>
                 If the customer is not registered yet,{`\n`}
                 you can enroll them in MayaHealth.
               </Text>
 
-              <SecondaryButton
+              <PrimaryButton
                 label="Enroll New Customer"
                 onPress={enrollNewCustomer}
               />
@@ -384,7 +393,7 @@ export default function LookupScreen() {
             <MaterialCommunityIcons
               name="shield-check-outline"
               size={28}
-              color="#38516D"
+              color={palette.navy}
             />
 
             <View style={styles.privacyCopy}>
@@ -412,41 +421,41 @@ const styles = StyleSheet.create({
     gap: 15,
   },
 
-  back: {
-    color: "#087F78",
-    fontSize: 18,
-    fontWeight: "700",
-    marginTop: 4,
-  },
-
   kicker: {
-    color: palette.textSecondary,
+    color: palette.textOnNavy,
     fontSize: 13,
     fontWeight: "800",
     letterSpacing: 1,
     marginTop: 4,
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   title: {
-    color: palette.text,
+    color: palette.textOnNavy,
     fontSize: 30,
     lineHeight: 36,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   body: {
-    color: palette.textSecondary,
+    color: palette.textOnNavy,
     fontSize: 16,
     lineHeight: 24,
+
+    fontFamily: fontFamilies.latin.regular,
   },
+  pageCopy: { color: palette.textOnNavy, opacity: 0.82 },
 
   card: {
     gap: 16,
     borderRadius: 20,
     padding: 22,
     marginTop: -12,
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#17324D",
+    backgroundColor: palette.surface,
+    shadowColor: palette.navy,
     shadowOpacity: 0.09,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
@@ -457,13 +466,23 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 26,
     borderRadius: 22,
-    backgroundColor: "#F0FBFA",
+    backgroundColor: palette.cream,
+    borderWidth: 1,
+    borderColor: palette.border,
   },
 
   enrollTitle: {
     color: palette.text,
     fontSize: 26,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
+  },
+  enrollBody: {
+    color: palette.textSecondary,
+    fontSize: 16,
+    lineHeight: 24,
+    fontFamily: fontFamilies.latin.regular,
   },
 
   privacyCard: {
@@ -471,7 +490,7 @@ const styles = StyleSheet.create({
     gap: 14,
     padding: 20,
     borderRadius: 18,
-    backgroundColor: "#F5FBFC",
+    backgroundColor: palette.infoSoft,
   },
 
   privacyCopy: {
@@ -483,30 +502,46 @@ const styles = StyleSheet.create({
     color: palette.text,
     fontSize: 15,
     fontWeight: "700",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   privacyBody: {
     color: palette.textSecondary,
     fontSize: 14,
     lineHeight: 21,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 
   result: {
     gap: 12,
     borderWidth: 1,
-    borderColor: "#99D5C8",
-    backgroundColor: "#F0FDFA",
+    borderColor: palette.borderSubtle,
+    backgroundColor: palette.successSoft,
     borderRadius: 20,
     padding: 20,
   },
 
   resultKicker: {
-    color: "#087F6A",
+    color: palette.teal,
     fontSize: 16,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
   },
-  mayaId: { color: palette.text, fontSize: 16, fontWeight: "800" },
-  identified: { color: "#087F78", fontSize: 15, fontWeight: "600" },
+  mayaId: {
+    color: palette.text,
+    fontSize: 16,
+    fontWeight: "800",
+    fontFamily: fontFamilies.latin.bold,
+  },
+  identified: {
+    color: palette.teal,
+    fontSize: 15,
+    fontWeight: "600",
+    fontFamily: fontFamilies.latin.semiBold,
+  },
 
   resultHeader: {
     flexDirection: "row",
@@ -524,7 +559,7 @@ const styles = StyleSheet.create({
     width: 62,
     height: 62,
     borderRadius: 31,
-    backgroundColor: "#E1F6F1",
+    backgroundColor: palette.successSoft,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -538,13 +573,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 9,
     borderRadius: 18,
-    backgroundColor: "#DDF6EE",
+    backgroundColor: palette.successSoft,
   },
 
   memberBadgeText: {
-    color: "#087F78",
+    color: palette.teal,
     fontSize: 11,
     fontWeight: "700",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   consentRow: {
@@ -553,25 +590,31 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 15,
     borderRadius: 15,
-    backgroundColor: "#E1F9F0",
+    backgroundColor: palette.successSoft,
   },
 
   consentText: {
     flex: 1,
-    color: "#087F78",
+    color: palette.teal,
     fontSize: 14,
     lineHeight: 21,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 
   name: {
     color: palette.text,
     fontSize: 19,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   phone: {
     color: palette.textSecondary,
     fontSize: 16,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 
   medList: {
@@ -592,14 +635,18 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    color: palette.text,
+    color: palette.textOnNavy,
     fontSize: 17,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   medCount: {
-    color: "#6C829B",
+    color: palette.textOnNavy,
     fontSize: 14,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 
   medRow: {
@@ -607,10 +654,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     borderWidth: 1,
-    borderColor: "#D8EAF0",
+    borderColor: palette.borderSubtle,
     borderRadius: 17,
     padding: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
   },
 
   medInfo: {
@@ -622,10 +669,14 @@ const styles = StyleSheet.create({
     color: palette.text,
     fontSize: 16,
     fontWeight: "700",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   medMeta: {
     color: palette.textSecondary,
     fontSize: 14,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 });

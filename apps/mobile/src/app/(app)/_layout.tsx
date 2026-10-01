@@ -1,3 +1,4 @@
+import { fontFamilies } from "@mayahealth/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { Platform, StyleSheet, View } from "react-native";
@@ -10,8 +11,8 @@ export default function AppLayout() {
       screenOptions={{
         headerShown: false,
 
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.mutedForeground,
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.primaryForeground,
 
         tabBarShowLabel: true,
 
@@ -19,6 +20,8 @@ export default function AppLayout() {
           fontSize: 11,
           fontWeight: "600",
           marginBottom: Platform.OS === "ios" ? 0 : 6,
+
+          fontFamily: fontFamilies.latin.semiBold,
         },
 
         tabBarItemStyle: {
@@ -33,18 +36,18 @@ export default function AppLayout() {
 
           height: 72,
 
-          backgroundColor: colors.card,
+          backgroundColor: colors.primary,
 
           borderTopWidth: 0,
           borderWidth: 1,
-          borderColor: colors.border,
+          borderColor: "rgba(248, 246, 239, 0.18)",
 
           borderRadius: radius.xl,
 
           paddingTop: 6,
           paddingBottom: Platform.OS === "ios" ? 8 : 4,
 
-          shadowColor: "#18322D",
+          shadowColor: colors.primary,
           shadowOffset: {
             width: 0,
             height: 8,
@@ -58,7 +61,7 @@ export default function AppLayout() {
           <View
             style={{
               flex: 1,
-              backgroundColor: colors.card,
+              backgroundColor: colors.primary,
               borderRadius: radius.xl,
             }}
           />

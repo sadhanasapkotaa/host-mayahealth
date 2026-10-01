@@ -11,8 +11,10 @@ import {
   deleteStoredValue,
   getStoredValue,
   setStoredValue,
-  StaffUser,
 } from "./api-client";
+import type { AuthResponse, StaffUser } from "@mayahealth/types";
+import { staffSessionStore, useStaffSession } from "./session-store";
+import { queryClient } from "./query-client";
 
 export type AuthState =
   "loading" | "unauthenticated" | "needsPasswordChange" | "authenticated";
@@ -35,7 +37,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<StaffUser | null>(null);
+  const user = useStaffSession((state) => state.user);
   const [mustChangePassword, setMustChangePassword] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [sessionExpiredMessage, setSessionExpiredMessage] = useState<
@@ -46,7 +48,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     bootstrapAsync();
 
     const unsubscribe = apiClient.onSessionExpired(() => {
-      setUser(null);
+      staffSessionStore.getState().clear();
+      queryClient.clear();
       setSessionExpiredMessage("Your session expired. Please sign in again.");
     });
 
@@ -68,13 +71,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshStoredSession = async () => {
     const tokens = await apiClient.getStoredTokens();
     if (!tokens) {
-      setUser(null);
+      staffSessionStore.getState().clear();
+      queryClient.clear();
       setMustChangePassword(false);
       return;
     }
     const accessToken = await apiClient.silentRefresh(tokens.refreshToken);
     if (!accessToken) {
-      setUser(null);
+      staffSessionStore.getState().clear();
+      queryClient.clear();
       setMustChangePassword(false);
       return;
     }
@@ -86,7 +91,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const restoredUser = JSON.parse(userData) as StaffUser;
       const forced =
         storedMustChange === "true" || restoredUser.mustChangePassword === true;
-      setUser({ ...restoredUser, mustChangePassword: forced });
+      staffSessionStore
+        .getState()
+        .setUser({ ...restoredUser, mustChangePassword: forced });
       setMustChangePassword(forced);
     }
   };
@@ -103,10 +110,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (staffId: string, password: string) => {
     try {
-      const response = await apiClient.request<any>("/staff-auth/login", {
-        method: "POST",
-        body: JSON.stringify({ staffId, password }),
-      });
+      const response = await apiClient.request<AuthResponse>(
+        "/staff-auth/login",
+        {
+          method: "POST",
+          body: JSON.stringify({ staffId, password }),
+        },
+      );
       await apiClient.saveTokens({
         accessToken: response.accessToken,
         refreshToken: response.refreshToken,
@@ -116,7 +126,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setStoredValue("staffUser", JSON.stringify(response.staff)),
         setStoredValue("mustChangePassword", String(forced)),
       ]);
-      setUser({ ...response.staff, mustChangePassword: forced });
+      staffSessionStore
+        .getState()
+        .setUser({ ...response.staff, mustChangePassword: forced });
       setMustChangePassword(forced);
       setSessionExpiredMessage(null);
     } catch (e) {
@@ -142,7 +154,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStoredValue("staffUser", JSON.stringify(updatedUser)),
       setStoredValue("mustChangePassword", "false"),
     ]);
-    setUser({ ...updatedUser, mustChangePassword: false });
+    staffSessionStore
+      .getState()
+      .setUser({ ...updatedUser, mustChangePassword: false });
     setMustChangePassword(false);
   };
 
@@ -164,7 +178,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         deleteStoredValue("staffUser"),
         deleteStoredValue("mustChangePassword"),
       ]);
-      setUser(null);
+      staffSessionStore.getState().clear();
+      queryClient.clear();
       setMustChangePassword(false);
       setSessionExpiredMessage(null);
     } catch (e) {

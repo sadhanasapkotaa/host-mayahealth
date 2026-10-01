@@ -1,5 +1,7 @@
+import { fontFamilies } from "@mayahealth/theme";
 import { useState } from "react";
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -11,8 +13,10 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { colors, radius, spacing } from "@/constants/theme";
+import { logoHorizontal } from "@mayahealth/brand-assets";
 import { login } from "@/services/auth.service";
 import { saveSession } from "@/lib/auth-storage";
+import { customerSessionStore } from "@/lib/session-store";
 
 export default function LoginScreen() {
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -55,6 +59,7 @@ export default function LoginScreen() {
       });
 
       await saveSession(session);
+      customerSessionStore.getState().setUser(session.member);
 
       router.replace("/(app)");
     } catch (error: any) {
@@ -87,12 +92,15 @@ export default function LoginScreen() {
           <Pressable
             style={styles.brand}
             onPress={() => router.replace("/(auth)")}
+            accessibilityRole="imagebutton"
+            accessibilityLabel="Maya Pharmacy home"
           >
-            <View style={styles.brandMark}>
-              <View style={styles.brandDot} />
-            </View>
-
-            <Text style={styles.brandName}>MayaHealth</Text>
+            <Image
+              source={logoHorizontal}
+              style={styles.brandLogo}
+              resizeMode="contain"
+              accessibilityLabel="Maya Pharmacy"
+            />
           </Pressable>
 
           {/* Header */}
@@ -242,32 +250,7 @@ const styles = StyleSheet.create({
     marginBottom: 56,
   },
 
-  brandMark: {
-    width: 34,
-    height: 34,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  brandDot: {
-    width: 7,
-    height: 7,
-    borderRadius: radius.pill,
-    backgroundColor: "#D9EEE6",
-  },
-
-  brandName: {
-    fontFamily: Platform.select({
-      ios: "Georgia",
-      android: "serif",
-      default: "Georgia",
-    }),
-    fontSize: 21,
-    fontWeight: "600",
-    color: colors.foreground,
-  },
+  brandLogo: { width: 220, height: 42, alignSelf: "flex-start" },
 
   header: {
     marginBottom: 32,
@@ -279,14 +262,12 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     color: colors.mutedForeground,
     marginBottom: 12,
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   title: {
-    fontFamily: Platform.select({
-      ios: "Georgia",
-      android: "serif",
-      default: "Georgia",
-    }),
+    fontFamily: fontFamilies.latin.bold,
     fontSize: 42,
     lineHeight: 48,
     letterSpacing: -1,
@@ -298,6 +279,8 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 23,
     color: colors.mutedForeground,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 
   form: {
@@ -323,6 +306,8 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: colors.foreground,
     marginBottom: 8,
+
+    fontFamily: fontFamilies.latin.semiBold,
   },
 
   input: {
@@ -334,12 +319,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     fontSize: 15,
     color: colors.foreground,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 
   showPassword: {
     fontSize: 13,
     fontWeight: "600",
     color: colors.primary,
+
+    fontFamily: fontFamilies.latin.semiBold,
   },
 
   forgotPassword: {
@@ -349,11 +338,13 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "600",
     color: colors.primary,
+
+    fontFamily: fontFamilies.latin.semiBold,
   },
 
   errorBox: {
     borderRadius: radius.md,
-    backgroundColor: "#FBECEC",
+    backgroundColor: colors.errorSurface,
     padding: 12,
     marginBottom: 16,
   },
@@ -362,6 +353,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     color: colors.destructive,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 
   primaryButton: {
@@ -385,6 +378,8 @@ const styles = StyleSheet.create({
     color: colors.primaryForeground,
     fontSize: 15,
     fontWeight: "700",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   bottomText: {
@@ -397,12 +392,16 @@ const styles = StyleSheet.create({
   mutedText: {
     fontSize: 13,
     color: colors.mutedForeground,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 
   link: {
     fontSize: 13,
     fontWeight: "700",
     color: colors.primary,
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   trust: {
@@ -426,6 +425,8 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontSize: 12,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   trustText: {
@@ -433,5 +434,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 16,
     color: colors.mutedForeground,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 });

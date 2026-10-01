@@ -1,7 +1,10 @@
+import { fontFamilies } from "@mayahealth/theme";
 import { colors, radius, spacing } from "@/constants/theme";
 import { clearSession, getSession, saveSession } from "@/lib/auth-storage";
 import { logout, updateProfile } from "@/services/auth.service";
 import type { Member, Session } from "@/types/auth";
+import { customerSessionStore } from "@/lib/session-store";
+import { queryClient } from "@/lib/query-client";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -36,6 +39,7 @@ export default function ProfileScreen() {
       await saveSession(nextSession);
       setSession(nextSession);
       setMember(next);
+      customerSessionStore.getState().setUser(next);
       setEditing(false);
     } catch {
       Alert.alert("Unable to save", "Please try again.");
@@ -44,9 +48,14 @@ export default function ProfileScreen() {
     }
   }
   async function signOut() {
-    if (session?.refreshToken) await logout(session.refreshToken);
-    else await clearSession();
-    router.replace("/(auth)/login");
+    try {
+      if (session?.refreshToken) await logout(session.refreshToken);
+      else await clearSession();
+    } finally {
+      customerSessionStore.getState().clear();
+      queryClient.clear();
+      router.replace("/(auth)/login");
+    }
   }
   const initial = member?.fullName?.charAt(0).toUpperCase() ?? "M";
   return (
@@ -163,10 +172,12 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 2,
     color: colors.mutedForeground,
+
+    fontFamily: fontFamilies.latin.bold,
   },
   title: {
     marginTop: 8,
-    fontFamily: "Georgia",
+    fontFamily: fontFamilies.latin.bold,
     fontSize: 36,
     color: colors.foreground,
   },
@@ -177,7 +188,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.secondary,
   },
-  editText: { color: colors.primary, fontWeight: "700", fontSize: 12 },
+  editText: {
+    color: colors.primary,
+    fontWeight: "700",
+    fontSize: 12,
+    fontFamily: fontFamilies.latin.bold,
+  },
   profileCard: {
     padding: 20,
     borderRadius: radius.card,
@@ -194,24 +210,56 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     marginRight: 16,
   },
-  avatarText: { fontFamily: "Georgia", fontSize: 28, color: colors.primary },
-  name: { fontFamily: "Georgia", fontSize: 23, color: colors.foreground },
-  email: { marginTop: 4, fontSize: 12, color: colors.mutedForeground },
-  active: { marginTop: 10, fontSize: 10, color: colors.primary },
-  divider: { height: 1, marginVertical: 18, backgroundColor: colors.border },
+  avatarText: {
+    fontFamily: fontFamilies.latin.bold,
+    fontSize: 28,
+    color: colors.primary,
+  },
+  name: {
+    fontFamily: fontFamilies.latin.semiBold,
+    fontSize: 23,
+    color: colors.primaryForeground,
+  },
+  email: {
+    marginTop: 4,
+    fontSize: 12,
+    color: colors.primaryForeground,
+    opacity: 0.78,
+    fontFamily: fontFamilies.latin.regular,
+  },
+  active: {
+    marginTop: 10,
+    fontSize: 10,
+    color: colors.accent,
+    fontFamily: fontFamilies.latin.regular,
+  },
+  divider: {
+    height: 1,
+    marginVertical: 18,
+    backgroundColor: "rgba(248, 246, 239, 0.28)",
+  },
   label: {
     fontSize: 9,
     fontWeight: "700",
     letterSpacing: 1.5,
     color: colors.mutedForeground,
+
+    fontFamily: fontFamilies.latin.bold,
   },
-  mayaId: { marginTop: 5, fontWeight: "700", color: colors.foreground },
+  mayaId: {
+    marginTop: 5,
+    fontWeight: "700",
+    color: colors.foreground,
+    fontFamily: fontFamilies.latin.bold,
+  },
   section: { marginBottom: 26 },
   sectionTitle: {
     marginBottom: 12,
     fontSize: 16,
     fontWeight: "700",
     color: colors.foreground,
+
+    fontFamily: fontFamilies.latin.bold,
   },
   card: {
     paddingHorizontal: 15,
@@ -236,13 +284,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.secondary,
     marginRight: 12,
   },
-  rowIconText: { color: colors.primary, fontWeight: "700" },
-  rowLabel: { fontSize: 11, color: colors.mutedForeground },
+  rowIconText: {
+    color: colors.primary,
+    fontWeight: "700",
+    fontFamily: fontFamilies.latin.bold,
+  },
+  rowLabel: {
+    fontSize: 11,
+    color: colors.mutedForeground,
+    fontFamily: fontFamilies.latin.regular,
+  },
   rowValue: {
     marginTop: 4,
     fontSize: 13,
     fontWeight: "600",
     color: colors.foreground,
+
+    fontFamily: fontFamilies.latin.semiBold,
   },
   input: {
     height: 50,
@@ -260,9 +318,22 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     backgroundColor: colors.secondary,
   },
-  privacyMark: { color: colors.primary, fontSize: 20 },
-  privacyTitle: { fontWeight: "700", color: colors.foreground },
-  privacyText: { marginTop: 4, fontSize: 11, color: colors.mutedForeground },
+  privacyMark: {
+    color: colors.primary,
+    fontSize: 20,
+    fontFamily: fontFamilies.latin.regular,
+  },
+  privacyTitle: {
+    fontWeight: "700",
+    color: colors.foreground,
+    fontFamily: fontFamilies.latin.bold,
+  },
+  privacyText: {
+    marginTop: 4,
+    fontSize: 11,
+    color: colors.mutedForeground,
+    fontFamily: fontFamilies.latin.regular,
+  },
   signOut: {
     height: 48,
     marginTop: 26,
@@ -272,11 +343,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  signOutText: { color: colors.destructive, fontWeight: "700" },
+  signOutText: {
+    color: colors.destructive,
+    fontWeight: "700",
+    fontFamily: fontFamilies.latin.bold,
+  },
   version: {
     marginTop: 18,
     textAlign: "center",
     color: colors.mutedForeground,
     fontSize: 10,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 });

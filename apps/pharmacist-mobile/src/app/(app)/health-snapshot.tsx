@@ -1,3 +1,4 @@
+import { fontFamilies } from "@mayahealth/theme";
 import {
   Header,
   Notice,
@@ -117,11 +118,8 @@ export default function HealthSnapshotScreen() {
           <Header
             storeName={storeConfig.storeName}
             eyebrow="Pharmacist workspace"
+            onBack={() => router.back()}
           />
-
-          <Text style={styles.back} onPress={() => router.back()}>
-            ← Back
-          </Text>
 
           <Text style={styles.kicker}>HEALTH SNAPSHOT</Text>
 
@@ -172,36 +170,35 @@ const styles = StyleSheet.create({
     gap: 16,
   },
 
-  back: {
-    color: "#087F78",
-    fontSize: 18,
-    fontWeight: "700",
-    marginTop: 4,
-  },
-
   kicker: {
-    color: palette.textSecondary,
+    color: palette.textOnNavy,
     fontSize: 13,
     fontWeight: "800",
     letterSpacing: 1.4,
     marginTop: 10,
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   title: {
-    color: palette.text,
+    color: palette.textOnNavy,
     fontSize: 30,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   body: {
-    color: palette.textSecondary,
+    color: palette.textOnNavy,
     fontSize: 16,
     lineHeight: 24,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 
   modalBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(13, 38, 52, 0.45)",
+    backgroundColor: palette.overlay,
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
@@ -212,33 +209,37 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     padding: 24,
     gap: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
   },
   modalTitle: {
-    color: palette.text,
+    color: palette.textOnNavy,
     fontSize: 24,
     fontWeight: "800",
     textAlign: "center",
+
+    fontFamily: fontFamilies.latin.bold,
   },
   modalBody: {
     color: palette.textSecondary,
     fontSize: 16,
     lineHeight: 24,
     textAlign: "center",
+
+    fontFamily: fontFamilies.latin.regular,
   },
 
   card: {
     padding: 20,
     borderRadius: 20,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
     borderWidth: 1,
-    borderColor: "#D8E8EC",
+    borderColor: palette.border,
   },
 
   measurement: {
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "#E5EEF0",
+    borderBottomColor: palette.border,
     gap: 5,
   },
 
@@ -246,17 +247,23 @@ const styles = StyleSheet.create({
     color: palette.textSecondary,
     fontSize: 15,
     fontWeight: "700",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   value: {
     color: palette.text,
     fontSize: 23,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   unit: {
     color: palette.textSecondary,
     fontSize: 15,
     fontWeight: "600",
+
+    fontFamily: fontFamilies.latin.semiBold,
   },
 });

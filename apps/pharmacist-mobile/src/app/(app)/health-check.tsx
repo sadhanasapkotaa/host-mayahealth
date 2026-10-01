@@ -1,3 +1,4 @@
+import { fontFamilies } from "@mayahealth/theme";
 import {
   Field,
   Header,
@@ -137,10 +138,8 @@ export default function HealthCheckScreen() {
           <Header
             storeName={storeConfig.storeName}
             eyebrow="Pharmacist workspace"
+            onBack={() => router.back()}
           />
-          <Text style={styles.back} onPress={() => router.back()}>
-            ← Back
-          </Text>
           <Text style={styles.kicker}>HEALTH CHECK</Text>
           <Text style={styles.title}>
             Complete today&apos;s basic screening.
@@ -290,68 +289,100 @@ function NotesField({
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { paddingBottom: 40, gap: 16 },
-  back: { color: "#087F78", fontSize: 18, fontWeight: "700", marginTop: 4 },
   kicker: {
-    color: palette.textSecondary,
+    color: palette.textOnNavy,
     fontSize: 13,
     fontWeight: "800",
     letterSpacing: 1.4,
     marginTop: 10,
+
+    fontFamily: fontFamilies.latin.bold,
   },
   title: {
-    color: palette.text,
+    color: palette.textOnNavy,
     fontSize: 30,
     lineHeight: 37,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
   },
-  body: { color: palette.textSecondary, fontSize: 16, lineHeight: 24 },
+  body: {
+    color: palette.textOnNavy,
+    opacity: 0.82,
+    fontSize: 16,
+    lineHeight: 24,
+    fontFamily: fontFamilies.latin.regular,
+  },
   card: {
     gap: 16,
     padding: 20,
     borderRadius: 20,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
     borderWidth: 1,
-    borderColor: "#D8E8EC",
+    borderColor: palette.borderSubtle,
   },
   row: { flexDirection: "row", gap: 12 },
   sectionLabel: {
-    color: palette.textSecondary,
+    color: palette.textOnNavy,
     fontSize: 13,
     fontWeight: "800",
     letterSpacing: 1.1,
+
+    fontFamily: fontFamilies.latin.bold,
   },
-  sectionTitle: { color: palette.text, fontSize: 18, fontWeight: "800" },
-  fieldLabel: { color: palette.text, fontSize: 15, fontWeight: "700" },
+  sectionTitle: {
+    color: palette.textOnNavy,
+    fontSize: 18,
+    fontWeight: "800",
+    fontFamily: fontFamilies.latin.bold,
+  },
+  fieldLabel: {
+    color: palette.textOnNavy,
+    fontSize: 15,
+    fontWeight: "700",
+    fontFamily: fontFamilies.latin.bold,
+  },
   selector: {
     minHeight: 58,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: palette.border,
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  selectorValue: { color: palette.text, fontSize: 17, marginTop: 4 },
+  selectorValue: {
+    color: palette.text,
+    fontSize: 17,
+    marginTop: 4,
+    fontFamily: fontFamilies.latin.regular,
+  },
   placeholder: { color: palette.textSecondary },
-  chevron: { color: palette.textSecondary, fontSize: 24 },
+  chevron: {
+    color: palette.textSecondary,
+    fontSize: 24,
+    fontFamily: fontFamilies.latin.regular,
+  },
   notesField: { gap: 8 },
   notesInput: {
     minHeight: 120,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: palette.border,
     borderRadius: 12,
     padding: 14,
     color: palette.text,
     fontSize: 16,
     lineHeight: 22,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
+
+    fontFamily: fontFamilies.latin.regular,
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(13, 38, 52, 0.45)",
+    backgroundColor: palette.overlay,
     justifyContent: "center",
     padding: 24,
   },
@@ -362,13 +393,15 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     padding: 24,
     gap: 8,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.surface,
   },
   modalTitle: {
     color: palette.text,
     fontSize: 22,
     fontWeight: "800",
     marginBottom: 8,
+
+    fontFamily: fontFamilies.latin.bold,
   },
   hospitalOption: {
     minHeight: 52,
@@ -376,6 +409,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
-  radio: { color: "#087F78", fontSize: 23, width: 26, textAlign: "center" },
-  optionLabel: { color: palette.text, fontSize: 16, flex: 1 },
+  radio: {
+    color: palette.teal,
+    fontSize: 23,
+    width: 26,
+    textAlign: "center",
+    fontFamily: fontFamilies.latin.regular,
+  },
+  optionLabel: {
+    color: palette.text,
+    fontSize: 16,
+    flex: 1,
+    fontFamily: fontFamilies.latin.regular,
+  },
 });

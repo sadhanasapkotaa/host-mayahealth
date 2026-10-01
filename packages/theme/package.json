@@ -1,0 +1,13 @@
+{
+  "name": "@mayahealth/theme",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./fonts": "./src/fonts.ts"
+  },
+  "dependencies": {
+    "@mayahealth/brand-assets": "workspace:*"
+  }
+}

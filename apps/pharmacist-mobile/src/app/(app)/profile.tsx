@@ -1,3 +1,4 @@
+import { fontFamilies } from "@mayahealth/theme";
 import {
   Header,
   PrimaryButton,
@@ -18,15 +19,18 @@ export default function ProfileScreen() {
     await auth.logout();
     router.replace("/");
   };
-  const isAdmin = auth.user?.role?.toLowerCase() === "admin";
   return (
     <Screen>
       <SafeAreaView style={styles.safe}>
-        <ScrollView contentContainerStyle={styles.content}>
-          <Text style={styles.back} onPress={() => router.back()}>
-            ← Back
-          </Text>
-          <Header storeName={storeConfig.storeName} eyebrow="Staff profile" />
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <Header
+            storeName={storeConfig.storeName}
+            eyebrow="Staff profile"
+            onBack={() => router.back()}
+          />
           <Text style={styles.kicker}>STAFF PROFILE</Text>
           <Text style={styles.title}>
             {auth.user?.fullName ?? "Staff member"}
@@ -37,11 +41,8 @@ export default function ProfileScreen() {
               ["Full Name", auth.user?.fullName],
               ["Staff ID", auth.user?.staffId],
               ["Role", auth.user?.role ?? "Staff"],
-            ].map(([label, value], index) => (
-              <View
-                key={label}
-                style={[styles.row, index < 2 && styles.divider]}
-              >
+            ].map(([label, value]) => (
+              <View key={label} style={styles.row}>
                 <Text style={styles.label}>{label}</Text>
                 <Text style={styles.value}>{value}</Text>
               </View>
@@ -52,11 +53,8 @@ export default function ProfileScreen() {
               ["Pharmacy Name", auth.user?.pharmacyName],
               ["Pharmacy ID", auth.user?.pharmacyId],
               ["Status", "Active"],
-            ].map(([label, value], index) => (
-              <View
-                key={label}
-                style={[styles.row, index < 2 && styles.divider]}
-              >
+            ].map(([label, value]) => (
+              <View key={label} style={styles.row}>
                 <Text style={styles.label}>{label}</Text>
                 <Text
                   style={[styles.value, label === "Status" && styles.active]}
@@ -71,18 +69,6 @@ export default function ProfileScreen() {
               label="Change password"
               onPress={() => router.push("/change-password")}
             />
-            {/* {isAdmin ? (
-              <>
-                <SecondaryButton
-                  label="Add staff"
-                  onPress={() => router.push("/(app)/add-staff")}
-                />
-                <SecondaryButton
-                  label="Staff list"
-                  onPress={() => router.push("/(app)/staff-list")}
-                />
-              </>
-            ) : null} */}
             <PrimaryButton label="Log out" onPress={logout} />
           </View>
         </ScrollView>
@@ -93,44 +79,58 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { paddingBottom: 40 },
-  back: { color: "#087F78", fontSize: 17, fontWeight: "700", marginBottom: 12 },
   kicker: {
-    color: palette.textSecondary,
+    color: palette.textOnNavy,
     fontSize: 13,
     fontWeight: "800",
     letterSpacing: 1,
     marginTop: 24,
+
+    fontFamily: fontFamilies.latin.bold,
   },
-  title: { color: palette.text, fontSize: 32, fontWeight: "800", marginTop: 6 },
+  title: {
+    color: palette.textOnNavy,
+    fontSize: 32,
+    fontWeight: "800",
+    marginTop: 6,
+    fontFamily: fontFamilies.latin.bold,
+  },
   sectionTitle: {
-    color: palette.text,
+    color: palette.textOnNavy,
     fontSize: 21,
     fontWeight: "800",
     marginTop: 28,
-    marginBottom: 10,
+    marginBottom: 12,
+
+    fontFamily: fontFamilies.latin.bold,
   },
   card: {
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-    borderRadius: 18,
-    paddingHorizontal: 18,
+    backgroundColor: palette.cream,
+    borderRadius: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    marginBottom: 14,
   },
   row: {
-    minHeight: 64,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 16,
+    minHeight: 70,
+    justifyContent: "center",
+    gap: 4,
   },
-  divider: { borderBottomWidth: 1, borderBottomColor: "#E2E8F0" },
-  label: { color: palette.textSecondary, fontSize: 16 },
+  label: {
+    color: palette.textSecondary,
+    fontSize: 13,
+    textTransform: "uppercase",
+    letterSpacing: 0.6,
+    fontFamily: fontFamilies.latin.regular,
+  },
   value: {
     color: palette.text,
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: "700",
-    flexShrink: 1,
-    textAlign: "right",
+    flexShrink: 0,
+
+    fontFamily: fontFamilies.latin.bold,
   },
-  active: { color: "#10B981" },
+  active: { color: palette.teal },
   actions: { gap: 12, marginTop: 28 },
 });

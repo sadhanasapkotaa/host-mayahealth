@@ -1,6 +1,9 @@
 import * as FileSystem from "expo-file-system/legacy";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
+import { parseJsonResponse } from "@mayahealth/api";
+import type { AsyncKeyValueStorage } from "@mayahealth/store";
+import type { AuthResponse, AuthTokens } from "@mayahealth/types";
 
 const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_BASE_URL || "http://localhost:3001";
@@ -33,25 +36,11 @@ export async function deleteStoredValue(key: string): Promise<void> {
   await SecureStore.deleteItemAsync(key);
 }
 
-export interface AuthTokens {
-  accessToken: string;
-  refreshToken: string;
-}
-
-export interface StaffUser {
-  staffId: string;
-  fullName: string;
-  pharmacyId: string;
-  pharmacyName: string;
-  role: string;
-  mustChangePassword?: boolean;
-}
-
-export interface AuthResponse {
-  accessToken: string;
-  refreshToken: string;
-  staff: StaffUser;
-}
+const storage: AsyncKeyValueStorage = {
+  getItem: getStoredValue,
+  setItem: setStoredValue,
+  removeItem: deleteStoredValue,
+};
 
 class ApiClient {
   private isRefreshing = false;
@@ -68,8 +57,8 @@ class ApiClient {
 
   async getStoredTokens(): Promise<AuthTokens | null> {
     try {
-      const accessToken = await getStoredValue("accessToken");
-      const refreshToken = await getStoredValue("refreshToken");
+      const accessToken = await storage.getItem("accessToken");
+      const refreshToken = await storage.getItem("refreshToken");
       return accessToken && refreshToken ? { accessToken, refreshToken } : null;
     } catch (e) {
       console.error("[v0] Failed to retrieve stored tokens:", e);
@@ -79,8 +68,8 @@ class ApiClient {
 
   async saveTokens(tokens: AuthTokens): Promise<void> {
     try {
-      await setStoredValue("accessToken", tokens.accessToken);
-      await setStoredValue("refreshToken", tokens.refreshToken);
+      await storage.setItem("accessToken", tokens.accessToken);
+      await storage.setItem("refreshToken", tokens.refreshToken);
     } catch (e) {
       console.error("[v0] Failed to save tokens:", e);
       throw e;
@@ -89,8 +78,8 @@ class ApiClient {
 
   async clearTokens(): Promise<void> {
     try {
-      await deleteStoredValue("accessToken");
-      await deleteStoredValue("refreshToken");
+      await storage.removeItem("accessToken");
+      await storage.removeItem("refreshToken");
     } catch (e) {
       console.error("[v0] Failed to clear tokens:", e);
     }
@@ -216,14 +205,7 @@ class ApiClient {
       }
     }
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(
-        `API error: ${response.status} ${errorText || response.statusText}`,
-      );
-    }
-
-    return response.json() as Promise<T>;
+    return parseJsonResponse<T>(response);
   }
 }
 

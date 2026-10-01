@@ -1,8 +1,17 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { fontFamilies } from "@mayahealth/theme";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { Colors, Fonts, Spacing } from "@/constants/theme";
+import { logoMark } from "@mayahealth/brand-assets";
 
 const palette = Colors.light;
 
@@ -13,7 +22,11 @@ export function Screen({
   children: ReactNode;
   fullBleed?: boolean;
 }) {
-  return <View style={[styles.screen, fullBleed && styles.fullBleed]}>{children}</View>;
+  return (
+    <View style={[styles.screen, fullBleed && styles.fullBleed]}>
+      {children}
+    </View>
+  );
 }
 
 export function EnrollmentScreen({ children }: { children: ReactNode }) {
@@ -27,20 +40,66 @@ export function EnrollmentScreen({ children }: { children: ReactNode }) {
 export function Header({
   storeName,
   eyebrow,
+  tone = "default",
+  onBack,
 }: {
   storeName: string;
   eyebrow?: string;
+  tone?: "default" | "inverse";
+  onBack?: () => void;
 }) {
-  return (
-    <View style={styles.header}>
-      <View style={styles.brandMark}>
-        <MaterialCommunityIcons name="heart-pulse" size={27} color={palette.textOnAccent} />
-      </View>
-      <View>
-        <Text style={styles.storeName}>{storeName}</Text>
-        {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
+  const brand = (
+    <View
+      style={[
+        styles.header,
+        tone === "default" && styles.brandedHeader,
+        onBack && styles.pageHeaderBrand,
+      ]}
+    >
+      <Image
+        source={logoMark}
+        style={styles.logo}
+        resizeMode="contain"
+        accessibilityLabel="Maya Health logo"
+      />
+      <View style={styles.brandText}>
+        <Text style={[styles.storeName, styles.inverseStoreName]}>
+          {storeName}
+        </Text>
+        {eyebrow ? (
+          <Text style={[styles.eyebrow, styles.inverseEyebrow]}>{eyebrow}</Text>
+        ) : null}
       </View>
     </View>
+  );
+
+  if (onBack) {
+    return (
+      <View style={styles.pageHeader}>
+        {brand}
+        <BackButton onPress={onBack} />
+      </View>
+    );
+  }
+
+  return brand;
+}
+
+export function BackButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Go back"
+      onPress={onPress}
+      style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+    >
+      <MaterialCommunityIcons
+        name="arrow-left"
+        size={19}
+        color={palette.accent}
+      />
+      <Text style={styles.backButtonLabel}>Back</Text>
+    </Pressable>
   );
 }
 
@@ -139,7 +198,14 @@ export function Notice({
       accessibilityRole="alert"
       style={[styles.notice, tone === "success" && styles.successNotice]}
     >
-      <Text style={styles.noticeText}>{children}</Text>
+      <Text
+        style={[
+          styles.noticeText,
+          tone === "success" && styles.successNoticeText,
+        ]}
+      >
+        {children}
+      </Text>
     </View>
   );
 }
@@ -155,7 +221,7 @@ export function Progress({ step }: { step: number }) {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: palette.background,
+    backgroundColor: palette.navy,
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.three,
   },
@@ -164,33 +230,54 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: Spacing.two,
     paddingVertical: Spacing.two,
   },
-  brandMark: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: palette.accent,
+  pageHeader: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    gap: Spacing.two,
+    marginBottom: Spacing.two,
   },
-  brandMarkText: {
-    color: palette.textOnAccent,
-    fontSize: 28,
+  pageHeaderBrand: { flex: 1, marginBottom: 0 },
+  backButton: {
+    alignSelf: "flex-start",
+    minHeight: 40,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: Spacing.one,
+  },
+  backButtonLabel: {
+    color: palette.accent,
+    fontSize: 16,
     fontWeight: "700",
-    lineHeight: 32,
+    fontFamily: fontFamilies.latin.bold,
   },
+  brandedHeader: {
+    backgroundColor: palette.navy,
+    borderRadius: 14,
+    paddingHorizontal: Spacing.three,
+    marginBottom: Spacing.two,
+  },
+  logo: { width: 32, height: 32, marginRight: Spacing.two },
+  brandText: { gap: 2 },
   storeName: {
     fontFamily: Fonts.sans,
     color: palette.text,
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: "700",
   },
-  eyebrow: { color: palette.textSecondary, fontSize: 13, marginTop: 2 },
+  eyebrow: {
+    color: palette.textSecondary,
+    fontSize: 13,
+    marginTop: 2,
+    fontFamily: fontFamilies.latin.regular,
+  },
+  inverseStoreName: { color: palette.textOnNavy },
+  inverseEyebrow: { color: palette.textOnNavy, opacity: 0.78 },
   progress: {
     height: 5,
-    backgroundColor: palette.backgroundElement,
+    backgroundColor: "rgba(248, 246, 239, 0.24)",
     borderRadius: 5,
     overflow: "hidden",
     marginVertical: Spacing.three,
@@ -204,21 +291,37 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: Spacing.four,
   },
-  primaryLabel: { color: palette.textOnAccent, fontSize: 17, fontWeight: "700" },
+  primaryLabel: {
+    color: palette.textOnAccent,
+    fontSize: 17,
+    fontWeight: "700",
+    fontFamily: fontFamilies.latin.bold,
+  },
   secondaryButton: {
     minHeight: 56,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: palette.border,
+    backgroundColor: palette.surface,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: Spacing.four,
   },
-  secondaryLabel: { color: palette.text, fontSize: 16, fontWeight: "600" },
+  secondaryLabel: {
+    color: palette.text,
+    fontSize: 16,
+    fontWeight: "600",
+    fontFamily: fontFamilies.latin.semiBold,
+  },
   pressed: { opacity: 0.75 },
   disabled: { opacity: 0.5 },
   field: { gap: Spacing.two },
-  fieldLabel: { color: palette.text, fontSize: 15, fontWeight: "700" },
+  fieldLabel: {
+    color: palette.textOnNavy,
+    fontSize: 15,
+    fontWeight: "700",
+    fontFamily: fontFamilies.latin.bold,
+  },
   input: {
     minHeight: 58,
     borderWidth: 1,
@@ -228,6 +331,8 @@ const styles = StyleSheet.create({
     color: palette.text,
     fontSize: 19,
     backgroundColor: palette.surface,
+
+    fontFamily: fontFamilies.latin.regular,
   },
   notice: {
     padding: Spacing.three,
@@ -236,6 +341,20 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: palette.error,
   },
-  successNotice: { backgroundColor: palette.successSoft, borderColor: palette.success },
-  noticeText: { color: palette.error, fontSize: 15, lineHeight: 22 },
+  successNotice: {
+    backgroundColor: palette.successSoft,
+    borderColor: palette.success,
+  },
+  noticeText: {
+    color: palette.error,
+    fontSize: 15,
+    lineHeight: 22,
+    fontFamily: fontFamilies.latin.regular,
+  },
+  successNoticeText: {
+    color: palette.success,
+    fontSize: 15,
+    lineHeight: 22,
+    fontFamily: fontFamilies.latin.regular,
+  },
 });

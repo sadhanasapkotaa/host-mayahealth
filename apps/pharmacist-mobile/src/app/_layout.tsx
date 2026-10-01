@@ -4,6 +4,10 @@ import { LoginScreen } from "@/screens/login-screen";
 import SplashScreen from "@/screens/splash-screen";
 import { DarkTheme, DefaultTheme, Slot, ThemeProvider } from "expo-router";
 import { useColorScheme } from "react-native";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "@/lib/query-client";
+import { fontAssets } from "@mayahealth/theme/fonts";
+import { useFonts } from "expo-font";
 
 function AuthRouter() {
   const auth = useAuth();
@@ -19,13 +23,20 @@ function AuthRouter() {
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const [fontsLoaded, fontError] = useFonts(fontAssets);
+
+  if (!fontsLoaded && !fontError) return <SplashScreen />;
 
   return (
-    <AuthProvider>
-      <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-        <AuthRouter />
-      </ThemeProvider>
-    </AuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <ThemeProvider
+          value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
+        >
+          <AuthRouter />
+        </ThemeProvider>
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }
 

@@ -1,41 +1,46 @@
+import {
+  brandColors,
+  fontFamilies,
+  spacingScale,
+  typography,
+} from "@mayahealth/theme";
+import { Platform } from "react-native";
+
 export const colors = {
-  background: "#F6F9F6",
-  foreground: "#18322D",
-
-  card: "#FFFFFF",
-  cardForeground: "#18322D",
-
-  primary: "#117B68",
-  primaryForeground: "#FFFFFF",
-
-  secondary: "#E5F1EC",
-  mutedForeground: "#71807C",
-
-  border: "#D6E4DF",
-  destructive: "#B34B4B",
-
-  hero: "#C5ECDF",
-  heroSoft: "#E0F1EB",
-
-  white: "#FFFFFF",
+  background: brandColors.neutral,
+  foreground: brandColors.ink,
+  card: brandColors.white,
+  cardForeground: brandColors.ink,
+  primary: brandColors.primary,
+  primaryForeground: brandColors.neutral,
+  secondary: brandColors.tealSoft,
+  accent: brandColors.accent,
+  mutedForeground: brandColors.muted,
+  border: brandColors.border,
+  destructive: brandColors.danger,
+  hero: brandColors.primary,
+  heroSoft: brandColors.goldSoft,
+  errorSurface: brandColors.dangerSoft,
+  overlay: "rgba(28, 56, 100, 0.5)",
+  white: brandColors.white,
   black: "#000000",
 } as const;
 
 export const spacing = {
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 20,
-  xxl: 24,
-  xxxl: 32,
-  huge: 40,
-  one: 4,
-  two: 8,
-  three: 12,
-  five: 20,
-  four: 16,
-  half: 2,
+  xs: spacingScale.one,
+  sm: spacingScale.two,
+  md: spacingScale.three,
+  lg: spacingScale.four,
+  xl: spacingScale.five,
+  xxl: spacingScale.six,
+  xxxl: spacingScale.seven,
+  huge: spacingScale.eight,
+  one: spacingScale.one,
+  two: spacingScale.two,
+  three: spacingScale.three,
+  four: spacingScale.four,
+  five: spacingScale.five,
+  half: spacingScale.half,
 } as const;
 
 export const radius = {
@@ -72,10 +77,38 @@ export const Colors = {
 
 export const Spacing = spacing;
 export const MaxContentWidth = 520;
-export const Fonts = {
-  sans: undefined,
-  serif: "Georgia",
-  rounded: undefined,
-  mono: undefined,
+export const Fonts = Platform.select({
+  ios: {
+    sans: fontFamilies.latin.regular,
+    serif: fontFamilies.latin.semiBold,
+    rounded: fontFamilies.latin.regular,
+    mono: "ui-monospace",
+  },
+  default: {
+    sans: fontFamilies.latin.regular,
+    serif: fontFamilies.latin.semiBold,
+    rounded: fontFamilies.latin.regular,
+    mono: "monospace",
+  },
+  web: {
+    sans: fontFamilies.latin.regular,
+    serif: fontFamilies.latin.semiBold,
+    rounded: fontFamilies.latin.regular,
+    mono: "var(--font-mono)",
+  },
+});
+
+export const Typography = {
+  latin: {
+    h1: typography.h1,
+    h2: typography.h2,
+    h3: typography.h3,
+    body: typography.body,
+    caption: typography.caption,
+  },
+  devanagari: {
+    ...typography.devanagari,
+  },
 } as const;
+
 export type ThemeColor = keyof typeof Colors.light;

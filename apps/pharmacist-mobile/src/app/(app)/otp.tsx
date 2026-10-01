@@ -1,3 +1,4 @@
+import { fontFamilies } from "@mayahealth/theme";
 import {
   Field,
   Header,
@@ -44,11 +45,11 @@ export default function OtpScreen() {
     <Screen>
       <SafeAreaView style={styles.safe}>
         <ScrollView contentContainerStyle={styles.content}>
-          <Header storeName={storeConfig.storeName} eyebrow="Verify customer" />
-
-          <Text style={styles.back} onPress={() => router.back()}>
-            ← Back
-          </Text>
+          <Header
+            storeName={storeConfig.storeName}
+            eyebrow="Verify customer"
+            onBack={() => router.back()}
+          />
 
           <Text style={styles.kicker}>OTP VERIFICATION</Text>
 
@@ -90,32 +91,32 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
 
-  back: {
-    color: "#087F6A",
-    fontSize: 17,
-    fontWeight: "700",
-    marginTop: 8,
-  },
-
   kicker: {
-    color: palette.textSecondary,
+    color: palette.textOnNavy,
     fontSize: 13,
     fontWeight: "800",
     letterSpacing: 1,
     marginTop: 22,
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   title: {
-    color: palette.text,
+    color: palette.textOnNavy,
     fontSize: 30,
     lineHeight: 36,
     fontWeight: "800",
+
+    fontFamily: fontFamilies.latin.bold,
   },
 
   body: {
-    color: palette.textSecondary,
+    color: palette.textOnNavy,
+    opacity: 0.82,
     fontSize: 16,
     lineHeight: 24,
     marginBottom: 12,
+
+    fontFamily: fontFamilies.latin.regular,
   },
 });

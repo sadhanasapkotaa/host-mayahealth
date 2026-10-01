@@ -3,6 +3,11 @@
   "main": "expo-router/entry",
   "version": "1.0.0",
   "dependencies": {
+    "@mayahealth/api": "workspace:*",
+    "@mayahealth/brand-assets": "workspace:*",
+    "@mayahealth/store": "workspace:*",
+    "@mayahealth/theme": "workspace:*",
+    "@mayahealth/types": "workspace:*",
     "@expo/ui": "~57.0.16",
     "@expo/vector-icons": "^15.1.1",
     "@tanstack/react-query": "^5.102.8",
