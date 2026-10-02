@@ -1,45 +1,42 @@
 import { fontFamilies } from "@mayahealth/theme";
-import { Image, StyleSheet, Text, View, Pressable } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { logoMark } from "@mayahealth/brand-assets";
-import { colors, spacing, Typography } from "@/constants/theme";
-import { brandColors } from "@mayahealth/theme";
+import { whiteLogo } from "@mayahealth/brand-assets";
+import { Colors, Spacing } from "@/constants/theme";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { LocalizedText as Text } from "@/components/localized-text";
+import { LanguageToggle } from "@/components/language-toggle";
+
+const palette = Colors.light;
 
 export default function WelcomeScreen() {
   return (
     <View style={styles.container}>
-      <View style={styles.content}>
-        <Image
-          source={logoMark}
-          style={styles.logo}
-          accessibilityLabel="Maya Pharmacy"
-        />
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.content}>
+          <LanguageToggle />
+          <Image
+            source={whiteLogo}
+            style={styles.logo}
+            resizeMode="contain"
+            accessibilityLabel="Maya Pharmacy — Remembers You"
+          />
+          <Text style={styles.title}>Maya Health</Text>
+          <Text style={styles.subtitle}>Your care, connected.</Text>
+          <Text style={styles.description}>
+            Your personal health space for staying connected with your care,
+            activities, and Maya.
+          </Text>
 
-        <Text style={styles.title}>Maya Health</Text>
-
-        <Text style={styles.subtitle}>Your care, connected.</Text>
-
-        <Text style={styles.description}>
-          Your personal health space for staying connected with your care,
-          activities, and Maya.
-        </Text>
-      </View>
-
-      <View style={styles.actions}>
-        <Pressable
-          style={styles.primaryButton}
-          onPress={() => router.push("/(auth)/login")}
-        >
-          <Text style={styles.primaryButtonText}>Sign in</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.secondaryButton}
-          onPress={() => router.push("/(auth)/register")}
-        >
-          <Text style={styles.secondaryButtonText}>Create an account</Text>
-        </Pressable>
-      </View>
+          <Pressable
+            style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+            onPress={() => router.push("/(auth)/login")}
+            accessibilityRole="button"
+          >
+            <Text style={styles.buttonText}>Sign in</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
     </View>
   );
 }
@@ -47,75 +44,60 @@ export default function WelcomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
-    paddingHorizontal: 24,
-    paddingTop: 80,
-    paddingBottom: 36,
-    justifyContent: "space-between",
+    backgroundColor: palette.navy,
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.three,
   },
+  safe: { flex: 1 },
   content: {
-    alignItems: "center",
+    flex: 1,
+    width: "100%",
+    maxWidth: 560,
+    alignSelf: "center",
+    justifyContent: "center",
+    paddingVertical: Spacing.five,
   },
   logo: {
-    width: 72,
-    height: 91,
-    marginBottom: spacing.xxl,
-    resizeMode: "contain",
+    width: 350,
+    height: 130,
+    alignSelf: "center",
+    marginBottom: Spacing.five,
   },
   title: {
-    ...Typography.latin.h2,
-    color: colors.foreground,
+    fontSize: 28,
+    fontWeight: "700",
+    color: palette.textOnNavy,
     letterSpacing: -0.8,
+    fontFamily: fontFamilies.latin.bold,
   },
   subtitle: {
-    marginTop: 10,
+    marginTop: Spacing.two,
     fontSize: 20,
-    fontWeight: "600",
-    color: brandColors.teal,
-
+    color: palette.accent,
     fontFamily: fontFamilies.latin.semiBold,
   },
   description: {
-    marginTop: 20,
-    maxWidth: 330,
-    textAlign: "center",
+    maxWidth: 520,
     fontSize: 16,
     lineHeight: 25,
-    color: colors.mutedForeground,
-
+    color: palette.textOnNavy,
+    marginTop: Spacing.two,
     fontFamily: fontFamilies.latin.regular,
   },
-  actions: {
-    gap: 12,
-  },
-  primaryButton: {
-    height: 56,
-    borderRadius: 16,
-    backgroundColor: colors.primary,
+  button: {
+    minHeight: 58,
+    borderRadius: 14,
+    backgroundColor: palette.accent,
     alignItems: "center",
     justifyContent: "center",
+    marginTop: Spacing.four,
+    paddingHorizontal: Spacing.four,
   },
-  primaryButtonText: {
-    color: colors.primaryForeground,
+  pressed: { opacity: 0.75 },
+  buttonText: {
+    color: palette.textOnAccent,
     fontSize: 17,
     fontWeight: "700",
-
     fontFamily: fontFamilies.latin.bold,
-  },
-  secondaryButton: {
-    height: 56,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  secondaryButtonText: {
-    color: colors.foreground,
-    fontSize: 17,
-    fontWeight: "600",
-
-    fontFamily: fontFamilies.latin.semiBold,
   },
 });

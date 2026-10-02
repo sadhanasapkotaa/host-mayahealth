@@ -7,3 +7,10 @@
   --font-rounded: 'Gilroy-Regular', sans-serif;
   --font-serif: 'Gilroy-SemiBold', sans-serif;
 }
+
+html,
+body,
+#root {
+  min-height: 100%;
+  background-color: #1c3864;
+}

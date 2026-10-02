@@ -8,10 +8,12 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import {
+  LocalizedText as Text,
+  LocalizedTextInput as TextInput,
+} from "@/components/localized-text";
 
 type Message = { role: "user" | "maya"; text: string };
 const suggestions = [
@@ -321,12 +323,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.primary,
+    backgroundColor: colors.accent,
   },
   disabled: { opacity: 0.35 },
   sendText: {
     fontSize: 20,
-    color: colors.primaryForeground,
+    color: colors.primary,
     fontFamily: fontFamilies.latin.regular,
   },
   disclaimer: {

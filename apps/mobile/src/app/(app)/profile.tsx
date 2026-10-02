@@ -12,10 +12,12 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import {
+  LocalizedText as Text,
+  LocalizedTextInput as TextInput,
+} from "@/components/localized-text";
 
 export default function ProfileScreen() {
   const [member, setMember] = useState<Member | null>(null);
@@ -242,7 +244,8 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: "700",
     letterSpacing: 1.5,
-    color: colors.mutedForeground,
+    color: colors.primaryForeground,
+    opacity: 0.78,
 
     fontFamily: fontFamilies.latin.bold,
   },

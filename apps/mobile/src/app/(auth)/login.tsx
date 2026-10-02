@@ -7,71 +7,53 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
 import { router } from "expo-router";
-import { colors, radius, spacing } from "@/constants/theme";
-import { logoHorizontal } from "@mayahealth/brand-assets";
 import { login } from "@/services/auth.service";
 import { saveSession } from "@/lib/auth-storage";
 import { customerSessionStore } from "@/lib/session-store";
+import { brandColors } from "@mayahealth/theme";
+import { Colors, Spacing } from "@/constants/theme";
+import { whiteLogo } from "@mayahealth/brand-assets";
+import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  LocalizedText as Text,
+  LocalizedTextInput as TextInput,
+} from "@/components/localized-text";
+import { LanguageToggle } from "@/components/language-toggle";
+
+const palette = Colors.light;
 
 export default function LoginScreen() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function submit() {
     setError("");
-
-    const normalizedPhoneNumber = phoneNumber.replace(/\D/g, "");
-
-    if (!normalizedPhoneNumber) {
-      setError("Enter your phone number.");
-      return;
-    }
-
-    if (!/^9\d{9}$/.test(normalizedPhoneNumber)) {
+    const number = phoneNumber.replace(/\D/g, "");
+    if (!/^9\d{9}$/.test(number)) {
       setError("Enter a valid 10-digit mobile number.");
       return;
     }
-
     if (!password) {
       setError("Enter your password.");
       return;
     }
 
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
-      return;
-    }
-
     setLoading(true);
-
     try {
-      const session = await login({
-        phoneNumber: normalizedPhoneNumber,
-        password,
-      });
-
+      const session = await login({ phoneNumber: number, password });
       await saveSession(session);
       customerSessionStore.getState().setUser(session.member);
-
       router.replace("/(app)");
     } catch (error: any) {
       const message = error?.response?.data?.message;
-
-      if (Array.isArray(message)) {
-        setError(message[0]);
-      } else if (typeof message === "string") {
-        setError(message);
-      } else {
-        setError("Unable to sign in. Please try again.");
-      }
+      if (Array.isArray(message)) setError(message[0]);
+      else if (typeof message === "string") setError(message);
+      else setError("Unable to sign in. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -82,143 +64,90 @@ export default function LoginScreen() {
       style={styles.screen}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.container}>
-          {/* Brand */}
-          <Pressable
-            style={styles.brand}
-            onPress={() => router.replace("/(auth)")}
-            accessibilityRole="imagebutton"
-            accessibilityLabel="Maya Pharmacy home"
-          >
-            <Image
-              source={logoHorizontal}
-              style={styles.brandLogo}
-              resizeMode="contain"
-              accessibilityLabel="Maya Pharmacy"
-            />
-          </Pressable>
-
-          {/* Header */}
-          <View style={styles.header}>
-            <Text style={styles.eyebrow}>WELCOME BACK</Text>
-
-            <Text style={styles.title}>Sign in</Text>
-
-            <Text style={styles.description}>
-              Access your secure health space.
-            </Text>
-          </View>
-
-          {/* Form */}
-          <View style={styles.form}>
-            {/* Phone number */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Phone number</Text>
-
-              <TextInput
-                value={phoneNumber}
-                onChangeText={setPhoneNumber}
-                placeholder="98XXXXXXXX"
-                placeholderTextColor={colors.mutedForeground}
-                keyboardType="phone-pad"
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="tel"
-                textContentType="telephoneNumber"
-                style={styles.input}
-                returnKeyType="next"
+      <SafeAreaView style={styles.safe}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.container}>
+            <LanguageToggle />
+            <View style={styles.content}>
+              <Image
+                source={whiteLogo}
+                style={styles.logo}
+                resizeMode="contain"
+                accessibilityLabel="Maya Pharmacy — Remembers You"
               />
-            </View>
+              <Text style={styles.title}>Sign in</Text>
+              <Text style={styles.description}>
+                Use your phone number and password to continue.
+              </Text>
 
-            {/* Password */}
-            <View style={styles.fieldGroup}>
-              <View style={styles.passwordLabelRow}>
+              <View style={styles.form}>
+                <Text style={styles.label}>Phone number</Text>
+                <TextInput
+                  value={phoneNumber}
+                  onChangeText={(value) => {
+                    setPhoneNumber(value);
+                    setError("");
+                  }}
+                  placeholder="98XXXXXXXX"
+                  placeholderTextColor={palette.textSecondary}
+                  keyboardType="phone-pad"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="tel"
+                  textContentType="telephoneNumber"
+                  style={styles.input}
+                  returnKeyType="next"
+                  accessibilityLabel="Phone number"
+                />
+
                 <Text style={styles.label}>Password</Text>
+                <TextInput
+                  value={password}
+                  onChangeText={(value) => {
+                    setPassword(value);
+                    setError("");
+                  }}
+                  placeholder="Enter your password"
+                  placeholderTextColor={brandColors.muted}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  autoComplete="password"
+                  textContentType="password"
+                  style={styles.input}
+                  returnKeyType="done"
+                  onSubmitEditing={submit}
+                  accessibilityLabel="Password"
+                />
+
+                {error ? (
+                  <View style={styles.notice}>
+                    <Text style={styles.error}>{error}</Text>
+                  </View>
+                ) : null}
 
                 <Pressable
-                  onPress={() => setShowPassword((value) => !value)}
-                  hitSlop={8}
+                  disabled={loading}
+                  style={({ pressed }) => [
+                    styles.button,
+                    pressed && styles.pressed,
+                    loading && styles.disabled,
+                  ]}
+                  onPress={submit}
+                  accessibilityRole="button"
                 >
-                  <Text style={styles.showPassword}>
-                    {showPassword ? "Hide" : "Show"}
+                  <Text style={styles.buttonText}>
+                    {loading ? "Signing in…" : "Sign in"}
                   </Text>
                 </Pressable>
               </View>
-
-              <TextInput
-                value={password}
-                onChangeText={setPassword}
-                placeholder="8+ characters"
-                placeholderTextColor={colors.mutedForeground}
-                secureTextEntry={!showPassword}
-                autoComplete="password"
-                textContentType="password"
-                style={styles.input}
-                returnKeyType="done"
-                onSubmitEditing={submit}
-              />
             </View>
-
-            {/* Forgot password */}
-            <Pressable
-              onPress={() => router.push("/(auth)/forgot-password")}
-              hitSlop={8}
-            >
-              <Text style={styles.forgotPassword}>Forgot your password?</Text>
-            </Pressable>
-
-            {/* Error */}
-            {error ? (
-              <View style={styles.errorBox}>
-                <Text style={styles.errorText}>{error}</Text>
-              </View>
-            ) : null}
-
-            {/* Sign in */}
-            <Pressable
-              disabled={loading}
-              style={({ pressed }) => [
-                styles.primaryButton,
-                pressed && styles.buttonPressed,
-                loading && styles.buttonDisabled,
-              ]}
-              onPress={submit}
-            >
-              <Text style={styles.primaryButtonText}>
-                {loading ? "Signing in…" : "Sign in"}
-              </Text>
-            </Pressable>
           </View>
-
-          {/* Register */}
-          <View style={styles.bottomText}>
-            <Text style={styles.mutedText}>New to MayaHealth? </Text>
-
-            <Pressable
-              onPress={() => router.push("/(auth)/register")}
-              hitSlop={8}
-            >
-              <Text style={styles.link}>Create an account</Text>
-            </Pressable>
-          </View>
-
-          {/* Trust message */}
-          <View style={styles.trust}>
-            <View style={styles.trustIcon}>
-              <Text style={styles.check}>✓</Text>
-            </View>
-
-            <Text style={styles.trustText}>
-              Your health information stays private and secure.
-            </Text>
-          </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </SafeAreaView>
     </KeyboardAvoidingView>
   );
 }
@@ -226,215 +155,91 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: palette.navy,
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.three,
   },
-
-  scrollContent: {
-    flexGrow: 1,
-  },
-
+  safe: { flex: 1 },
+  scrollContent: { flexGrow: 1 },
   container: {
     flex: 1,
     width: "100%",
-    maxWidth: 520,
+    maxWidth: 560,
     alignSelf: "center",
-    paddingHorizontal: spacing.xxl,
-    paddingTop: 32,
-    paddingBottom: 28,
+    paddingBottom: Spacing.five,
   },
-
-  brand: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginBottom: 56,
-  },
-
-  brandLogo: { width: 220, height: 42, alignSelf: "flex-start" },
-
-  header: {
-    marginBottom: 32,
-  },
-
-  eyebrow: {
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 2,
-    color: colors.mutedForeground,
-    marginBottom: 12,
-
-    fontFamily: fontFamilies.latin.bold,
-  },
-
-  title: {
-    fontFamily: fontFamilies.latin.bold,
-    fontSize: 42,
-    lineHeight: 48,
-    letterSpacing: -1,
-    color: colors.foreground,
-  },
-
-  description: {
-    marginTop: 12,
-    fontSize: 15,
-    lineHeight: 23,
-    color: colors.mutedForeground,
-
-    fontFamily: fontFamilies.latin.regular,
-  },
-
-  form: {
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.card,
-    padding: spacing.xxl,
-  },
-
-  fieldGroup: {
-    marginBottom: 20,
-  },
-
-  passwordLabelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-
-  label: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.foreground,
-    marginBottom: 8,
-
-    fontFamily: fontFamilies.latin.semiBold,
-  },
-
-  input: {
-    height: 52,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.card,
-    paddingHorizontal: 16,
-    fontSize: 15,
-    color: colors.foreground,
-
-    fontFamily: fontFamilies.latin.regular,
-  },
-
-  showPassword: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.primary,
-
-    fontFamily: fontFamilies.latin.semiBold,
-  },
-
-  forgotPassword: {
-    alignSelf: "flex-end",
-    marginTop: -4,
-    marginBottom: 24,
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.primary,
-
-    fontFamily: fontFamilies.latin.semiBold,
-  },
-
-  errorBox: {
-    borderRadius: radius.md,
-    backgroundColor: colors.errorSurface,
-    padding: 12,
-    marginBottom: 16,
-  },
-
-  errorText: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.destructive,
-
-    fontFamily: fontFamilies.latin.regular,
-  },
-
-  primaryButton: {
-    height: 54,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  buttonPressed: {
-    opacity: 0.82,
-    transform: [{ scale: 0.99 }],
-  },
-
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-
-  primaryButtonText: {
-    color: colors.primaryForeground,
-    fontSize: 15,
-    fontWeight: "700",
-
-    fontFamily: fontFamilies.latin.bold,
-  },
-
-  bottomText: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: 28,
-  },
-
-  mutedText: {
-    fontSize: 13,
-    color: colors.mutedForeground,
-
-    fontFamily: fontFamilies.latin.regular,
-  },
-
-  link: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.primary,
-
-    fontFamily: fontFamilies.latin.bold,
-  },
-
-  trust: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginTop: "auto",
-    paddingTop: 36,
-  },
-
-  trustIcon: {
-    width: 26,
-    height: 26,
-    borderRadius: radius.pill,
-    backgroundColor: colors.secondary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  check: {
-    color: colors.primary,
-    fontSize: 12,
-    fontWeight: "800",
-
-    fontFamily: fontFamilies.latin.bold,
-  },
-
-  trustText: {
+  content: {
     flex: 1,
-    fontSize: 11,
-    lineHeight: 16,
-    color: colors.mutedForeground,
-
+    width: "100%",
+    maxWidth: 560,
+    alignSelf: "center",
+    justifyContent: "center",
+    paddingVertical: Spacing.five,
+  },
+  logo: {
+    width: 350,
+    height: 130,
+    alignSelf: "center",
+    marginBottom: Spacing.five,
+  },
+  title: {
+    color: palette.textOnNavy,
+    fontSize: 28,
+    lineHeight: 34,
+    marginTop: Spacing.one,
+    fontFamily: fontFamilies.latin.bold,
+  },
+  description: {
+    color: palette.textOnNavy,
+    fontSize: 16,
+    lineHeight: 24,
+    marginTop: Spacing.two,
     fontFamily: fontFamilies.latin.regular,
+  },
+  form: { gap: Spacing.three, marginTop: Spacing.four },
+  label: {
+    color: palette.textOnNavy,
+    fontSize: 15,
+    fontFamily: fontFamilies.latin.bold,
+  },
+  input: {
+    minHeight: 58,
+    borderWidth: 1,
+    borderColor: brandColors.border,
+    borderRadius: 12,
+    backgroundColor: brandColors.white,
+    paddingHorizontal: Spacing.three,
+    color: palette.text,
+    fontSize: 19,
+    fontFamily: fontFamilies.latin.regular,
+  },
+  notice: {
+    backgroundColor: brandColors.dangerSoft,
+    borderColor: brandColors.danger,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: Spacing.three,
+  },
+  error: {
+    color: brandColors.danger,
+    fontSize: 15,
+    lineHeight: 22,
+    fontFamily: fontFamilies.latin.regular,
+  },
+  button: {
+    minHeight: 58,
+    borderRadius: 14,
+    backgroundColor: palette.accent,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: Spacing.four,
+  },
+  pressed: { opacity: 0.82 },
+  disabled: { opacity: 0.5 },
+  buttonText: {
+    color: palette.textOnAccent,
+    fontSize: 17,
+    fontWeight: "700",
+    fontFamily: fontFamilies.latin.bold,
   },
 });

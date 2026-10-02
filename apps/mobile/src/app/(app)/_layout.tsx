@@ -105,7 +105,7 @@ export default function AppLayout() {
               <Ionicons
                 name="sparkles"
                 size={20}
-                color={focused ? colors.white : color}
+                color={focused ? colors.primary : color}
               />
             </View>
           ),
@@ -140,6 +140,6 @@ const styles = StyleSheet.create({
   },
 
   mayaIconActive: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.accent,
   },
 });

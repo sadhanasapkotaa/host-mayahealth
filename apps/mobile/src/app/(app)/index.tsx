@@ -15,11 +15,11 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { LocalizedText as Text } from "@/components/localized-text";
 
 export default function HomeScreen() {
   const member = useCustomerSession((state) => state.user);

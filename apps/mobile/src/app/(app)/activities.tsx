@@ -7,7 +7,8 @@ import {
 } from "@/services/health.service";
 import type { HealthRecord, Rewards } from "@/types/auth";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { LocalizedText as Text } from "@/components/localized-text";
 
 export default function ActivitiesScreen() {
   const [records, setRecords] = useState<HealthRecord[]>([]);
@@ -242,10 +243,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.primary,
+    backgroundColor: colors.accent,
   },
   buttonText: {
-    color: colors.primaryForeground,
+    color: colors.primary,
     fontWeight: "700",
     fontFamily: fontFamilies.latin.bold,
   },
