@@ -8,6 +8,13 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/query-client";
 import { fontAssets } from "@mayahealth/theme/fonts";
 import { useFonts } from "expo-font";
+import { LanguageProvider, useLanguage } from "@/lib/language-context";
+
+const appFontAssets = {
+  ...fontAssets,
+  "NotoSansDevanagari-Regular": require("../../assets/fonts/NotoSansDevanagari-Regular.ttf"),
+  "NotoSansDevanagari-Bold": require("../../assets/fonts/NotoSansDevanagari-Bold.ttf"),
+};
 
 function AuthRouter() {
   const auth = useAuth();
@@ -21,11 +28,10 @@ function AuthRouter() {
   return <Slot />;
 }
 
-export default function RootLayout() {
+function RootContent({ fontsReady }: { fontsReady: boolean }) {
+  const { isReady: languageReady } = useLanguage();
   const colorScheme = useColorScheme();
-  const [fontsLoaded, fontError] = useFonts(fontAssets);
-
-  if (!fontsLoaded && !fontError) return <SplashScreen />;
+  if (!fontsReady || !languageReady) return <SplashScreen />;
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -37,6 +43,16 @@ export default function RootLayout() {
         </ThemeProvider>
       </AuthProvider>
     </QueryClientProvider>
+  );
+}
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts(appFontAssets);
+
+  return (
+    <LanguageProvider>
+      <RootContent fontsReady={fontsLoaded || !!fontError} />
+    </LanguageProvider>
   );
 }
 

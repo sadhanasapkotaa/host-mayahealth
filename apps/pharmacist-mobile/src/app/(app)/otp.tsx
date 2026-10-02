@@ -1,3 +1,4 @@
+import { LocalizedText as Text } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import {
   Field,
@@ -10,7 +11,7 @@ import { storeConfig } from "@/config/store-config";
 import { Colors, Spacing } from "@/constants/theme";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { SafeAreaView, ScrollView, StyleSheet, Text } from "react-native";
+import { SafeAreaView, ScrollView, StyleSheet } from "react-native";
 
 const palette = Colors.light;
 

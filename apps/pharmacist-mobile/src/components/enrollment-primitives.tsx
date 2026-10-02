@@ -1,17 +1,16 @@
+import {
+  LocalizedPressable as Pressable,
+  LocalizedText as Text,
+  LocalizedTextInput as TextInput,
+} from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import type { ReactNode } from "react";
-import {
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { Colors, Fonts, Spacing } from "@/constants/theme";
 import { logoMark } from "@mayahealth/brand-assets";
+import { useLanguage } from "@/lib/language-context";
 
 const palette = Colors.light;
 
@@ -48,6 +47,7 @@ export function Header({
   tone?: "default" | "inverse";
   onBack?: () => void;
 }) {
+  const { t } = useLanguage();
   const brand = (
     <View
       style={[
@@ -60,7 +60,7 @@ export function Header({
         source={logoMark}
         style={styles.logo}
         resizeMode="contain"
-        accessibilityLabel="Maya Health logo"
+        accessibilityLabel={t("Maya Health logo")}
       />
       <View style={styles.brandText}>
         <Text style={[styles.storeName, styles.inverseStoreName]}>
@@ -112,10 +112,11 @@ export function PrimaryButton({
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const { t } = useLanguage();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={t(label)}
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => [
@@ -136,10 +137,11 @@ export function SecondaryButton({
   label: string;
   onPress: () => void;
 }) {
+  const { t } = useLanguage();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={t(label)}
       onPress={onPress}
       style={({ pressed }) => [
         styles.secondaryButton,
@@ -168,11 +170,12 @@ export function Field({
   maxLength?: number;
   secureTextEntry?: boolean;
 }) {
+  const { t } = useLanguage();
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <TextInput
-        accessibilityLabel={label}
+        accessibilityLabel={t(label)}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -211,8 +214,9 @@ export function Notice({
 }
 
 export function Progress({ step }: { step: number }) {
+  const { t } = useLanguage();
   return (
-    <View accessibilityLabel={`Step ${step} of 4`} style={styles.progress}>
+    <View accessibilityLabel={t(`Step ${step} of 4`)} style={styles.progress}>
       <View style={[styles.progressFill, { width: `${step * 25}%` }]} />
     </View>
   );

@@ -1,3 +1,7 @@
+import {
+  LocalizedPressable as Pressable,
+  LocalizedText as Text,
+} from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import { Header, Screen } from "@/components/enrollment-primitives";
 import { storeConfig } from "@/config/store-config";
@@ -6,7 +10,7 @@ import { apiClient } from "@/lib/api-client";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const palette = Colors.light;

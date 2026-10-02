@@ -1,3 +1,4 @@
+import { LocalizedText as Text } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import {
   Field,
@@ -10,7 +11,7 @@ import { storeConfig } from "@/config/store-config";
 import { Colors, Spacing } from "@/constants/theme";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 export default function AddStaffScreen() {
   const router = useRouter();
   const [name, setName] = useState("");

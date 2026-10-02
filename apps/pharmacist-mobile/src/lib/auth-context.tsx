@@ -109,32 +109,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const login = async (staffId: string, password: string) => {
-    try {
-      const response = await apiClient.request<AuthResponse>(
-        "/staff-auth/login",
-        {
-          method: "POST",
-          body: JSON.stringify({ staffId, password }),
-        },
-      );
-      await apiClient.saveTokens({
-        accessToken: response.accessToken,
-        refreshToken: response.refreshToken,
-      });
-      const forced = response.staff.mustChangePassword === true;
-      await Promise.all([
-        setStoredValue("staffUser", JSON.stringify(response.staff)),
-        setStoredValue("mustChangePassword", String(forced)),
-      ]);
-      staffSessionStore
-        .getState()
-        .setUser({ ...response.staff, mustChangePassword: forced });
-      setMustChangePassword(forced);
-      setSessionExpiredMessage(null);
-    } catch (e) {
-      console.error("[v0] Login error:", e);
-      throw e;
-    }
+    const response = await apiClient.request<AuthResponse>(
+      "/staff-auth/login",
+      {
+        method: "POST",
+        body: JSON.stringify({ staffId, password }),
+      },
+    );
+    await apiClient.saveTokens({
+      accessToken: response.accessToken,
+      refreshToken: response.refreshToken,
+    });
+    const forced = response.staff.mustChangePassword === true;
+    await Promise.all([
+      setStoredValue("staffUser", JSON.stringify(response.staff)),
+      setStoredValue("mustChangePassword", String(forced)),
+    ]);
+    staffSessionStore
+      .getState()
+      .setUser({ ...response.staff, mustChangePassword: forced });
+    setMustChangePassword(forced);
+    setSessionExpiredMessage(null);
   };
 
   const changePassword = async (

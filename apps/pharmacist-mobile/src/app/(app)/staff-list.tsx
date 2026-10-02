@@ -1,9 +1,10 @@
+import { LocalizedText as Text } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import { Header, Screen } from "@/components/enrollment-primitives";
 import { storeConfig } from "@/config/store-config";
 import { Colors, Spacing } from "@/constants/theme";
 import { useRouter } from "expo-router";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 export default function StaffListScreen() {
   const router = useRouter();
   return (

@@ -1,17 +1,20 @@
+import { LocalizedText as Text } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
-import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
+import { useLanguage } from "@/lib/language-context";
+import { ActivityIndicator, Image, StyleSheet, View } from "react-native";
 import { Colors } from "@/constants/theme";
-import { logoPrimary } from "@mayahealth/brand-assets";
+import { logoHorizontal } from "@mayahealth/brand-assets";
 
 export default function SplashScreen() {
+  const { t } = useLanguage();
   return (
     <View style={styles.container}>
       <View style={styles.logoContainer}>
         <Image
-          source={logoPrimary}
+          source={logoHorizontal}
           style={styles.logo}
           resizeMode="contain"
-          accessibilityLabel="Maya Pharmacy"
+          accessibilityLabel={t("Maya Pharmacy")}
         />
         <Text style={styles.subtitle}>Pharmacist</Text>
       </View>
@@ -40,7 +43,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 60,
   },
-  logo: { width: 280, height: 166 },
+  logo: { width: 280, height: 52 },
   subtitle: {
     fontSize: 18,
     fontWeight: "500",

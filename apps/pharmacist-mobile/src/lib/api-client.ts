@@ -7,6 +7,20 @@ import type { AuthResponse, AuthTokens } from "@mayahealth/types";
 
 const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_BASE_URL || "http://localhost:3001";
+const REQUEST_TIMEOUT_MS = 20_000;
+
+async function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init: RequestInit,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 export async function getStoredValue(key: string): Promise<string | null> {
   if (Platform.OS === "web") {
@@ -96,7 +110,7 @@ class ApiClient {
 
   async silentRefresh(refreshToken: string): Promise<string | null> {
     try {
-      const response = await fetch(`${API_BASE_URL}/staff-auth/refresh`, {
+      const response = await fetchWithTimeout(`${API_BASE_URL}/staff-auth/refresh`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken }),
@@ -170,7 +184,7 @@ class ApiClient {
   async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     let tokens = await this.getStoredTokens();
 
-    let response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    let response = await fetchWithTimeout(`${API_BASE_URL}${endpoint}`, {
       ...options,
       headers: {
         "Content-Type": "application/json",
@@ -191,7 +205,7 @@ class ApiClient {
       if (newAccessToken) {
         this.notifySubscribers(newAccessToken);
 
-        response = await fetch(`${API_BASE_URL}${endpoint}`, {
+        response = await fetchWithTimeout(`${API_BASE_URL}${endpoint}`, {
           ...options,
           headers: {
             "Content-Type": "application/json",

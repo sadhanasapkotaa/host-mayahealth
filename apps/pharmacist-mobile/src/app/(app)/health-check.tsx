@@ -1,3 +1,8 @@
+import {
+  LocalizedPressable as Pressable,
+  LocalizedText as Text,
+  LocalizedTextInput as TextInput,
+} from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import {
   Field,
@@ -12,12 +17,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import {
   Modal,
-  Pressable,
   SafeAreaView,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
 

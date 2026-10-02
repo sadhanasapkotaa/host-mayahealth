@@ -1,19 +1,43 @@
+import { LocalizedText as Text } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
+import { ApiResponseError } from "@mayahealth/api";
 import {
   Field,
-  Header,
   Notice,
   PrimaryButton,
   Screen,
 } from "@/components/enrollment-primitives";
-import { storeConfig } from "@/config/store-config";
 import { Colors, Spacing } from "@/constants/theme";
 import { useAuth } from "@/lib/auth-context";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { LanguageToggle } from "@/components/language-toggle";
+import { whiteLogo } from "@mayahealth/brand-assets";
 
 const palette = Colors.light;
+
+function getLoginErrorMessage(error: unknown) {
+  if (
+    error instanceof Error &&
+    (error.name === "AbortError" || error.name === "TimeoutError")
+  ) {
+    return "Sign-in timed out. Check your connection and try again.";
+  }
+
+  if (error instanceof ApiResponseError) {
+    if (error.status === 401) {
+      return "Staff ID or password is incorrect.";
+    }
+    return "We couldn't sign you in. Please try again.";
+  }
+
+  if (error instanceof TypeError) {
+    return "Unable to connect. Check your connection and try again.";
+  }
+
+  return "We couldn't sign you in. Please try again.";
+}
 
 interface LoginScreenProps {
   onSuccess?: () => void;
@@ -44,9 +68,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
       auth.clearSessionExpiredMessage();
       onSuccess?.();
     } catch (e) {
-      const message =
-        e instanceof Error ? e.message : "Login failed. Try again.";
-      setError(message);
+      setError(getLoginErrorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -56,13 +78,15 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
     <Screen>
       <SafeAreaView style={styles.safe}>
         <View style={styles.container}>
-          <Header
-            storeName={storeConfig.storeName}
-            eyebrow="Pharmacy staff portal"
-          />
+          <LanguageToggle />
 
           <View style={styles.content}>
-            <Text style={styles.kicker}>SECURE STAFF ACCESS</Text>
+            <Image
+              source={whiteLogo}
+              style={styles.logo}
+              resizeMode="contain"
+              accessibilityLabel="Maya Pharmacy — Remembers You"
+            />
             <Text style={styles.title}>Serve members faster.</Text>
             <Text style={styles.body}>
               Sign in to look up a customer, enroll a new member, and record
@@ -77,7 +101,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
                   setStaffId(v);
                   setError("");
                 }}
-                placeholder="maya-pharma-01"
+                placeholder="Enter Staff ID"
               />
 
               <Field
@@ -87,7 +111,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
                   setPassword(v);
                   setError("");
                 }}
-                placeholder="••••••••••••"
+                placeholder="Enter Password"
                 secureTextEntry
               />
 
@@ -118,6 +142,12 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingBottom: Spacing.five,
   },
+  logo: {
+    width: 350,
+    height: 130,
+    alignSelf: "center",
+    marginBottom: Spacing.five,
+  },
   content: {
     flex: 1,
     width: "100%",
@@ -125,16 +155,6 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     justifyContent: "center",
     paddingVertical: Spacing.five,
-  },
-  kicker: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: palette.textOnNavy,
-    marginTop: Spacing.three,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-
-    fontFamily: fontFamilies.latin.semiBold,
   },
   title: {
     fontSize: 28,

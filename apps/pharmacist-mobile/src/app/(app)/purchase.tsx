@@ -1,3 +1,7 @@
+import {
+  LocalizedText as Text,
+  LocalizedTextInput as TextInput,
+} from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import {
   Header,
@@ -21,8 +25,6 @@ import {
   SafeAreaView,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";

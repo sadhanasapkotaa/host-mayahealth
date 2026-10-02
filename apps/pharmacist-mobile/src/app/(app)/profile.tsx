@@ -1,3 +1,4 @@
+import { LocalizedText as Text } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import {
   Header,
@@ -9,8 +10,9 @@ import { storeConfig } from "@/config/store-config";
 import { Colors } from "@/constants/theme";
 import { useAuth } from "@/lib/auth-context";
 import { useRouter } from "expo-router";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { LanguageToggle } from "@/components/language-toggle";
 const palette = Colors.light;
 export default function ProfileScreen() {
   const auth = useAuth();
@@ -31,6 +33,7 @@ export default function ProfileScreen() {
             eyebrow="Staff profile"
             onBack={() => router.back()}
           />
+          <LanguageToggle />
           <Text style={styles.kicker}>STAFF PROFILE</Text>
           <Text style={styles.title}>
             {auth.user?.fullName ?? "Staff member"}

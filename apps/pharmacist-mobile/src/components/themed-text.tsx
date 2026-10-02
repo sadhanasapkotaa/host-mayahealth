@@ -1,5 +1,6 @@
+import { LocalizedText as Text } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
-import { Platform, StyleSheet, Text, type TextProps } from "react-native";
+import { Platform, StyleSheet, type TextProps } from "react-native";
 
 import { Fonts, Palette, ThemeColor, Typography } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
