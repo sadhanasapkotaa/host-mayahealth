@@ -2,7 +2,7 @@
   "name": "mayahealth",
   "version": "1.0.0",
   "private": true,
-  "packageManager": "bun@1.3.11",
+  "packageManager": "pnpm@9.15.0",
   "workspaces": [
     "apps/*",
     "packages/*"

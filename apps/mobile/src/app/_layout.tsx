@@ -15,6 +15,16 @@ const palette = Colors.light;
 
 void SplashScreen.preventAutoHideAsync();
 
+const notoSansDevanagariAssets = {
+  "NotoSansDevanagari-Regular": require("../../assets/fonts/NotoSansDevanagari-Regular.ttf"),
+  "NotoSansDevanagari-Bold": require("../../assets/fonts/NotoSansDevanagari-Bold.ttf"),
+};
+
+const appFontAssets = {
+  ...fontAssets,
+  ...notoSansDevanagariAssets,
+};
+
 function RootContent({ fontsReady }: { fontsReady: boolean }) {
   const { isReady: languageReady } = useLanguage();
 
@@ -45,7 +55,7 @@ function RootContent({ fontsReady }: { fontsReady: boolean }) {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts(fontAssets);
+  const [fontsLoaded, fontError] = useFonts(appFontAssets);
 
   useEffect(() => {
     if (fontsLoaded || fontError) void SplashScreen.hideAsync();

@@ -10,10 +10,14 @@ import { fontAssets } from "@mayahealth/theme/fonts";
 import { useFonts } from "expo-font";
 import { LanguageProvider, useLanguage } from "@/lib/language-context";
 
-const appFontAssets = {
-  ...fontAssets,
+const notoSansDevanagariAssets = {
   "NotoSansDevanagari-Regular": require("../../assets/fonts/NotoSansDevanagari-Regular.ttf"),
   "NotoSansDevanagari-Bold": require("../../assets/fonts/NotoSansDevanagari-Bold.ttf"),
+};
+
+const appFontAssets = {
+  ...fontAssets,
+  ...notoSansDevanagariAssets,
 };
 
 function AuthRouter() {

@@ -5,6 +5,7 @@
   "dependencies": {
     "@mayahealth/api": "workspace:*",
     "@mayahealth/brand-assets": "workspace:*",
+    "@mayahealth/i18n": "workspace:*",
     "@mayahealth/store": "workspace:*",
     "@mayahealth/theme": "workspace:*",
     "@mayahealth/types": "workspace:*",
@@ -47,7 +48,6 @@
   },
   "scripts": {
     "start": "expo start",
-    "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",

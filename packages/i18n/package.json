@@ -1,0 +1,17 @@
+{
+  "name": "@mayahealth/i18n",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./language": "./src/language.tsx",
+    "./components": "./src/components.tsx"
+  },
+  "dependencies": {
+    "@mayahealth/theme": "workspace:*",
+    "expo-secure-store": "~57.0.3",
+    "react": "19.2.3",
+    "react-native": "0.86.3"
+  }
+}
