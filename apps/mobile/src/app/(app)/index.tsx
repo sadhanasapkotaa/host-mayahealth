@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 2,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
     marginBottom: 7,
 
     fontFamily: fontFamilies.latin.bold,
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   subtitle: {
     marginTop: 6,
     fontSize: 13,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
     fontFamily: fontFamilies.latin.regular,
   },
   avatar: {
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
   },
   sectionHint: {
     fontSize: 11,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
     fontFamily: fontFamilies.latin.regular,
   },
   metrics: { flexDirection: "row", gap: 10 },
@@ -389,7 +389,7 @@ const styles = StyleSheet.create({
   metricLabel: {
     marginTop: 6,
     fontSize: 11,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
     fontFamily: fontFamilies.latin.regular,
   },
   card: {
@@ -430,13 +430,13 @@ const styles = StyleSheet.create({
   activityMeta: {
     marginTop: 4,
     fontSize: 11,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
     fontFamily: fontFamilies.latin.regular,
   },
   empty: {
     paddingVertical: 20,
     fontSize: 12,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
     fontFamily: fontFamilies.latin.regular,
   },
   error: { marginBottom: 18, color: colors.destructive },
@@ -461,7 +461,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontSize: 11,
     lineHeight: 17,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
 
     fontFamily: fontFamilies.latin.regular,
   },
@@ -469,7 +469,7 @@ const styles = StyleSheet.create({
     marginTop: 30,
     textAlign: "center",
     fontSize: 11,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
 
     fontFamily: fontFamilies.latin.regular,
   },
@@ -509,7 +509,7 @@ const styles = StyleSheet.create({
   closeText: {
     fontSize: 30,
     lineHeight: 30,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
     fontFamily: fontFamilies.latin.regular,
   },
   qrImage: {
@@ -533,7 +533,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 12,
     lineHeight: 18,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
 
     fontFamily: fontFamilies.latin.regular,
   },

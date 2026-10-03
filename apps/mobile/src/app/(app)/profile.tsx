@@ -103,7 +103,7 @@ export default function ProfileScreen() {
             onChangeText={setName}
             style={styles.input}
             placeholder="Full name"
-            placeholderTextColor={colors.mutedForeground}
+            placeholderTextColor={colors.textSecondary}
           />
         </View>
       ) : null}
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 2,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   },
   rowLabel: {
     fontSize: 11,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
     fontFamily: fontFamilies.latin.regular,
   },
   rowValue: {
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
   privacyText: {
     marginTop: 4,
     fontSize: 11,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
     fontFamily: fontFamilies.latin.regular,
   },
   signOut: {
@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
   version: {
     marginTop: 18,
     textAlign: "center",
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
     fontSize: 10,
 
     fontFamily: fontFamilies.latin.regular,

@@ -100,13 +100,14 @@ export default function AppLayout() {
         name="maya"
         options={{
           title: "Maya",
-          tabBarIcon: ({ color, focused }) => (
+          // The sparkles glyph always sits inside the gold pill (goldSoft when
+          // idle, gold when focused), never on the navy bar -- so it must NOT
+          // inherit tabBarInactiveTintColor (cream), which is only legible on
+          // navy. Cream on goldSoft measured 1.15:1. Navy passes on both fills:
+          // 9.35:1 on goldSoft, 5.48:1 on gold.
+          tabBarIcon: ({ focused }) => (
             <View style={[styles.mayaIcon, focused && styles.mayaIconActive]}>
-              <Ionicons
-                name="sparkles"
-                size={20}
-                color={focused ? colors.primary : color}
-              />
+              <Ionicons name="sparkles" size={20} color={colors.primary} />
             </View>
           ),
         }}

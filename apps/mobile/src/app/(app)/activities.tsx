@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 2,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     marginTop: 9,
     fontSize: 14,
     lineHeight: 21,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   },
   count: {
     fontSize: 11,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
     fontFamily: fontFamilies.latin.regular,
   },
   card: {
@@ -227,13 +227,13 @@ const styles = StyleSheet.create({
   },
   rowMeta: {
     marginTop: 4,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
     fontSize: 11,
     fontFamily: fontFamilies.latin.regular,
   },
   empty: {
     paddingVertical: 24,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
     fontSize: 12,
     fontFamily: fontFamilies.latin.regular,
   },

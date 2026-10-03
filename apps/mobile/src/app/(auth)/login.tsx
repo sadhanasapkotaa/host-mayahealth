@@ -112,7 +112,7 @@ export default function LoginScreen() {
                     setError("");
                   }}
                   placeholder="Enter your password"
-                  placeholderTextColor={brandColors.muted}
+                  placeholderTextColor={palette.textSecondary}
                   secureTextEntry
                   autoCapitalize="none"
                   autoComplete="password"

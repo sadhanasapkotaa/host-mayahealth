@@ -137,7 +137,7 @@ export default function MayaScreen() {
             value={message}
             onChangeText={setMessage}
             placeholder="Ask Maya anything..."
-            placeholderTextColor={colors.mutedForeground}
+            placeholderTextColor={colors.textSecondary}
             multiline
             maxLength={2000}
             style={styles.input}
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 1.8,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     marginTop: 7,
     fontSize: 13,
     lineHeight: 19,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
   empty: {
     paddingVertical: 25,
     textAlign: "center",
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
   },
   bubble: { padding: 14, borderRadius: radius.lg, maxWidth: "92%" },
   userBubble: { alignSelf: "flex-end", backgroundColor: colors.primary },
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: "700",
     letterSpacing: 1,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
   bubbleText: { lineHeight: 20, color: colors.text },
   userBubbleText: { color: colors.primaryForeground },
   loading: {
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
     fontSize: 12,
     fontFamily: fontFamilies.latin.regular,
   },
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
     fontSize: 9,
     lineHeight: 13,
     textAlign: "center",
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
 
     fontFamily: fontFamilies.latin.regular,
   },
