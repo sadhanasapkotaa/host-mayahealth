@@ -55,7 +55,7 @@ export default function AddStaffScreen() {
 const styles = StyleSheet.create({
   content: { paddingBottom: 40, gap: Spacing.two },
   title: {
-    color: Colors.light.text,
+    color: Colors.light.textOnNavy,
     fontSize: 30,
     fontWeight: "800",
     marginTop: 20,
@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.latin.bold,
   },
   body: {
-    color: Colors.light.text,
+    color: Colors.light.textOnNavy,
     opacity: 0.82,
     fontSize: 16,
     lineHeight: 24,

@@ -28,7 +28,7 @@ function ServiceCard({ icon, title, description, onPress }: ServiceCardProps) {
       style={({ pressed }) => [styles.serviceCard, pressed && styles.pressed]}
     >
       <View style={styles.iconWrap}>
-        <MaterialCommunityIcons name={icon} size={34} color={palette.gold} />
+        <MaterialCommunityIcons name={icon} size={34} color={palette.navy} />
       </View>
       <View style={styles.copy}>
         <Text style={styles.serviceTitle}>{title}</Text>
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   },
   copy: { flex: 1, gap: 5 },
   serviceTitle: {
-    color: palette.textOnNavy,
+    color: palette.text,
     fontSize: 20,
     fontWeight: "800",
     fontFamily: fontFamilies.latin.bold,

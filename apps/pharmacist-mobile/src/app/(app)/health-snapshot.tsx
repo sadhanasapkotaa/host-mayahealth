@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.surface,
   },
   modalTitle: {
-    color: palette.textOnNavy,
+    color: palette.text,
     fontSize: 24,
     fontWeight: "800",
     textAlign: "center",

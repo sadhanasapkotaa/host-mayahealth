@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     paddingVertical: 11,
     borderRadius: 22,
-    backgroundColor: palette.successSoft,
+    backgroundColor: palette.surface,
   },
 
   customerPillText: {
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   },
 
   benefitTitle: {
-    color: palette.textOnNavy,
+    color: palette.text,
     fontSize: 15,
     fontWeight: "800",
 

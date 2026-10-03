@@ -75,6 +75,7 @@ export default function RedeemScreen() {
               onChangeText={setPhone}
               placeholder="+977 9800000000"
               keyboardType="phone-pad"
+              onLightSurface
             />
             <PrimaryButton
               label="Verify customer"
@@ -97,6 +98,7 @@ export default function RedeemScreen() {
                 onChangeText={setBill}
                 placeholder="1000"
                 keyboardType="number-pad"
+                onLightSurface
               />
               <Field
                 label="Points to redeem"
@@ -104,6 +106,7 @@ export default function RedeemScreen() {
                 onChangeText={setPoints}
                 placeholder="100"
                 keyboardType="number-pad"
+                onLightSurface
               />
               <PrimaryButton label="Confirm redemption" onPress={redeem} />
             </View>
@@ -155,7 +158,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.latin.bold,
   },
   balance: {
-    color: palette.textOnNavy,
+    color: palette.text,
     fontSize: 15,
     fontWeight: "700",
     fontFamily: fontFamilies.latin.bold,

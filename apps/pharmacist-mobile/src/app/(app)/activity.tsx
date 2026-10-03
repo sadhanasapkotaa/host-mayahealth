@@ -3,7 +3,7 @@ import {
   LocalizedText as Text,
 } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
-import { Header, Screen } from "@/components/enrollment-primitives";
+import { Header, Notice, Screen } from "@/components/enrollment-primitives";
 import { storeConfig } from "@/config/store-config";
 import { Colors } from "@/constants/theme";
 import { apiClient } from "@/lib/api-client";
@@ -78,9 +78,7 @@ export default function ActivityScreen() {
           </Text>
 
           {error ? (
-            <Text style={styles.error}>
-              Unable to load today&apos;s activity.
-            </Text>
+            <Notice>Unable to load today&apos;s activity.</Notice>
           ) : null}
           {!activity && !error ? (
             <Text style={styles.loading}>Loading activity…</Text>
@@ -217,7 +215,7 @@ function Section({
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
-        <MaterialCommunityIcons name={icon} size={24} color={palette.primary} />
+        <MaterialCommunityIcons name={icon} size={24} color={palette.accent} />
         <Text style={styles.sectionTitle}>{title}</Text>
       </View>
       <View style={styles.card}>{children}</View>
@@ -273,7 +271,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontFamily: fontFamilies.latin.regular,
   },
-  error: { color: palette.error, marginTop: 22 },
   loading: { color: palette.textOnNavy, marginTop: 22 },
   tabs: { marginTop: 26, gap: 9 },
   tab: {
@@ -329,7 +326,7 @@ const styles = StyleSheet.create({
   },
   rowCopy: { flex: 1 },
   rowTitle: {
-    color: palette.textOnNavy,
+    color: palette.text,
     fontSize: 16,
     fontWeight: "800",
     fontFamily: fontFamilies.latin.bold,

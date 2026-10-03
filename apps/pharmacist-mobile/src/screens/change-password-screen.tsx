@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: Spacing.five },
   content: { flex: 1 },
   back: {
-    color: palette.primary,
+    color: palette.accent,
     fontSize: 17,
     fontWeight: "700",
     marginTop: Spacing.three,

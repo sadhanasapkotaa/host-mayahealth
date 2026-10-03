@@ -177,6 +177,7 @@ export default function HealthCheckScreen() {
               value={doctorName}
               onChangeText={setDoctorName}
               placeholder="Dr. Raj Sharma"
+              onLightSurface
             />
           </View>
 
@@ -190,6 +191,7 @@ export default function HealthCheckScreen() {
                 onChangeText={setSystolic}
                 placeholder="120"
                 keyboardType="number-pad"
+                onLightSurface
               />
               <Field
                 label="Diastolic"
@@ -197,6 +199,7 @@ export default function HealthCheckScreen() {
                 onChangeText={setDiastolic}
                 placeholder="80"
                 keyboardType="number-pad"
+                onLightSurface
               />
             </View>
             <Field
@@ -205,6 +208,7 @@ export default function HealthCheckScreen() {
               onChangeText={setPulse}
               placeholder="72"
               keyboardType="number-pad"
+              onLightSurface
             />
             <Field
               label="Random blood sugar (mg/dL)"
@@ -212,6 +216,7 @@ export default function HealthCheckScreen() {
               onChangeText={setSugar}
               placeholder="94"
               keyboardType="number-pad"
+              onLightSurface
             />
             <Field
               label="SpO2 (%)"
@@ -219,6 +224,7 @@ export default function HealthCheckScreen() {
               onChangeText={setSpo2}
               placeholder="98"
               keyboardType="number-pad"
+              onLightSurface
             />
             <Field
               label="Weight (kg)"
@@ -226,6 +232,7 @@ export default function HealthCheckScreen() {
               onChangeText={setWeight}
               placeholder="78"
               keyboardType="number-pad"
+              onLightSurface
             />
           </View>
 
@@ -325,7 +332,7 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: "row", gap: 12 },
   sectionLabel: {
-    color: palette.textOnNavy,
+    color: palette.textSecondary,
     fontSize: 13,
     fontWeight: "800",
     letterSpacing: 1.1,
@@ -333,13 +340,13 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.latin.bold,
   },
   sectionTitle: {
-    color: palette.textOnNavy,
+    color: palette.text,
     fontSize: 18,
     fontWeight: "800",
     fontFamily: fontFamilies.latin.bold,
   },
   fieldLabel: {
-    color: palette.textOnNavy,
+    color: palette.text,
     fontSize: 15,
     fontWeight: "700",
     fontFamily: fontFamilies.latin.bold,
