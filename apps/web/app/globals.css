@@ -1,16 +1,32 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f6f9f6;
-  --foreground: #18322d;
-  --card: #fff;
-  --card-foreground: #18322d;
-  --primary: #117b68;
-  --primary-foreground: #fff;
-  --secondary: #e5f1ec;
-  --muted-foreground: #71807c;
-  --border: #d6e4df;
-  --destructive: #b34b4b;
+  /* Every value below comes from packages/theme (LightTheme + brandColors),
+     the shared root both Expo apps read from. Palette: 60% navy, 30% cream,
+     10% gold. The popover/muted/accent/input/ring tokens were previously
+     missing entirely, which left 19 utilities (bg-muted, bg-popover,
+     border-input, ring-ring, bg-accent, text-accent ...) silently ungenerated
+     by Tailwind -- .medication-menu's background: var(--popover) resolved to
+     nothing and painted transparent. */
+  --background: #f8f6ef; /* brandColors.neutral */
+  --foreground: #1c3864; /* Palette.navy = LightTheme.text */
+  --card: #fff; /* LightTheme.card / surface */
+  --card-foreground: #1c3864; /* LightTheme.cardForeground */
+  --popover: #fff; /* menu surface, same step as card */
+  --popover-foreground: #1c3864;
+  --primary: #1c3864; /* LightTheme.primary */
+  --primary-foreground: #f8f6ef; /* LightTheme.primaryForeground = textOnNavy */
+  --secondary: #f3e5c5; /* brandColors.goldSoft = LightTheme.secondary */
+  --secondary-foreground: #1c3864;
+  --muted: #f8f6ef; /* neutral fill, one step below card */
+  --muted-foreground: #4c6283; /* navy@78%: 5.74 on cream, 6.21 white, 4.97 goldSoft */
+  --accent: #f3e5c5; /* brandColors.goldSoft */
+  --accent-foreground: #1c3864;
+  --destructive: #b34b4b; /* brandColors.danger (already matched) */
+  --destructive-foreground: #f8f6ef;
+  --border: #dedccf; /* brandColors.border */
+  --input: #dedccf; /* form borders share the brand border */
+  --ring: #1c3864; /* focus ring = navy, 11.67:1 on card */
   --radius: 1.35rem;
 }
 
@@ -19,12 +35,21 @@
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --font-sans: Arial, Helvetica, sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: ui-monospace, SFMono-Regular, monospace;
@@ -58,7 +83,7 @@ body {
 
 .field:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px #137a6720;
+  box-shadow: 0 0 0 3px #1c386420;
 }
 
 /* =========================
@@ -72,7 +97,7 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 0 2.5rem;
-  background: #f8faf8;
+  background: #fff;
 }
 
 .topbar-actions {
@@ -130,7 +155,7 @@ body {
   width: 0.42rem;
   height: 0.42rem;
   border-radius: 999px;
-  background: #d9eee6;
+  background: #dfa939;
 }
 
 /* =========================
@@ -228,9 +253,9 @@ body {
   min-height: 25rem;
   overflow: hidden;
   border-radius: 1.5rem;
-  background: #c5ecdf;
+  background: #f3e5c5;
   padding: 3.5rem 3rem;
-  box-shadow: 0 1rem 2rem -1.5rem #2a6454;
+  box-shadow: 0 1rem 2rem -1.5rem #1c3864;
 }
 
 .hero-copy {
@@ -251,7 +276,7 @@ body {
   align-items: center;
   gap: 0.8rem;
   border-radius: 999px;
-  background: #f9fffc;
+  background: #fff;
   padding: 0.42rem 0.6rem 0.42rem 1.2rem;
 }
 
@@ -289,7 +314,7 @@ body {
 .orbit-ring {
   position: absolute;
   inset: 0;
-  border: 1px solid #8bcebd;
+  border: 1px solid rgba(28, 56, 100, 0.22);
   border-radius: 999px;
 }
 
@@ -313,10 +338,10 @@ body {
   height: 6rem;
   border-radius: 999px;
   background: var(--primary);
-  color: white;
+  color: #f8f6ef;
   font-family: Georgia, serif;
   font-size: 2.2rem;
-  box-shadow: 0 0 0 1rem #a8dfcf;
+  box-shadow: 0 0 0 1rem #dfa939;
 }
 
 /* =========================
@@ -350,7 +375,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 1.35rem;
   background: var(--card);
-  box-shadow: 0 0.7rem 1.5rem -1.5rem #31584d;
+  box-shadow: 0 0.7rem 1.5rem -1.5rem #1c3864;
 }
 
 .stat-card {
@@ -405,7 +430,7 @@ body {
   height: 0.6rem;
   border-radius: 999px;
   background: var(--primary);
-  box-shadow: 0 0 0 0.3rem #dff1ea;
+  box-shadow: 0 0 0 0.3rem #f3e5c5;
 }
 
 .timeline-meta {
@@ -453,7 +478,7 @@ body {
 }
 
 .loyalty-top {
-  background: #e0f1eb;
+  background: #f3e5c5;
   padding: 1.8rem;
 }
 
@@ -464,7 +489,7 @@ body {
 .progress-track {
   height: 0.5rem;
   border-radius: 999px;
-  background: #e9f0ed;
+  background: #dedccf;
 }
 
 .progress-track span {
@@ -492,13 +517,13 @@ body {
   justify-content: space-between;
   gap: 1rem;
   border-radius: 1.1rem;
-  background: #edf3f0;
+  background: #f8f6ef;
   padding: 1rem;
 }
 
 .medicine-alert {
   font-size: 0.72rem;
-  color: #bd514a;
+  color: #b34b4b;
 }
 
 /* =========================
@@ -541,7 +566,7 @@ body {
   margin-top: 1.5rem;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: #edf3f0;
+  background: #f8f6ef;
   padding: 0.7rem 0.7rem 0.7rem 1.2rem;
   font-size: 0.78rem;
   color: var(--muted-foreground);
@@ -555,7 +580,7 @@ body {
   height: 2.3rem;
   border-radius: 999px;
   background: var(--primary);
-  color: white;
+  color: #f8f6ef;
 }
 
 /* =========================
@@ -711,7 +736,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: rgba(24, 50, 45, 0.45);
+  background: rgba(28, 56, 100, 0.45);
 }
 
 
@@ -728,7 +753,7 @@ body {
   border-radius: var(--radius);
   background: var(--card);
   color: var(--foreground);
-  box-shadow: 0 1.25rem 2.5rem -1rem rgba(24, 50, 45, 0.22);
+  box-shadow: 0 1.25rem 2.5rem -1rem rgba(28, 56, 100, 0.22);
 }
 
 
@@ -838,7 +863,7 @@ body {
 
   background: var(--card);
 
-  box-shadow: 0 0.7rem 1.5rem -1.5rem rgba(49, 88, 77, 0.35);
+  box-shadow: 0 0.7rem 1.5rem -1.5rem rgba(28, 56, 100, 0.35);
 }
 
 
