@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontFamily: fontFamilies.latin.bold,
     fontSize: 36,
-    color: colors.foreground,
+    color: colors.text,
   },
   edit: {
     paddingHorizontal: 17,
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   mayaId: {
     marginTop: 5,
     fontWeight: "700",
-    color: colors.foreground,
+    color: colors.textOnNavy,
     fontFamily: fontFamilies.latin.bold,
   },
   section: { marginBottom: 26 },
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     fontSize: 16,
     fontWeight: "700",
-    color: colors.foreground,
+    color: colors.text,
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontSize: 13,
     fontWeight: "600",
-    color: colors.foreground,
+    color: colors.text,
 
     fontFamily: fontFamilies.latin.semiBold,
   },
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.lg,
-    color: colors.foreground,
+    color: colors.text,
     backgroundColor: colors.card,
   },
   privacy: {
@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
   },
   privacyTitle: {
     fontWeight: "700",
-    color: colors.foreground,
+    color: colors.text,
     fontFamily: fontFamilies.latin.bold,
   },
   privacyText: {

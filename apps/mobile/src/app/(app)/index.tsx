@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
   greeting: {
     fontFamily: fontFamilies.latin.semiBold,
     fontSize: 27,
-    color: colors.foreground,
+    color: colors.text,
   },
   subtitle: {
     marginTop: 6,
@@ -362,7 +362,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 17,
     fontWeight: "700",
-    color: colors.foreground,
+    color: colors.text,
     marginBottom: 12,
 
     fontFamily: fontFamilies.latin.bold,
@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
   activityText: { flex: 1 },
   activityTitle: {
     fontWeight: "700",
-    color: colors.foreground,
+    color: colors.text,
     fontFamily: fontFamilies.latin.bold,
   },
   activityMeta: {
@@ -454,7 +454,7 @@ const styles = StyleSheet.create({
   },
   privacyTitle: {
     fontWeight: "700",
-    color: colors.foreground,
+    color: colors.text,
     fontFamily: fontFamilies.latin.bold,
   },
   privacyText: {
@@ -504,7 +504,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     fontFamily: fontFamilies.latin.regular,
     fontSize: 26,
-    color: colors.foreground,
+    color: colors.text,
   },
   closeText: {
     fontSize: 30,
@@ -524,7 +524,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 16,
     fontWeight: "700",
-    color: colors.foreground,
+    color: colors.text,
 
     fontFamily: fontFamilies.latin.bold,
   },

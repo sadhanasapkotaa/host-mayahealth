@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
     marginTop: 9,
     fontFamily: fontFamilies.latin.bold,
     fontSize: 36,
-    color: colors.foreground,
+    color: colors.text,
   },
   subtitle: {
     marginTop: 7,
@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     fontSize: 16,
     fontWeight: "700",
-    color: colors.foreground,
+    color: colors.text,
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
     fontWeight: "600",
-    color: colors.foreground,
+    color: colors.text,
 
     fontFamily: fontFamilies.latin.semiBold,
   },
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.latin.bold,
   },
   userBubbleLabel: { color: colors.primaryForeground, opacity: 0.8 },
-  bubbleText: { lineHeight: 20, color: colors.foreground },
+  bubbleText: { lineHeight: 20, color: colors.text },
   userBubbleText: { color: colors.primaryForeground },
   loading: {
     color: colors.mutedForeground,
@@ -313,7 +313,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     maxHeight: 90,
-    color: colors.foreground,
+    color: colors.text,
     fontSize: 13,
     fontFamily: fontFamilies.latin.regular,
   },

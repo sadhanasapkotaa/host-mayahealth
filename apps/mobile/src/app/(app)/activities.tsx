@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     marginTop: 9,
     fontFamily: fontFamilies.latin.bold,
     fontSize: 36,
-    color: colors.foreground,
+    color: colors.text,
   },
   subtitle: {
     marginTop: 9,
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: "700",
-    color: colors.foreground,
+    color: colors.text,
     fontFamily: fontFamilies.latin.bold,
   },
   count: {
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   },
   rowTitle: {
     fontWeight: "700",
-    color: colors.foreground,
+    color: colors.text,
     fontFamily: fontFamilies.latin.bold,
   },
   rowMeta: {
