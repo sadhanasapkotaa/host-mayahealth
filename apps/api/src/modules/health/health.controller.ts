@@ -15,6 +15,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { Request } from 'express';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { MemberOrStaffAuthGuard } from '../auth/guards/member-or-staff-auth.guard.js';
 import { StaffJwtGuard } from '../staff/staff-jwt.guard.js';
 import { HealthService } from './health.service.js';
 import { MedicationOcrService } from './medication-ocr.service.js';
@@ -149,7 +150,9 @@ export class HealthController {
     return this.healthService.deleteMedication(request.user.memberId, id);
   }
 
-  @UseGuards(StaffJwtGuard)
+  // Both the member web app and the pharmacist app upload prescription
+  // photos here, so this route has to accept either token type.
+  @UseGuards(MemberOrStaffAuthGuard)
   @Post('medications/ocr')
   @UseInterceptors(FileInterceptor('file'))
   ocrMedication(@UploadedFile() file: Express.Multer.File) {
