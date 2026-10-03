@@ -9,7 +9,10 @@ export default function StaffListScreen() {
   const router = useRouter();
   return (
     <Screen>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         <Header
           storeName={storeConfig.storeName}
           eyebrow="Staff list"

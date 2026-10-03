@@ -62,7 +62,10 @@ export default function ServiceSelectScreen() {
   return (
     <Screen>
       <SafeAreaView style={styles.safe}>
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
           <Header
             storeName={storeConfig.storeName}
             eyebrow="Pharmacist workspace"

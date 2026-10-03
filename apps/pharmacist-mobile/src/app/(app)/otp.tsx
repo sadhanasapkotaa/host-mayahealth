@@ -45,7 +45,10 @@ export default function OtpScreen() {
   return (
     <Screen>
       <SafeAreaView style={styles.safe}>
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
           <Header
             storeName={storeConfig.storeName}
             eyebrow="Verify customer"

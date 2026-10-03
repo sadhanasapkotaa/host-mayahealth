@@ -654,7 +654,10 @@ export default function PurchaseScreen() {
             </View>
           </View>
         </Modal>
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
           <Header
             storeName={storeConfig.storeName}
             eyebrow="Record purchase"

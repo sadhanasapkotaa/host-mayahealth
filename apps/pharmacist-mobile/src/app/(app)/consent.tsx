@@ -20,7 +20,10 @@ export default function ConsentScreen() {
   return (
     <Screen>
       <SafeAreaView style={styles.safe}>
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
           <Header
             storeName="MayaHealth"
             eyebrow="Consent ceremony"
