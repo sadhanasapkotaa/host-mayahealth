@@ -49,6 +49,7 @@
     "rxjs": "^7.8.1"
   },
   "devDependencies": {
+    "@jest/globals": "^30",
     "@nestjs/cli": "^11.0.24",
     "@nestjs/mau": "^0.2.6",
     "@nestjs/schematics": "^11.1.0",

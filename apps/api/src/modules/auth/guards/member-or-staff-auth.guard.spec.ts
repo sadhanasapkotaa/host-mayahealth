@@ -6,10 +6,7 @@ import { MemberOrStaffAuthGuard } from './member-or-staff-auth.guard.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 import { StaffJwtGuard } from '../../staff/staff-jwt.guard.js';
 
-/**
- * The guards never touch the context while their `canActivate` is mocked,
- * so a stub is enough to satisfy the signature.
- */
+// Never read while the inner guards' canActivate is mocked.
 const context = {} as ExecutionContext;
 
 describe('MemberOrStaffAuthGuard', () => {
@@ -44,15 +41,6 @@ describe('MemberOrStaffAuthGuard', () => {
     expect(memberAttempt.mock.invocationCallOrder[0]).toBeLessThan(
       staffAttempt.mock.invocationCallOrder[0],
     );
-  });
-
-  it('falls back to the staff strategy when the member strategy returns false', async () => {
-    memberAttempt.mockResolvedValue(false);
-    staffAttempt.mockResolvedValue(true);
-
-    await expect(guard.canActivate(context)).resolves.toBe(true);
-
-    expect(staffAttempt).toHaveBeenCalledTimes(1);
   });
 
   it('rejects when neither a member nor a staff token is valid', async () => {

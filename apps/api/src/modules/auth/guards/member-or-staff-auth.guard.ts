@@ -8,9 +8,6 @@ import { StaffJwtGuard } from '../../staff/staff-jwt.guard.js';
  * Accepts either a member token (`JWT_SECRET`, issued by `/auth/login`)
  * or a staff token (`JWT_ACCESS_SECRET`, issued by `/staff-auth/login`).
  *
- * Needed for routes that both the member web app and the pharmacist app
- * call — most notably `POST /health/medications/ocr`.
- *
  * `AuthGuard#canActivate` rejects with `UnauthorizedException` instead of
  * resolving to `false` when authentication fails, so the member attempt has
  * to be wrapped in a try/catch before falling through to the staff attempt.

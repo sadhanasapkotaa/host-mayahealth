@@ -150,8 +150,7 @@ export class HealthController {
     return this.healthService.deleteMedication(request.user.memberId, id);
   }
 
-  // Both the member web app and the pharmacist app upload prescription
-  // photos here, so this route has to accept either token type.
+  // Member web app and pharmacist app both upload here.
   @UseGuards(MemberOrStaffAuthGuard)
   @Post('medications/ocr')
   @UseInterceptors(FileInterceptor('file'))
