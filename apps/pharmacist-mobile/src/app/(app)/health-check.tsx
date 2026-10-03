@@ -12,7 +12,7 @@ import {
   Screen,
 } from "@/components/enrollment-primitives";
 import { storeConfig } from "@/config/store-config";
-import { Colors } from "@/constants/theme";
+import { Colors, radius } from "@/constants/theme";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import {
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
   card: {
     gap: 16,
     padding: 20,
-    borderRadius: 20,
+    borderRadius: radius.xl,
     backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.borderSubtle,
@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
     minHeight: 58,
     borderWidth: 1,
     borderColor: palette.border,
-    borderRadius: 12,
+    borderRadius: radius.md,
     paddingHorizontal: 16,
     paddingVertical: 10,
     backgroundColor: palette.surface,
@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
     minHeight: 120,
     borderWidth: 1,
     borderColor: palette.border,
-    borderRadius: 12,
+    borderRadius: radius.md,
     padding: 14,
     color: palette.text,
     fontSize: 16,
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 520,
     alignSelf: "center",
-    borderRadius: 22,
+    borderRadius: radius.card,
     padding: 24,
     gap: 8,
     backgroundColor: palette.surface,

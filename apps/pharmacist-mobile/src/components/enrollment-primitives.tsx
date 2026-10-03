@@ -8,7 +8,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
-import { Colors, Fonts, Spacing } from "@/constants/theme";
+import { Colors, Fonts, Spacing, radius } from "@/constants/theme";
 import { logoMark } from "@mayahealth/brand-assets";
 import { useLanguage } from "@/lib/language-context";
 
@@ -363,7 +363,7 @@ const styles = StyleSheet.create({
     minHeight: 58,
     borderWidth: 1,
     borderColor: palette.border,
-    borderRadius: 12,
+    borderRadius: radius.md,
     paddingHorizontal: Spacing.three,
     color: palette.text,
     fontSize: 19,
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
     gap: 10,
     borderWidth: 1,
     borderColor: palette.border,
-    borderRadius: 12,
+    borderRadius: radius.md,
     paddingHorizontal: Spacing.three,
     backgroundColor: palette.surface,
   },
@@ -390,7 +390,7 @@ const styles = StyleSheet.create({
   },
   notice: {
     padding: Spacing.three,
-    borderRadius: 12,
+    borderRadius: radius.md,
     backgroundColor: palette.errorSoft,
     borderWidth: 1,
     borderColor: palette.error,

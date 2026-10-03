@@ -7,7 +7,7 @@ import {
   SecondaryButton,
 } from "@/components/enrollment-primitives";
 import { storeConfig } from "@/config/store-config";
-import { Colors } from "@/constants/theme";
+import { Colors, radius } from "@/constants/theme";
 import { useAuth } from "@/lib/auth-context";
 import { useRouter } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: palette.cream,
-    borderRadius: 20,
+    borderRadius: radius.xl,
     paddingHorizontal: 20,
     paddingVertical: 8,
     marginBottom: 14,

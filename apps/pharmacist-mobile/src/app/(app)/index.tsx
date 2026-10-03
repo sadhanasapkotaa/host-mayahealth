@@ -5,7 +5,7 @@ import {
 import { fontFamilies } from "@mayahealth/theme";
 import { Header, Screen } from "@/components/enrollment-primitives";
 import { storeConfig } from "@/config/store-config";
-import { Colors } from "@/constants/theme";
+import { Colors, radius } from "@/constants/theme";
 import { apiClient } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { queryKeys } from "@mayahealth/api";
@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
   },
   customerCard: {
     backgroundColor: palette.surface,
-    borderRadius: 22,
+    borderRadius: radius.card,
     padding: 24,
     elevation: 3,
     shadowColor: palette.text,
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
   customerIcon: {
     width: 60,
     height: 60,
-    borderRadius: 20,
+    borderRadius: radius.xl,
     backgroundColor: palette.accentSoft,
     alignItems: "center",
     justifyContent: "center",
@@ -466,7 +466,7 @@ const styles = StyleSheet.create({
   },
   promoCard: {
     minHeight: 190,
-    borderRadius: 20,
+    borderRadius: radius.xl,
     backgroundColor: palette.navy,
     borderWidth: 1,
     borderColor: "rgba(248, 246, 239, 0.22)",

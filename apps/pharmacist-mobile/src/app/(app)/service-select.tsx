@@ -5,7 +5,7 @@ import {
 import { fontFamilies } from "@mayahealth/theme";
 import { Header, Screen } from "@/components/enrollment-primitives";
 import { storeConfig } from "@/config/store-config";
-import { Colors } from "@/constants/theme";
+import { Colors, radius } from "@/constants/theme";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView, ScrollView, StyleSheet, View } from "react-native";
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 16,
     padding: 20,
-    borderRadius: 20,
+    borderRadius: radius.xl,
     backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.borderSubtle,
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   iconWrap: {
     width: 62,
     height: 62,
-    borderRadius: 20,
+    borderRadius: radius.xl,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: palette.accentSoft,

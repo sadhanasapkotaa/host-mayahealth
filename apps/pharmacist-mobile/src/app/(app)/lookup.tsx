@@ -9,7 +9,7 @@ import {
   SecondaryButton,
 } from "@/components/enrollment-primitives";
 import { storeConfig } from "@/config/store-config";
-import { Colors } from "@/constants/theme";
+import { Colors, radius } from "@/constants/theme";
 import { apiClient } from "@/lib/api-client";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -425,7 +425,7 @@ const styles = StyleSheet.create({
 
   card: {
     gap: 16,
-    borderRadius: 20,
+    borderRadius: radius.xl,
     padding: 22,
     marginTop: -12,
     backgroundColor: palette.surface,
@@ -439,7 +439,7 @@ const styles = StyleSheet.create({
   enrollCard: {
     gap: 12,
     padding: 26,
-    borderRadius: 22,
+    borderRadius: radius.card,
     backgroundColor: palette.cream,
     borderWidth: 1,
     borderColor: palette.border,
@@ -497,7 +497,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 4,
     borderTopColor: palette.accent,
     backgroundColor: palette.surface,
-    borderRadius: 20,
+    borderRadius: radius.xl,
     padding: 20,
   },
 
@@ -514,7 +514,7 @@ const styles = StyleSheet.create({
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     backgroundColor: palette.accentSoft,
   },
 
@@ -529,7 +529,7 @@ const styles = StyleSheet.create({
   chipStrong: {
     paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     backgroundColor: palette.navy,
   },
 

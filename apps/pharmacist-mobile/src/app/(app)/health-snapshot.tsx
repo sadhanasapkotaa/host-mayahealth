@@ -8,7 +8,7 @@ import {
   SecondaryButton,
 } from "@/components/enrollment-primitives";
 import { storeConfig } from "@/config/store-config";
-import { Colors } from "@/constants/theme";
+import { Colors, radius } from "@/constants/theme";
 import { apiClient } from "@/lib/api-client";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   modalCard: {
     width: "100%",
     maxWidth: 520,
-    borderRadius: 22,
+    borderRadius: radius.card,
     padding: 24,
     gap: 16,
     backgroundColor: palette.surface,
@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
 
   card: {
     padding: 20,
-    borderRadius: 20,
+    borderRadius: radius.xl,
     backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.border,

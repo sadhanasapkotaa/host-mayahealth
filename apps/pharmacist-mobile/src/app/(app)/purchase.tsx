@@ -11,7 +11,7 @@ import {
   SecondaryButton,
 } from "@/components/enrollment-primitives";
 import { storeConfig } from "@/config/store-config";
-import { Colors } from "@/constants/theme";
+import { Colors, radius } from "@/constants/theme";
 import { apiClient } from "@/lib/api-client";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
@@ -1210,7 +1210,7 @@ const styles = StyleSheet.create({
   modalCard: {
     width: "100%",
     maxWidth: 520,
-    borderRadius: 22,
+    borderRadius: radius.card,
     padding: 24,
     gap: 16,
     backgroundColor: palette.surface,
@@ -1439,7 +1439,7 @@ const styles = StyleSheet.create({
   input: {
     borderWidth: 1,
     borderColor: palette.borderSubtle,
-    borderRadius: 12,
+    borderRadius: radius.md,
     padding: 12,
     fontSize: 16,
     color: palette.text,
@@ -1461,7 +1461,7 @@ const styles = StyleSheet.create({
 
   list: {
     gap: 12,
-    borderRadius: 20,
+    borderRadius: radius.xl,
     backgroundColor: palette.infoSoft,
     borderWidth: 1,
     borderColor: withAlpha(palette.cream, 0.28),
@@ -1495,7 +1495,7 @@ const styles = StyleSheet.create({
     gap: 12,
     borderWidth: 1,
     borderColor: palette.borderSubtle,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     padding: 14,
     backgroundColor: palette.surface,
   },
@@ -1535,7 +1535,7 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 4,
     padding: 10,
-    borderRadius: 12,
+    borderRadius: radius.md,
     backgroundColor: palette.warningSoft,
     borderWidth: 1,
     borderColor: palette.borderSubtle,
@@ -1557,7 +1557,7 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 4,
     padding: 10,
-    borderRadius: 12,
+    borderRadius: radius.md,
     backgroundColor: palette.errorSoft,
     borderWidth: 1,
     borderColor: palette.borderSubtle,

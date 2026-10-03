@@ -6,7 +6,7 @@ import {
   Screen,
   SecondaryButton,
 } from "@/components/enrollment-primitives";
-import { Colors } from "@/constants/theme";
+import { Colors, radius } from "@/constants/theme";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView, ScrollView, StyleSheet, View } from "react-native";
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     gap: 7,
     paddingHorizontal: 15,
     paddingVertical: 11,
-    borderRadius: 22,
+    borderRadius: radius.card,
     backgroundColor: palette.surface,
   },
 

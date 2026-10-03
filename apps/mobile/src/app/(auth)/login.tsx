@@ -14,7 +14,7 @@ import { login } from "@/services/auth.service";
 import { saveSession } from "@/lib/auth-storage";
 import { customerSessionStore } from "@/lib/session-store";
 import { brandColors } from "@mayahealth/theme";
-import { Colors, Spacing } from "@/constants/theme";
+import { Colors, Spacing, radius } from "@/constants/theme";
 import { whiteLogo } from "@mayahealth/brand-assets";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
     minHeight: 58,
     borderWidth: 1,
     borderColor: brandColors.border,
-    borderRadius: 12,
+    borderRadius: radius.md,
     backgroundColor: brandColors.white,
     paddingHorizontal: Spacing.three,
     color: palette.text,
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     backgroundColor: brandColors.dangerSoft,
     borderColor: brandColors.danger,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.md,
     padding: Spacing.three,
   },
   error: {

@@ -8,7 +8,7 @@ import {
   Screen,
 } from "@/components/enrollment-primitives";
 import { storeConfig } from "@/config/store-config";
-import { Colors } from "@/constants/theme";
+import { Colors, radius } from "@/constants/theme";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   card: {
     gap: 16,
     padding: 20,
-    borderRadius: 20,
+    borderRadius: radius.xl,
     backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.borderSubtle,
