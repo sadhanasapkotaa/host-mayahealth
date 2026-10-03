@@ -234,11 +234,8 @@ export default function LookupScreen() {
               }}
               placeholder="+977 9800000000"
               keyboardType="phone-pad"
-            />
-            <MaterialCommunityIcons
-              name="magnify"
-              size={31}
-              color={palette.textOnAccent}
+              onLightSurface
+              leadingIcon="magnify"
             />
 
             <PrimaryButton
@@ -248,64 +245,44 @@ export default function LookupScreen() {
             />
           </View>
 
-          {message ? <Notice>{message}</Notice> : null}
+          {message ? (
+            <Notice tone={blocked ? "neutral" : "error"}>{message}</Notice>
+          ) : null}
 
           {member ? (
             <>
               <View style={styles.result}>
-                <View style={styles.resultHeader}>
-                  <MaterialCommunityIcons
-                    name="check-circle"
-                    size={26}
-                    color={palette.teal}
-                  />
-
-                  <Text style={styles.resultKicker}>
-                    Enrolled customer found
-                  </Text>
+                <View style={styles.memberCopy}>
+                  <Text style={styles.name}>{member.fullName}</Text>
+                  <Text style={styles.phone}>{member.phone_number}</Text>
                 </View>
 
-                <View style={styles.memberRow}>
-                  <View style={styles.memberIcon}>
-                    <MaterialCommunityIcons
-                      name="account"
-                      size={30}
-                      color={palette.gold}
-                    />
+                <View style={styles.chipRow}>
+                  <View style={styles.chip}>
+                    <Text style={styles.chipText}>Maya ID {member.mayaId}</Text>
                   </View>
 
-                  <View style={styles.memberCopy}>
-                    <Text style={styles.name}>{member.fullName}</Text>
-                    <Text style={styles.phone}>{member.phone_number}</Text>
-                  </View>
-
-                  <View style={styles.memberBadge}>
-                    <Text style={styles.memberBadgeText}>
-                      MayaHealth Member
-                    </Text>
+                  <View style={styles.chipStrong}>
+                    <Text style={styles.chipStrongText}>MayaHealth Member</Text>
                   </View>
                 </View>
-
-                <Text style={styles.mayaId}>Maya ID: {member.mayaId}</Text>
-                <Text style={styles.identified}>
-                  Customer identified successfully.
-                </Text>
-                <PrimaryButton
-                  label="Choose service"
-                  onPress={continueToServiceSelection}
-                />
 
                 <View style={styles.consentRow}>
                   <MaterialCommunityIcons
                     name="shield-check-outline"
-                    size={26}
-                    color={palette.teal}
+                    size={24}
+                    color={palette.text}
                   />
 
                   <Text style={styles.consentText}>
                     Consent is active. You can add this visit&apos;s medication.
                   </Text>
                 </View>
+
+                <PrimaryButton
+                  label="Choose service"
+                  onPress={continueToServiceSelection}
+                />
               </View>
 
               {medications.length > 0 ? (
@@ -339,25 +316,27 @@ export default function LookupScreen() {
                       </View>
 
                       <SecondaryButton
-                        label="Continue  ›"
+                        label="Continue"
                         onPress={() => continueMedication(medication)}
                       />
                     </View>
                   ))}
                 </View>
               ) : (
-                <Notice>No active medication on file for this customer.</Notice>
+                <Notice tone="neutral">
+                  No active medication on file for this customer.
+                </Notice>
               )}
 
               <SecondaryButton
-                label="＋  Add new medication                         ›"
+                label="Add new medication"
                 onPress={addNewMedication}
               />
             </>
           ) : null}
 
           {searched && !member && !busy ? (
-            <Notice>
+            <Notice tone="neutral">
               No enrolled customer found for this number. Enroll them below.
             </Notice>
           ) : null}
@@ -485,7 +464,9 @@ const styles = StyleSheet.create({
     gap: 14,
     padding: 20,
     borderRadius: 18,
-    backgroundColor: palette.infoSoft,
+    borderWidth: 1,
+    borderColor: palette.border,
+    backgroundColor: palette.surface,
   },
 
   privacyCopy: {
@@ -510,70 +491,51 @@ const styles = StyleSheet.create({
   },
 
   result: {
-    gap: 12,
+    gap: 14,
     borderWidth: 1,
-    borderColor: palette.borderSubtle,
-    backgroundColor: palette.successSoft,
+    borderColor: palette.border,
+    borderTopWidth: 4,
+    borderTopColor: palette.accent,
+    backgroundColor: palette.surface,
     borderRadius: 20,
     padding: 20,
   },
 
-  resultKicker: {
-    color: palette.teal,
-    fontSize: 16,
-    fontWeight: "800",
-
-    fontFamily: fontFamilies.latin.bold,
-  },
-  mayaId: {
-    color: palette.text,
-    fontSize: 16,
-    fontWeight: "800",
-    fontFamily: fontFamilies.latin.bold,
-  },
-  identified: {
-    color: palette.teal,
-    fontSize: 15,
-    fontWeight: "600",
-    fontFamily: fontFamilies.latin.semiBold,
-  },
-
-  resultHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-
-  memberRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-  },
-
-  memberIcon: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
-    backgroundColor: palette.successSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
   memberCopy: {
-    flex: 1,
     gap: 3,
   },
 
-  memberBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: 18,
-    backgroundColor: palette.successSoft,
+  chipRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
   },
 
-  memberBadgeText: {
-    color: palette.teal,
-    fontSize: 11,
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: palette.accentSoft,
+  },
+
+  chipText: {
+    color: palette.text,
+    fontSize: 12,
+    fontWeight: "700",
+
+    fontFamily: fontFamilies.latin.bold,
+  },
+
+  chipStrong: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: palette.navy,
+  },
+
+  chipStrongText: {
+    color: palette.textOnNavy,
+    fontSize: 12,
     fontWeight: "700",
 
     fontFamily: fontFamilies.latin.bold,
@@ -585,12 +547,12 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 15,
     borderRadius: 15,
-    backgroundColor: palette.successSoft,
+    backgroundColor: palette.backgroundElement,
   },
 
   consentText: {
     flex: 1,
-    color: palette.teal,
+    color: palette.text,
     fontSize: 14,
     lineHeight: 21,
 
@@ -599,7 +561,8 @@ const styles = StyleSheet.create({
 
   name: {
     color: palette.text,
-    fontSize: 19,
+    fontSize: 22,
+    lineHeight: 28,
     fontWeight: "800",
 
     fontFamily: fontFamilies.latin.bold,
@@ -638,10 +601,11 @@ const styles = StyleSheet.create({
   },
 
   medCount: {
-    color: palette.textOnNavy,
+    color: palette.accent,
     fontSize: 14,
+    fontWeight: "700",
 
-    fontFamily: fontFamilies.latin.regular,
+    fontFamily: fontFamilies.latin.bold,
   },
 
   medRow: {
@@ -649,10 +613,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     borderWidth: 1,
-    borderColor: palette.borderSubtle,
+    borderColor: palette.border,
     borderRadius: 17,
     padding: 16,
-    backgroundColor: palette.surface,
+    backgroundColor: palette.cream,
   },
 
   medInfo: {

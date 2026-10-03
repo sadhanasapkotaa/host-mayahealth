@@ -3,8 +3,8 @@ import {
   LocalizedText as Text,
   LocalizedTextInput as TextInput,
 } from "@/components/localized-text";
-import { fontFamilies } from "@mayahealth/theme";
-import type { ReactNode } from "react";
+import { fontFamilies, withAlpha } from "@mayahealth/theme";
+import type { ComponentProps, ReactNode } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
@@ -161,6 +161,8 @@ export function Field({
   keyboardType = "default",
   maxLength,
   secureTextEntry = false,
+  onLightSurface = false,
+  leadingIcon,
 }: {
   label: string;
   value: string;
@@ -169,22 +171,45 @@ export function Field({
   keyboardType?: "default" | "phone-pad" | "number-pad";
   maxLength?: number;
   secureTextEntry?: boolean;
+  /** Set when the field sits on a light card instead of the navy screen. */
+  onLightSurface?: boolean;
+  leadingIcon?: ComponentProps<typeof MaterialCommunityIcons>["name"];
 }) {
   const { t } = useLanguage();
+  const input = (
+    <TextInput
+      accessibilityLabel={t(label)}
+      value={value}
+      onChangeText={onChangeText}
+      placeholder={placeholder}
+      placeholderTextColor={palette.textSecondary}
+      keyboardType={keyboardType}
+      maxLength={maxLength}
+      secureTextEntry={secureTextEntry}
+      style={[styles.input, leadingIcon && styles.inputBare]}
+    />
+  );
+
   return (
     <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
-      <TextInput
-        accessibilityLabel={t(label)}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={palette.textSecondary}
-        keyboardType={keyboardType}
-        maxLength={maxLength}
-        secureTextEntry={secureTextEntry}
-        style={styles.input}
-      />
+      <Text
+        style={[styles.fieldLabel, onLightSurface && styles.fieldLabelOnLight]}
+      >
+        {label}
+      </Text>
+
+      {leadingIcon ? (
+        <View style={styles.inputShell}>
+          <MaterialCommunityIcons
+            name={leadingIcon}
+            size={22}
+            color={palette.textSecondary}
+          />
+          {input}
+        </View>
+      ) : (
+        input
+      )}
     </View>
   );
 }
@@ -194,17 +219,22 @@ export function Notice({
   tone = "error",
 }: {
   children: ReactNode;
-  tone?: "error" | "success";
+  tone?: "error" | "success" | "neutral";
 }) {
   return (
     <View
       accessibilityRole="alert"
-      style={[styles.notice, tone === "success" && styles.successNotice]}
+      style={[
+        styles.notice,
+        tone === "success" && styles.successNotice,
+        tone === "neutral" && styles.neutralNotice,
+      ]}
     >
       <Text
         style={[
           styles.noticeText,
           tone === "success" && styles.successNoticeText,
+          tone === "neutral" && styles.neutralNoticeText,
         ]}
       >
         {children}
@@ -326,6 +356,9 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     fontFamily: fontFamilies.latin.bold,
   },
+  fieldLabelOnLight: {
+    color: palette.text,
+  },
   input: {
     minHeight: 58,
     borderWidth: 1,
@@ -338,6 +371,23 @@ const styles = StyleSheet.create({
 
     fontFamily: fontFamilies.latin.regular,
   },
+  inputShell: {
+    minHeight: 58,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    borderWidth: 1,
+    borderColor: palette.border,
+    borderRadius: 12,
+    paddingHorizontal: Spacing.three,
+    backgroundColor: palette.surface,
+  },
+  inputBare: {
+    flex: 1,
+    borderWidth: 0,
+    paddingHorizontal: 0,
+    backgroundColor: "transparent",
+  },
   notice: {
     padding: Spacing.three,
     borderRadius: 12,
@@ -346,8 +396,12 @@ const styles = StyleSheet.create({
     borderColor: palette.error,
   },
   successNotice: {
-    backgroundColor: palette.successSoft,
+    backgroundColor: palette.surface,
     borderColor: palette.success,
+  },
+  neutralNotice: {
+    backgroundColor: withAlpha(palette.cream, 0.12),
+    borderColor: withAlpha(palette.cream, 0.28),
   },
   noticeText: {
     color: palette.error,
@@ -357,6 +411,12 @@ const styles = StyleSheet.create({
   },
   successNoticeText: {
     color: palette.success,
+    fontSize: 15,
+    lineHeight: 22,
+    fontFamily: fontFamilies.latin.regular,
+  },
+  neutralNoticeText: {
+    color: palette.textOnNavy,
     fontSize: 15,
     lineHeight: 22,
     fontFamily: fontFamilies.latin.regular,

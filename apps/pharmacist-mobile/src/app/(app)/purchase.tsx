@@ -2,7 +2,7 @@ import {
   LocalizedText as Text,
   LocalizedTextInput as TextInput,
 } from "@/components/localized-text";
-import { fontFamilies } from "@mayahealth/theme";
+import { fontFamilies, withAlpha } from "@mayahealth/theme";
 import {
   Header,
   Notice,
@@ -1127,7 +1127,9 @@ export default function PurchaseScreen() {
 
           {items.length > 0 ? (
             <View style={styles.list}>
-              <Text style={styles.sectionTitle}>Review medications</Text>
+              <Text style={[styles.sectionTitle, styles.sectionTitleOnNavy]}>
+                Review medications
+              </Text>
 
               {items.map((item, index) => (
                 <Text key={`${item.name}-${index}`} style={styles.item}>
@@ -1254,7 +1256,7 @@ const styles = StyleSheet.create({
   },
 
   body: {
-    color: palette.textOnNavy,
+    color: palette.text,
     fontSize: 16,
     lineHeight: 24,
 
@@ -1306,8 +1308,8 @@ const styles = StyleSheet.create({
 
   badge: {
     alignSelf: "flex-start",
-    color: palette.teal,
-    backgroundColor: palette.successSoft,
+    color: palette.text,
+    backgroundColor: palette.accentSoft,
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -1352,7 +1354,7 @@ const styles = StyleSheet.create({
   },
 
   pointsHint: {
-    color: palette.textOnNavy,
+    color: palette.textSecondary,
     fontSize: 13,
     lineHeight: 19,
 
@@ -1412,15 +1414,19 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    color: palette.textOnNavy,
+    color: palette.text,
     fontSize: 19,
     fontWeight: "800",
 
     fontFamily: fontFamilies.latin.bold,
   },
 
-  label: {
+  sectionTitleOnNavy: {
     color: palette.textOnNavy,
+  },
+
+  label: {
+    color: palette.text,
     fontSize: 15,
     fontWeight: "700",
 
@@ -1454,11 +1460,13 @@ const styles = StyleSheet.create({
     gap: 12,
     borderRadius: 20,
     backgroundColor: palette.infoSoft,
+    borderWidth: 1,
+    borderColor: withAlpha(palette.cream, 0.28),
     padding: 18,
   },
 
   item: {
-    color: palette.text,
+    color: palette.textOnNavy,
     fontSize: 16,
     lineHeight: 24,
 
@@ -1470,7 +1478,7 @@ const styles = StyleSheet.create({
   },
 
   redirectNote: {
-    color: palette.textSecondary,
+    color: palette.textOnNavy,
     fontSize: 15,
     fontWeight: "600",
 
