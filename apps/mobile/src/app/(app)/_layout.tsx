@@ -2,10 +2,13 @@ import { fontFamilies } from "@mayahealth/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { Platform, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors, radius } from "@/constants/theme";
 
 export default function AppLayout() {
+  const bottomInset = useSafeAreaInsets().bottom;
+
   return (
     <Tabs
       screenOptions={{
@@ -30,42 +33,32 @@ export default function AppLayout() {
 
         tabBarStyle: {
           position: "absolute",
-          left: 16,
-          right: 16,
-          bottom: Platform.OS === "ios" ? 18 : 16,
+          left: 0,
+          right: 0,
+          bottom: 0,
 
-          height: 72,
+          height: 72 + bottomInset,
 
           backgroundColor: colors.primary,
 
-          borderTopWidth: 0,
-          borderWidth: 1,
+          borderTopWidth: 1,
           borderColor: "rgba(248, 246, 239, 0.32)",
 
-          borderRadius: radius.xl,
+          borderTopLeftRadius: radius.xl,
+          borderTopRightRadius: radius.xl,
 
           paddingTop: 6,
-          paddingBottom: Platform.OS === "ios" ? 8 : 4,
+          paddingBottom: 8 + bottomInset,
 
           shadowColor: colors.primary,
           shadowOffset: {
             width: 0,
-            height: 8,
+            height: -4,
           },
           shadowOpacity: 0.08,
           shadowRadius: 20,
           elevation: 8,
         },
-
-        tabBarBackground: () => (
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: colors.primary,
-              borderRadius: radius.xl,
-            }}
-          />
-        ),
       }}
     >
       <Tabs.Screen
@@ -107,7 +100,7 @@ export default function AppLayout() {
           // 9.35:1 on goldSoft, 5.48:1 on gold.
           tabBarIcon: ({ focused }) => (
             <View style={[styles.mayaIcon, focused && styles.mayaIconActive]}>
-              <Ionicons name="sparkles" size={20} color={colors.primary} />
+              <Ionicons name="sparkles" size={16} color={colors.primary} />
             </View>
           ),
         }}
@@ -132,9 +125,9 @@ export default function AppLayout() {
 
 const styles = StyleSheet.create({
   mayaIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.secondary,

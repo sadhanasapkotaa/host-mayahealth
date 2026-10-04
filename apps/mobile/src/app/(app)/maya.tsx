@@ -11,7 +11,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   LocalizedText as Text,
   LocalizedTextInput as TextInput,
@@ -25,6 +25,7 @@ const suggestions = [
 ];
 
 export default function MayaScreen() {
+  const bottomInset = useSafeAreaInsets().bottom;
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
@@ -135,7 +136,7 @@ export default function MayaScreen() {
               {error ? <Text style={styles.error}>{error}</Text> : null}
             </View>
           </ScrollView>
-          <View style={[styles.composer, styles.composerClearance]}>
+          <View style={[styles.composer, { marginBottom: 72 + bottomInset }]}>
             <View style={styles.inputWrap}>
               <TextInput
                 value={message}
@@ -321,7 +322,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "rgba(248, 246, 239, 0.32)",
   },
-  composerClearance: { marginBottom: 84 },
   inputWrap: {
     minHeight: 52,
     flexDirection: "row",
