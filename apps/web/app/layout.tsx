@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import favicon from "../../../packages/brand-assets/assets/favicon.png";
 
 // Gilroy is the brand face. Both Expo apps load it through
 // fontFamilies in packages/theme from
@@ -43,6 +44,7 @@ const gilroy = localFont({
 });
 
 export const metadata: Metadata = {
+  icons: { icon: favicon.src },
   title: "MayaHealth — Your care, connected",
   description:
     "A secure, thoughtful home for your MayaHealth identity and personal health information.",
