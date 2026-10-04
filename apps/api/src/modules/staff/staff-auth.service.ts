@@ -36,6 +36,7 @@ import {
   AddStaffDto,
   ChangePasswordDto,
   StaffLoginDto,
+  StaffPreferencesDto,
 } from './dto/staff-auth.dto.js';
 
 import {
@@ -65,6 +66,22 @@ export class StaffAuthService {
 
     private readonly config: ConfigService,
   ) {}
+
+  async preferences(user: StaffAuthUser) {
+    const staff = await this.staffModel.findOne({ staffId: user.staffId, isActive: true });
+    if (!staff) throw new UnauthorizedException();
+    return { preferredLanguage: staff.preferredLanguage ?? null };
+  }
+
+  async updatePreferences(user: StaffAuthUser, dto: StaffPreferencesDto) {
+    const staff = await this.staffModel.findOneAndUpdate(
+      { staffId: user.staffId, isActive: true },
+      { $set: { preferredLanguage: dto.preferredLanguage } },
+      { new: true, runValidators: true },
+    );
+    if (!staff) throw new UnauthorizedException();
+    return { preferredLanguage: staff.preferredLanguage };
+  }
 
   async login(dto: StaffLoginDto) {
     const staff = await this.staffModel
@@ -360,6 +377,7 @@ export class StaffAuthService {
       ),
 
       isActive: staff.isActive,
+      preferredLanguage: staff.preferredLanguage,
     };
   }
 

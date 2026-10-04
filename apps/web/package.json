@@ -11,6 +11,9 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
+    "@mayahealth/brand-assets": "workspace:*",
+    "@mayahealth/i18n": "workspace:*",
+    "@mayahealth/theme": "workspace:*",
     "@shadcn/react": "^0.3.1",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
@@ -24,6 +27,7 @@
     "react": "19.2.8",
     "react-day-picker": "^10.0.1",
     "react-dom": "19.2.8",
+    "react-i18next": "17.0.15",
     "react-icons": "^5.7.0",
     "react-markdown": "^10.1.0",
     "react-resizable-panels": "^4.12.4",

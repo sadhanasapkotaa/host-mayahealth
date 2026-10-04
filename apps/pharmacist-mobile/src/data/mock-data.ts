@@ -10,7 +10,7 @@ export const mockPhoneNumber = '+977 9812345678';
 export const mockMember = {
   name: 'Sarita Gurung',
   memberId: 'PAT-2026-00421',
-  lastVisit: 'Today, 10:42 AM',
+  lastVisit: "pharmacist-mock-data:today_10_42_am_6a2918",
   lastMedication: 'Metformin 500 mg · 30 tablets',
   enrolledStore: 'Maya Pharma, Ward 7',
 };

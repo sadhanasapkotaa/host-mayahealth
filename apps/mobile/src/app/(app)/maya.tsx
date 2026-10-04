@@ -1,3 +1,4 @@
+import { LocalizedPressable as Pressable } from "@/components/localized-text";
 import { semanticColors } from "@mayahealth/theme/tokens";
 import { fontFamilies } from "@mayahealth/theme";
 import { Screen } from "@mayahealth/theme/components";
@@ -7,8 +8,7 @@ import { useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
-  ScrollView,
+ScrollView,
   StyleSheet,
   View,
 } from "react-native";
@@ -20,9 +20,9 @@ import {
 
 type Message = { role: "user" | "maya"; text: string };
 const suggestions = [
-  "How can I improve my sleep?",
-  "What should I know about my medicines?",
-  "Help me understand my symptoms",
+  "mobile-maya:how_can_i_improve_my_sleep_ec74bb",
+  "mobile-maya:what_should_i_know_about_my_medicines_2ebcda",
+  "mobile-maya:help_me_understand_my_symptoms_67e9c7",
 ];
 
 export default function MayaScreen() {
@@ -42,7 +42,7 @@ export default function MayaScreen() {
       const answer = await askMaya(question);
       setMessages((current) => [...current, { role: "maya", text: answer }]);
     } catch {
-      setError("Maya is unavailable right now. Please try again.");
+      setError("mobile-maya:maya_is_unavailable_right_now_please_try_again_5a04bd");
     } finally {
       setLoading(false);
     }
@@ -61,22 +61,19 @@ export default function MayaScreen() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            <Text style={styles.eyebrow}>YOUR HEALTH COMPANION</Text>
-            <Text style={styles.title}>Ask Maya</Text>
+            <Text style={styles.eyebrow}>{"mobile-maya:your_health_companion_e8b886"}</Text>
+            <Text style={styles.title}>{"mobile-maya:ask_maya_0c5fdc"}</Text>
             <Text style={styles.subtitle}>
-              Thoughtful guidance for the questions that matter to you.
-            </Text>
+              {"mobile-maya:thoughtful_guidance_for_the_questions_that_matter_to_you_98d794"}</Text>
             {!messages.length ? (
               <>
                 <View style={styles.hero}>
-                  <Text style={styles.badge}>MAYA · HERE TO HELP</Text>
-                  <Text style={styles.heroTitle}>What&apos;s on your mind?</Text>
+                  <Text style={styles.badge}>{"mobile-maya:maya_here_to_help_813c62"}</Text>
+                  <Text style={styles.heroTitle}>{"mobile-maya:what_s_on_your_mind_1a5ba3"}</Text>
                   <Text style={styles.heroText}>
-                    Ask about symptoms, medicines, healthy habits, or simply learn
-                    more about your health.
-                  </Text>
+                    {"mobile-maya:ask_about_symptoms_medicines_healthy_habits_or_simply_learn_more__300080"}</Text>
                 </View>
-                <Text style={styles.sectionTitle}>You could ask</Text>
+                <Text style={styles.sectionTitle}>{"mobile-maya:you_could_ask_e7ad95"}</Text>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
@@ -116,7 +113,7 @@ export default function MayaScreen() {
                         item.role === "user" && styles.userBubbleLabel,
                       ]}
                     >
-                      {item.role === "user" ? "YOU" : "MAYA"}
+                      {item.role === "user" ? "common:you" : "common:maya"}
                     </Text>
                     <Text
                       style={[
@@ -129,10 +126,10 @@ export default function MayaScreen() {
                   </View>
                 ))
               ) : (
-                <Text style={styles.empty}>Maya is ready whenever you are.</Text>
+                <Text style={styles.empty}>{"mobile-maya:maya_is_ready_whenever_you_are_80fc7c"}</Text>
               )}
               {loading ? (
-                <Text style={styles.loading}>Maya is thinking…</Text>
+                <Text style={styles.loading}>{"mobile-maya:maya_is_thinking_cda330"}</Text>
               ) : null}
               {error ? <Text style={styles.error}>{error}</Text> : null}
             </View>
@@ -142,7 +139,7 @@ export default function MayaScreen() {
               <TextInput
                 value={message}
                 onChangeText={setMessage}
-                placeholder="Ask Maya anything..."
+                placeholder="mobile-maya:ask_maya_anything_34e908"
                 placeholderTextColor={colors.textSecondary}
                 multiline
                 maxLength={2000}
@@ -161,9 +158,7 @@ export default function MayaScreen() {
               </Pressable>
             </View>
             <Text style={styles.disclaimer}>
-              Maya provides general health information and is not a substitute for
-              professional medical care.
-            </Text>
+              {"mobile-maya:maya_provides_general_health_information_and_is_not_a_substitute__65c9a7"}</Text>
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>

@@ -1,0 +1,17 @@
+{
+  "blood_pressure_a8127d": "Blood Pressure",
+  "random_blood_sugar_a436b8": "Random Blood Sugar",
+  "a_verified_customer_is_required_to_save_a_health_screening_22b356": "A verified customer is required to save a health screening.",
+  "could_not_save_this_screening_try_again_e7a329": "Could not save this screening. Try again.",
+  "health_check_complete_b12f94": "Health Check Complete",
+  "the_health_check_has_been_recorded_successfully_n_nwould_you_like_c1aecf": "The health check has been recorded successfully.\\n\\nWould you like to purchase medication too?",
+  "record_medicines_a6cd97": "Record medicines",
+  "skip_go_home_d59cb2": "Skip & Go Home",
+  "health_snapshot_6ef23e": "HEALTH SNAPSHOT",
+  "today_s_measurements_8b7185": "Today's measurements",
+  "review_the_screening_values_with_the_customer_before_continuing_9a1228": "Review the screening values with the customer before continuing.",
+  "value_c0ba24": "/ {v0}",
+  "these_are_screening_measurements_not_a_diagnosis_53869f": "These are screening measurements, not a diagnosis.",
+  "saving_screening_cf5391": "Saving screening…",
+  "continue_to_record_medicines_bc1db3": "Continue to record medicines"
+}

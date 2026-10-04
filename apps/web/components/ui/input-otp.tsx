@@ -1,4 +1,5 @@
-"use client"
+"use client";
+import { LocalizedValue } from "@/components/language/language-provider";
 
 import * as React from "react"
 import { cn } from "cn"
@@ -59,12 +60,12 @@ function InputOTPSlot({
       )}
       {...props}
     >
-      {char}
-      {hasFakeCaret && (
+      <LocalizedValue value={char} />
+      <LocalizedValue value={hasFakeCaret && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="h-4 w-px animate-caret-blink bg-foreground duration-1000" />
         </div>
-      )}
+      )} />
     </div>
   )
 }

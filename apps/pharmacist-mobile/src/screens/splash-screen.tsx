@@ -16,16 +16,16 @@ export default function SplashScreen() {
           resizeMode="contain"
           accessibilityLabel={t("Maya Pharmacy")}
         />
-        <Text style={styles.subtitle}>Pharmacist</Text>
+        <Text style={styles.subtitle}>{"pharmacist-splash-screen:pharmacist_869aa5"}</Text>
       </View>
 
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color={Colors.light.gold} />
-        <Text style={styles.loadingText}>Loading...</Text>
+        <Text style={styles.loadingText}>{"pharmacist-splash-screen:loading_b04ba4"}</Text>
       </View>
 
       <View style={styles.footer}>
-        <Text style={styles.footerText}>Secure Pharmacy Management</Text>
+        <Text style={styles.footerText}>{"pharmacist-splash-screen:secure_pharmacy_management_9bcaf5"}</Text>
       </View>
     </View>
   );

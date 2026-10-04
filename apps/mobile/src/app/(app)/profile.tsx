@@ -1,3 +1,5 @@
+import { LocalizedPressable as Pressable } from "@/components/localized-text";
+import { translateText } from "@/lib/language-context";
 import { fontFamilies } from "@mayahealth/theme";
 import { Screen } from "@mayahealth/theme/components";
 import { colors, radius, spacing } from "@/constants/theme";
@@ -10,8 +12,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   Alert,
-  Pressable,
-  ScrollView,
+ScrollView,
   StyleSheet,
   View,
 } from "react-native";
@@ -20,6 +21,7 @@ import {
   LocalizedText as Text,
   LocalizedTextInput as TextInput,
 } from "@/components/localized-text";
+import { LanguageToggle } from "@/components/language-toggle";
 
 export default function ProfileScreen() {
   const [member, setMember] = useState<Member | null>(null);
@@ -46,7 +48,7 @@ export default function ProfileScreen() {
       customerSessionStore.getState().setUser(next);
       setEditing(false);
     } catch {
-      Alert.alert("Unable to save", "Please try again.");
+      Alert.alert(translateText("mobile-profile:unable_to_save_4d72ee"), translateText("mobile-profile:please_try_again_83a6fd"));
     } finally {
       setSaving(false);
     }
@@ -72,57 +74,58 @@ export default function ProfileScreen() {
         >
           <View style={styles.header}>
             <View>
-              <Text style={styles.eyebrow}>YOUR ACCOUNT</Text>
-              <Text style={styles.title}>Profile</Text>
+              <Text style={styles.eyebrow}>{"mobile-profile:your_account_299804"}</Text>
+              <Text style={styles.title}>{"mobile-profile:profile_ff4fc0"}</Text>
             </View>
             <Pressable
               style={styles.edit}
               onPress={() => (editing ? save() : setEditing(true))}
             >
               <Text style={styles.editText}>
-                {saving ? "Saving" : editing ? "Save" : "Edit"}
+                {saving ? "mobile-profile:saving_369c53" : editing ? "mobile-profile:save_efc007" : "mobile-profile:edit_530164"}
               </Text>
             </Pressable>
           </View>
+          <LanguageToggle tone="default" />
           <View style={styles.profileCard}>
             <View style={styles.profileTop}>
               <View style={styles.avatar}>
                 <Text style={styles.avatarText}>{initial}</Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.name}>{member?.fullName ?? "Loading…"}</Text>
+                <Text style={styles.name}>{member?.fullName ?? "mobile-profile:loading_33ce41"}</Text>
                 <Text style={styles.email}>{member?.email ?? ""}</Text>
-                <Text style={styles.active}>● Active member</Text>
+                <Text style={styles.active}>{"mobile-profile:active_member_f61211"}</Text>
               </View>
             </View>
             <View style={styles.divider} />
-            <Text style={styles.label}>MAYA ID</Text>
+            <Text style={styles.label}>{"mobile-profile:maya_id_6f7425"}</Text>
             <Text style={styles.mayaId}>{member?.mayaId ?? "—"}</Text>
           </View>
           {editing ? (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Edit profile</Text>
+              <Text style={styles.sectionTitle}>{"mobile-profile:edit_profile_15141e"}</Text>
               <TextInput
                 value={name}
                 onChangeText={setName}
                 style={styles.input}
-                placeholder="Full name"
+                placeholder="mobile-profile:full_name_eeb692"
                 placeholderTextColor={colors.textSecondary}
               />
             </View>
           ) : null}
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Personal information</Text>
+            <Text style={styles.sectionTitle}>{"mobile-profile:personal_information_b1b9e5"}</Text>
             <View style={styles.card}>
-              <Row icon="A" label="Full name" value={member?.fullName ?? "—"} />
-              <Row icon="@" label="Email address" value={member?.email ?? "—"} />
+              <Row icon="A" label="mobile-profile:full_name_eeb692" value={member?.fullName ?? "—"} />
+              <Row icon="@" label="mobile-profile:email_address_c94d31" value={member?.email ?? "—"} />
               <Row
                 icon="文"
-                label="Preferred language"
+                label="mobile-profile:preferred_language_1c7b0d"
                 value={
                   member?.preferredLanguage === "en"
-                    ? "English"
-                    : (member?.preferredLanguage ?? "—")
+                    ? "common:english"
+                    : member?.preferredLanguage === "ne" ? "common:nepali" : "—"
                 }
               />
             </View>
@@ -130,16 +133,15 @@ export default function ProfileScreen() {
           <View style={styles.privacy}>
             <Text style={styles.privacyMark}>✓</Text>
             <View style={{ flex: 1 }}>
-              <Text style={styles.privacyTitle}>Your information is private.</Text>
+              <Text style={styles.privacyTitle}>{"mobile-profile:your_information_is_private_ff4a0e"}</Text>
               <Text style={styles.privacyText}>
-                MayaHealth keeps your health information secure.
-              </Text>
+                {"mobile-profile:mayahealth_keeps_your_health_information_secure_a290bb"}</Text>
             </View>
           </View>
           <Pressable style={styles.signOut} onPress={signOut}>
-            <Text style={styles.signOutText}>Sign out</Text>
+            <Text style={styles.signOutText}>{"mobile-profile:sign_out_dc1649"}</Text>
           </Pressable>
-          <Text style={styles.version}>MayaHealth · Version 1.0.0</Text>
+          <Text style={styles.version}>{"mobile-profile:mayahealth_version_1_0_0_f32547"}</Text>
         </ScrollView>
       </SafeAreaView>
     </Screen>

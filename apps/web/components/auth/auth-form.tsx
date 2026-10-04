@@ -1,4 +1,5 @@
 "use client";
+import { LocalizedValue, useLanguage } from "@/components/language/language-provider";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,30 +21,31 @@ function validateField(
   value: string,
 ): string | undefined {
   if (name === "phoneNumber") {
-    if (!value.trim()) return "Enter your phone number.";
-    if (!validatePhone(value)) return "Enter a valid 10-digit mobile number.";
+    if (!value.trim()) return "web-auth-form:enter_your_phone_number_fe2078";
+    if (!validatePhone(value)) return "web-auth-form:enter_a_valid_10_digit_mobile_number_ad201a";
   }
   if (name === "password") {
-    if (!value) return "Enter your password.";
+    if (!value) return "web-auth-form:enter_your_password_46affb";
   }
   return undefined;
 }
 
 function getErrorMessage(err: unknown): string {
   if (err instanceof TypeError) {
-    return "Unable to connect. Check your internet connection and try again.";
+    return "web-auth-form:unable_to_connect_check_your_internet_connection_and_try_again_0d9f1a";
   }
   const status = (err as { status?: number } | undefined)?.status;
-  if (status === 401) return "Incorrect phone number or password.";
-  if (status === 404) return "No account found with that phone number.";
-  if (status === 422) return "Some of the details you entered aren't valid.";
+  if (status === 401) return "web-auth-form:incorrect_phone_number_or_password_965268";
+  if (status === 404) return "web-auth-form:no_account_found_with_that_phone_number_ea51e5";
+  if (status === 422) return "web-auth-form:some_of_the_details_you_entered_aren_t_valid_ae94c9";
   if (status && status >= 500)
-    return "Something went wrong on our end. Please try again shortly.";
+    return "web-auth-form:something_went_wrong_on_our_end_please_try_again_shortly_ddee7e";
   if (err instanceof Error && err.message) return err.message;
-  return "Unable to continue. Please try again.";
+  return "web-auth-form:unable_to_continue_please_try_again_4c775d";
 }
 
 export default function AuthForm() {
+  const { localize, language, setLanguage } = useLanguage();
   const router = useRouter();
   const [errors, setErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
@@ -89,30 +91,34 @@ export default function AuthForm() {
 
   return (
     <main className="relative flex min-h-screen items-center justify-center bg-background px-5 py-10">
-      {loading && (
+      <LocalizedValue value={loading && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-background/80 backdrop-blur-sm">
           <Spinner className="size-8" />
-          <p className="text-sm text-muted-foreground">Signing you in…</p>
+          <p className="text-sm text-muted-foreground"><LocalizedValue value="web-auth-form:signing_you_in_10d063" /></p>
         </div>
-      )}
+      )} />
       <div className="w-full max-w-md">
-        <Link href="/" className="mb-12 flex items-center gap-3">
+        <div className="mb-12 flex flex-wrap items-center justify-between gap-4">
+        <Link href="/" className="flex items-center gap-3">
           <BrandLogo />
         </Link>
+        <div className="language-toggle" role="group" aria-label={localize("common:appLanguage")}>
+          <button type="button" onClick={() => setLanguage("en")} aria-pressed={language === "en"}><LocalizedValue value="common:englishShort" /></button>
+          <button type="button" onClick={() => setLanguage("ne")} aria-pressed={language === "ne"}><LocalizedValue value="common:nepali" /></button>
+        </div>
+        </div>
         <div className="panel p-7 sm:p-10">
-          <p className="eyebrow">Welcome back</p>
-          <h1 className="mt-3 font-serif text-4xl tracking-tight">Sign in</h1>
+          <p className="eyebrow"><LocalizedValue value="web-auth-form:welcome_back_b80783" /></p>
+          <h1 className="mt-3 font-serif text-4xl tracking-tight"><LocalizedValue value="web-auth-form:sign_in_ada2e9" /></h1>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            Access your secure health space.
-          </p>
+            <LocalizedValue value="web-auth-form:access_your_secure_health_space_a65c21" /></p>
           <form
             onSubmit={submit}
             noValidate
             className="mt-8 flex flex-col gap-5"
           >
             <label className="flex flex-col gap-2 text-sm font-medium">
-              Phone number
-              <input
+              <LocalizedValue value="web-auth-form:phone_number_8961d3" /><input
                 name="phoneNumber"
                 type="tel"
                 inputMode="numeric"
@@ -126,23 +132,22 @@ export default function AuthForm() {
                 onBlur={(e) => handleBlur("phoneNumber", e.target.value)}
                 onChange={() => clearFieldError("phoneNumber")}
               />
-              {errors.phoneNumber && (
+              <LocalizedValue value={errors.phoneNumber && (
                 <span
                   id="phoneNumber-error"
                   role="alert"
                   className="text-xs text-destructive"
                 >
-                  {errors.phoneNumber}
+                  <LocalizedValue value={errors.phoneNumber} />
                 </span>
-              )}
+              )} />
             </label>
             <label className="flex flex-col gap-2 text-sm font-medium">
-              Password
-              <input
+              <LocalizedValue value="web-auth-form:password_8be3c9" /><input
                 name="password"
                 type="password"
                 className="field"
-                placeholder="Enter your password"
+                placeholder={localize("web-auth-form:enter_your_password_137816")}
                 autoComplete="current-password"
                 aria-invalid={Boolean(errors.password)}
                 aria-describedby={
@@ -151,30 +156,29 @@ export default function AuthForm() {
                 onBlur={(e) => handleBlur("password", e.target.value)}
                 onChange={() => clearFieldError("password")}
               />
-              {errors.password && (
+              <LocalizedValue value={errors.password && (
                 <span
                   id="password-error"
                   role="alert"
                   className="text-xs text-destructive"
                 >
-                  {errors.password}
+                  <LocalizedValue value={errors.password} />
                 </span>
-              )}
+              )} />
             </label>
-            {errors.form && (
+            <LocalizedValue value={errors.form && (
               <p role="alert" className="text-sm text-destructive">
-                {errors.form}
+                <LocalizedValue value={errors.form} />
               </p>
-            )}
+            )} />
             <button disabled={loading} className="button-primary w-full">
-              {loading ? (
+              <LocalizedValue value={loading ? (
                 <span className="flex items-center justify-center gap-2">
                   <Spinner className="size-4" data-icon="inline-start" />
-                  Signing in…
-                </span>
+                  <LocalizedValue value="web-auth-form:signing_in_c66b2a" /></span>
               ) : (
-                "Sign in"
-              )}
+                "web-auth-form:sign_in_ada2e9"
+              )} />
             </button>
           </form>
         </div>

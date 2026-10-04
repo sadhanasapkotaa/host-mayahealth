@@ -1,3 +1,5 @@
+import { useLanguage } from "@/lib/language-context";
+import { message as uiMessage } from "@mayahealth/i18n/core";
 import {
   LocalizedPressable as Pressable,
   LocalizedText as Text,
@@ -35,13 +37,14 @@ type Activity = {
 };
 type ActivityTab = "purchases" | "enrollments" | "customers";
 
-const formatTime = (value: string) =>
-  new Date(value).toLocaleTimeString([], {
+const formatTime = (value: string, language: string) =>
+  new Date(value).toLocaleTimeString(`${language}-NP-u-nu-latn`, {
     hour: "numeric",
     minute: "2-digit",
   });
 
 export default function ActivityScreen() {
+  const { language } = useLanguage();
   const router = useRouter();
   const [activity, setActivity] = useState<Activity | null>(null);
   const [error, setError] = useState(false);
@@ -56,7 +59,7 @@ export default function ActivityScreen() {
 
   const memberName = (memberId: string) =>
     activity?.customers.find((customer) => customer._id === memberId)
-      ?.fullName ?? "Customer";
+      ?.fullName ?? "common:customer";
 
   return (
     <Screen>
@@ -68,36 +71,35 @@ export default function ActivityScreen() {
           <Header
             onBack={() => router.back()}
           />
-          <Text style={styles.kicker}>TODAY&apos;S ACTIVITY</Text>
-          <Text style={styles.title}>Activity details</Text>
+          <Text style={styles.kicker}>{"pharmacist-activity:today_s_activity_2b9dad"}</Text>
+          <Text style={styles.title}>{"pharmacist-activity:activity_details_f55267"}</Text>
           <Text style={styles.body}>
-            A complete view of today&apos;s pharmacy activity.
-          </Text>
+            {"pharmacist-activity:a_complete_view_of_today_s_pharmacy_activity_41866d"}</Text>
 
           {error ? (
-            <Notice>Unable to load today&apos;s activity.</Notice>
+            <Notice>{"pharmacist-activity:unable_to_load_today_s_activity_91495c"}</Notice>
           ) : null}
           {!activity && !error ? (
-            <Text style={styles.loading}>Loading activity…</Text>
+            <Text style={styles.loading}>{"pharmacist-activity:loading_activity_4c959a"}</Text>
           ) : null}
 
           <View style={styles.tabs}>
             <Tab
-              label="Purchases"
+              label="pharmacist-activity:purchases_6c4e94"
               count={activity?.purchases.length ?? 0}
               icon="briefcase-outline"
               selected={selectedTab === "purchases"}
               onPress={() => setSelectedTab("purchases")}
             />
             <Tab
-              label="New enrollments"
+              label="pharmacist-activity:new_enrollments_e74c5a"
               count={activity?.enrollments.length ?? 0}
               icon="account-plus-outline"
               selected={selectedTab === "enrollments"}
               onPress={() => setSelectedTab("enrollments")}
             />
             <Tab
-              label="Customers"
+              label="pharmacist-activity:customers_035eae"
               count={activity?.customers.length ?? 0}
               icon="account-check-outline"
               selected={selectedTab === "customers"}
@@ -108,54 +110,54 @@ export default function ActivityScreen() {
           {selectedTab === "purchases" ? (
             <Section
               icon="briefcase-outline"
-              title={`Purchases (${activity?.purchases.length ?? 0})`}
+              title={uiMessage("pharmacist-activity:purchases_value_225066", { v0: activity?.purchases.length ?? 0 })}
             >
               {activity?.purchases.length ? (
                 activity.purchases.map((purchase) => (
                   <Row
                     key={purchase._id}
                     title={memberName(purchase.memberId)}
-                    detail={`${purchase.items.length} medication${purchase.items.length === 1 ? "" : "s"} · Rs. ${purchase.customerPaidAmount}`}
-                    time={formatTime(purchase.purchasedAt)}
+                    detail={uiMessage("pharmacist-activity:value_medicationvalue_rs_value_c4ba80", { count: purchase.items.length, amount: purchase.customerPaidAmount })}
+                    time={formatTime(purchase.purchasedAt, language)}
                   />
                 ))
               ) : (
-                <Empty label="No purchases recorded today." />
+                <Empty label="pharmacist-activity:no_purchases_recorded_today_74bff8" />
               )}
             </Section>
           ) : selectedTab === "enrollments" ? (
             <Section
               icon="account-plus-outline"
-              title={`New enrollments (${activity?.enrollments.length ?? 0})`}
+              title={uiMessage("pharmacist-activity:new_enrollments_value_83f0d0", { v0: activity?.enrollments.length ?? 0 })}
             >
               {activity?.enrollments.length ? (
                 activity.enrollments.map((member) => (
                   <Row
                     key={member._id}
                     title={member.fullName}
-                    detail={`${member.mayaId} · ${member.phone ?? member.phone_number ?? "No phone"}`}
-                    time={member.createdAt ? formatTime(member.createdAt) : ""}
+                    detail={uiMessage("pharmacist-activity:value_value_1a640e", { v0: member.mayaId, v1: member.phone ?? member.phone_number ?? "No phone" })}
+                    time={member.createdAt ? formatTime(member.createdAt, language) : ""}
                   />
                 ))
               ) : (
-                <Empty label="No new enrollments today." />
+                <Empty label="pharmacist-activity:no_new_enrollments_today_8009f8" />
               )}
             </Section>
           ) : (
             <Section
               icon="account-check-outline"
-              title={`Customers today (${activity?.customers.length ?? 0})`}
+              title={uiMessage("pharmacist-activity:customers_today_value_990142", { v0: activity?.customers.length ?? 0 })}
             >
               {activity?.customers.length ? (
                 activity.customers.map((member) => (
                   <Row
                     key={member._id}
                     title={member.fullName}
-                    detail={`${member.mayaId} · ${member.phone ?? member.phone_number ?? "No phone"}`}
+                    detail={uiMessage("pharmacist-activity:value_value_1a640e", { v0: member.mayaId, v1: member.phone ?? member.phone_number ?? "No phone" })}
                   />
                 ))
               ) : (
-                <Empty label="No customers recorded today." />
+                <Empty label="pharmacist-activity:no_customers_recorded_today_a2ecca" />
               )}
             </Section>
           )}

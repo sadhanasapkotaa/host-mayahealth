@@ -1,0 +1,18 @@
+{
+  "today_s_activity_2b9dad": "आजको गतिविधि",
+  "activity_details_f55267": "गतिविधिको विवरण",
+  "a_complete_view_of_today_s_pharmacy_activity_41866d": "आजको फार्मेसी गतिविधिको पूरा विवरण।",
+  "unable_to_load_today_s_activity_91495c": "आजको गतिविधि लोड गर्न सकिएन।",
+  "loading_activity_4c959a": "गतिविधि लोड हुँदैछ…",
+  "purchases_6c4e94": "खरिदहरू",
+  "new_enrollments_e74c5a": "नयाँ दर्ताहरू",
+  "customers_035eae": "ग्राहकहरू",
+  "purchases_value_225066": "खरिद ({v0})",
+  "value_medicationvalue_rs_value_c4ba80": "{count, plural, one {# औषधि} other {# औषधिहरू}} · रु. {amount}",
+  "no_purchases_recorded_today_74bff8": "आज कुनै खरिद रेकर्ड गरिएको छैन।",
+  "new_enrollments_value_83f0d0": "नयाँ दर्ता ({v0})",
+  "value_value_1a640e": "{v0} · {v1}",
+  "no_new_enrollments_today_8009f8": "आज नयाँ दर्ता छैन।",
+  "customers_today_value_990142": "आजका ग्राहक ({v0})",
+  "no_customers_recorded_today_a2ecca": "आज कुनै ग्राहक रेकर्ड गरिएको छैन।"
+}

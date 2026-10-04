@@ -1,4 +1,6 @@
 "use client";
+import { message as uiMessage } from "@mayahealth/i18n/core";
+import { LocalizedValue, useLanguage } from "@/components/language/language-provider";
 import { useState } from "react";
 import { api } from "@/lib/api/client";
 import { getMember, updateStoredMember } from "@/lib/auth/session";
@@ -17,9 +19,9 @@ const BLOOD_GROUPS = [
 ];
 
 const ALLERGY_TYPES = [
-  { value: "medication", label: "Medication" },
-  { value: "food", label: "Food" },
-  { value: "other", label: "Other" },
+  { value: "medication", label: "web-profile:medication_36da83" },
+  { value: "food", label: "web-profile:food_35b259" },
+  { value: "other", label: "web-profile:other_6e6a6f" },
 ] as const;
 
 type AllergyType = (typeof ALLERGY_TYPES)[number]["value"];
@@ -30,7 +32,7 @@ type Allergy = {
 };
 
 const LANGUAGE_LABELS: Record<string, string> = {
-  en: "English",
+  en: "web-profile:english_649df0",
   es: "Spanish",
   ne: "Nepali",
 };
@@ -49,6 +51,7 @@ function initials(name: string) {
 }
 
 export default function ProfilePage() {
+  const { localize } = useLanguage();
   const member = getMember() as Member | null;
 
   const [bloodGroup, setBloodGroup] = useState(member?.bloodGroup || "");
@@ -133,7 +136,7 @@ export default function ProfilePage() {
           <div className="flex items-center gap-4">
             <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-border bg-secondary">
               <span className="font-serif text-xl text-muted-foreground">
-                {initials(member?.fullName || "?") || "?"}
+                <LocalizedValue value={initials(member?.fullName || "?") || "?"} />
               </span>
             </div>
           </div>
@@ -141,24 +144,21 @@ export default function ProfilePage() {
           <div className="h-px bg-border" />
 
           <label className="flex flex-col gap-2 text-sm font-medium">
-            Full name
-            <input
+            <LocalizedValue value="web-profile:full_name_eeb692" /><input
               className="field bg-secondary"
               value={member?.fullName || ""}
               disabled
             />
           </label>
           <label className="flex flex-col gap-2 text-sm font-medium">
-            Email address
-            <input
+            <LocalizedValue value="web-profile:email_address_c94d31" /><input
               className="field bg-secondary"
               value={member?.email || ""}
               disabled
             />
           </label>
           <label className="flex flex-col gap-2 text-sm font-medium">
-            Preferred language
-            <input
+            <LocalizedValue value="web-profile:preferred_language_1c7b0d" /><input
               className="field bg-secondary"
               value={
                 LANGUAGE_LABELS[member?.preferredLanguage || "en"] ||
@@ -172,43 +172,41 @@ export default function ProfilePage() {
           <div className="h-px bg-border" />
 
           <label className="flex flex-col gap-2 text-sm font-medium">
-            Blood group
-            <select
+            <LocalizedValue value="web-profile:blood_group_d30510" /><select
               className="field"
               value={bloodGroup}
               onChange={(e) => setBloodGroup(e.target.value)}
             >
-              <option value="">Select blood group</option>
-              {BLOOD_GROUPS.map((group) => (
+              <option value=""><LocalizedValue value="web-profile:select_blood_group_fa5ac3" /></option>
+              <LocalizedValue value={BLOOD_GROUPS.map((group) => (
                 <option key={group} value={group}>
-                  {group}
+                  <LocalizedValue value={group} />
                 </option>
-              ))}
+              ))} />
             </select>
           </label>
 
           <div className="flex flex-col gap-2 text-sm font-medium">
-            Allergies
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <LocalizedValue value="web-profile:allergies_276d0e" /><div className="flex flex-col gap-3 sm:flex-row">
               <select
                 className="field sm:max-w-[180px]"
                 value={allergyType}
                 onChange={(e) => setAllergyType(e.target.value as AllergyType)}
               >
-                {ALLERGY_TYPES.map((t) => (
+                <LocalizedValue value={ALLERGY_TYPES.map((t) => (
                   <option key={t.value} value={t.value}>
-                    {t.label}
+                    <LocalizedValue value={t.label} />
                   </option>
-                ))}
+                ))} />
               </select>
               <input
                 className="field"
                 placeholder={
-                  allergyType === "medication"
-                    ? "e.g. Penicillin"
+                  localize(allergyType === "medication"
+                    ? "web-profile:e_g_penicillin_05b2d5"
                     : allergyType === "food"
-                      ? "e.g. Peanuts"
-                      : "e.g. Latex"
+                      ? "web-profile:e_g_peanuts_0cf222"
+                      : "web-profile:e_g_latex_c625f4")
                 }
                 value={allergyInput}
                 onChange={(e) => setAllergyInput(e.target.value)}
@@ -224,43 +222,41 @@ export default function ProfilePage() {
                 className="button-primary sm:w-auto"
                 onClick={addAllergy}
               >
-                Add
-              </button>
+                <LocalizedValue value="web-profile:add_61cc55" /></button>
             </div>
-            {allergies.length > 0 && (
+            <LocalizedValue value={allergies.length > 0 && (
               <ul className="mt-1 flex flex-col divide-y divide-border">
-                {allergies.map((a, i) => (
+                <LocalizedValue value={allergies.map((a, i) => (
                   <li
                     key={`${a.type}-${a.value}-${i}`}
                     className="flex items-center justify-between py-2 text-sm font-normal"
                   >
                     <span>
                       <span className="text-muted-foreground">
-                        {allergyTypeLabel(a.type)}:
-                      </span>{" "}
-                      {a.value}
+                        <LocalizedValue value={allergyTypeLabel(a.type)} />:
+                      </span><LocalizedValue value={" "} />
+                      <LocalizedValue value={a.value} />
                     </span>
                     <button
                       type="button"
                       onClick={() => removeAllergy(i)}
                       className="text-muted-foreground hover:text-foreground"
-                      aria-label={`Remove ${a.value}`}
+                      aria-label={localize(uiMessage("web-profile:remove_value_a31c68", { v0: a.value }))}
                     >
-                      Remove
-                    </button>
+                      <LocalizedValue value="web-profile:remove_e96390" /></button>
                   </li>
-                ))}
+                ))} />
               </ul>
-            )}
+            )} />
           </div>
 
           <div className="flex items-center gap-4">
             <button className="button-primary" type="submit" disabled={saving}>
-              {saving ? "Saving..." : "Save changes"}
+              <LocalizedValue value={saving ? "common:saving" : "web-profile:save_changes_179359"} />
             </button>
-            {saved && (
-              <span className="text-sm text-primary">Profile updated</span>
-            )}
+            <LocalizedValue value={saved && (
+              <span className="text-sm text-primary"><LocalizedValue value="web-profile:profile_updated_971353" /></span>
+            )} />
           </div>
         </div>
       </form>

@@ -1,3 +1,4 @@
+import { message as uiMessage } from "@mayahealth/i18n/core";
 import { LocalizedText as Text } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import {
@@ -62,7 +63,7 @@ export default function LookupScreen() {
 
   const search = async () => {
     if (digits.length < 7) {
-      setMessage("Enter a valid phone number to search.");
+      setMessage("pharmacist-lookup:enter_a_valid_phone_number_to_search_12d727");
       setBlocked(false);
       return;
     }
@@ -94,7 +95,7 @@ export default function LookupScreen() {
       }
     } catch (error) {
       console.error("[v0] Member lookup failed:", error);
-      setMessage("Could not search right now. Try again.");
+      setMessage("pharmacist-lookup:could_not_search_right_now_try_again_cf8b07");
     } finally {
       setBusy(false);
       setSearched(true);
@@ -140,14 +141,14 @@ export default function LookupScreen() {
 
   const enrollNewCustomer = async () => {
     if (digits.length < 7) {
-      setMessage("Enter a valid phone number to search.");
+      setMessage("pharmacist-lookup:enter_a_valid_phone_number_to_search_12d727");
       setBlocked(false);
       return;
     }
 
     if (member) {
       setMessage(
-        `${member.fullName} is already an active member on this number. Use "Add new medication" instead of enrolling again.`,
+        uiMessage("pharmacist-lookup:value_is_already_an_active_member_on_this_number_use_record_medic_690b52", { v0: member.fullName }),
       );
       setBlocked(true);
       return;
@@ -168,7 +169,7 @@ export default function LookupScreen() {
         if (response.member) {
           setMember(response.member);
           setMessage(
-            `${response.member.fullName} is already an active member on this number. Use "Add new medication" instead of enrolling again.`,
+            uiMessage("pharmacist-lookup:value_is_already_an_active_member_on_this_number_use_record_medic_690b52", { v0: response.member.fullName }),
           );
           setBlocked(true);
 
@@ -187,7 +188,7 @@ export default function LookupScreen() {
         }
       } catch (error) {
         console.error("[v0] Member lookup failed:", error);
-        setMessage("Could not verify this number right now. Try again.");
+        setMessage("pharmacist-lookup:could_not_verify_this_number_right_now_try_again_941a2b");
         return;
       } finally {
         setBusy(false);
@@ -211,19 +212,15 @@ export default function LookupScreen() {
             onBack={() => router.back()}
           />
 
-          <Text style={styles.kicker}>CUSTOMER LOOKUP</Text>
+          <Text style={styles.kicker}>{"pharmacist-lookup:customer_lookup_0158c4"}</Text>
 
-          <Text style={styles.title}>Find a returning{`\n`}customer.</Text>
+          <Text style={styles.title}>{uiMessage("pharmacist-lookup:find_a_returningvaluecustomer_6bea59", { v0: `\n` })}</Text>
 
-          <Text style={[styles.body, styles.pageCopy]}>
-            Search by phone number. If they are already{`\n`}
-            enrolled, record today&apos;s medicines without{`\n`}
-            repeating consent.
-          </Text>
+          <Text style={[styles.body, styles.pageCopy]}>{uiMessage("pharmacist-lookup:search_by_phone_number_if_they_are_alreadyvalue_enrolled_record_t_5d4686", { v0: `\n`, v1: `\n` })}</Text>
 
           <View style={styles.card}>
             <Field
-              label="Customer phone number"
+              label="pharmacist-lookup:customer_phone_number_e898bb"
               value={phone}
               onChangeText={(value) => {
                 setPhone(value);
@@ -236,7 +233,7 @@ export default function LookupScreen() {
             />
 
             <PrimaryButton
-              label={busy ? "Searching…" : "Search customer"}
+              label={busy ? "common:searching" : "pharmacist-lookup:search_customer_da5949"}
               onPress={search}
               disabled={busy}
             />
@@ -256,11 +253,11 @@ export default function LookupScreen() {
 
                 <View style={styles.chipRow}>
                   <View style={styles.chip}>
-                    <Text style={styles.chipText}>Maya ID {member.mayaId}</Text>
+                    <Text style={styles.chipText}>{uiMessage("pharmacist-lookup:maya_id_value_1848f8", { v0: member.mayaId })}</Text>
                   </View>
 
                   <View style={styles.chipStrong}>
-                    <Text style={styles.chipStrongText}>MayaHealth Member</Text>
+                    <Text style={styles.chipStrongText}>{"pharmacist-lookup:mayahealth_member_57f6ad"}</Text>
                   </View>
                 </View>
 
@@ -272,12 +269,11 @@ export default function LookupScreen() {
                   />
 
                   <Text style={styles.consentText}>
-                    Consent is active. You can add this visit&apos;s medication.
-                  </Text>
+                    {"pharmacist-lookup:consent_is_active_you_can_add_this_visit_s_medication_97b9af"}</Text>
                 </View>
 
                 <PrimaryButton
-                  label="Choose service"
+                  label="pharmacist-lookup:choose_service_7d15bd"
                   onPress={continueToServiceSelection}
                 />
               </View>
@@ -293,13 +289,10 @@ export default function LookupScreen() {
                       />
 
                       <Text style={styles.sectionTitle}>
-                        Current medication
-                      </Text>
+                        {"pharmacist-lookup:recorded_medicines_6a27e0"}</Text>
                     </View>
 
-                    <Text style={styles.medCount}>
-                      {medications.length} medications
-                    </Text>
+                    <Text style={styles.medCount}>{uiMessage("pharmacist-lookup:value_medications_cc11db", { v0: medications.length })}</Text>
                   </View>
 
                   {medications.map((medication) => (
@@ -313,7 +306,7 @@ export default function LookupScreen() {
                       </View>
 
                       <SecondaryButton
-                        label="Continue"
+                        label="pharmacist-lookup:continue_2e0262"
                         onPress={() => continueMedication(medication)}
                       />
                     </View>
@@ -321,12 +314,11 @@ export default function LookupScreen() {
                 </View>
               ) : (
                 <Notice tone="neutral">
-                  No active medication on file for this customer.
-                </Notice>
+                  {"pharmacist-lookup:no_active_medication_on_file_for_this_customer_10199b"}</Notice>
               )}
 
               <SecondaryButton
-                label="Add new medication"
+                label="pharmacist-lookup:record_medicines_a6cd97"
                 onPress={addNewMedication}
               />
             </>
@@ -334,8 +326,7 @@ export default function LookupScreen() {
 
           {searched && !member && !busy ? (
             <Notice tone="neutral">
-              No enrolled customer found for this number. Enroll them below.
-            </Notice>
+              {"pharmacist-lookup:no_enrolled_customer_found_for_this_number_enroll_them_below_c1cd47"}</Notice>
           ) : null}
 
           {!member && !blocked ? (
@@ -346,15 +337,12 @@ export default function LookupScreen() {
                 color={palette.accent}
               />
 
-              <Text style={styles.enrollTitle}>New customer?</Text>
+              <Text style={styles.enrollTitle}>{"pharmacist-lookup:new_customer_153e80"}</Text>
 
-              <Text style={styles.enrollBody}>
-                If the customer is not registered yet,{`\n`}
-                you can enroll them in MayaHealth.
-              </Text>
+              <Text style={styles.enrollBody}>{uiMessage("pharmacist-lookup:if_the_customer_is_not_registered_yet_value_you_can_enroll_them_i_b708b2", { v0: `\n` })}</Text>
 
               <PrimaryButton
-                label="Enroll New Customer"
+                label="pharmacist-lookup:enroll_new_customer_3139c8"
                 onPress={enrollNewCustomer}
               />
             </View>
@@ -368,12 +356,9 @@ export default function LookupScreen() {
             />
 
             <View style={styles.privacyCopy}>
-              <Text style={styles.privacyTitle}>Your privacy matters</Text>
+              <Text style={styles.privacyTitle}>{"pharmacist-lookup:your_privacy_matters_e0806b"}</Text>
 
-              <Text style={styles.privacyBody}>
-                We only use this information to help you{`\n`}
-                serve the customer and keep their health records safe.
-              </Text>
+              <Text style={styles.privacyBody}>{uiMessage("pharmacist-lookup:we_only_use_this_information_to_help_youvalue_serve_the_customer__42415f", { v0: `\n` })}</Text>
             </View>
           </View>
         </ScrollView>

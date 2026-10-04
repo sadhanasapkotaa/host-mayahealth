@@ -1,0 +1,17 @@
+{
+  "unable_to_load_your_activity_right_now_e5e156": "अहिले तपाईंको गतिविधि लोड गर्न सकिएन।",
+  "your_check_in_was_saved_1b9aca": "तपाईंको दैनिक जाँच सुरक्षित भयो।",
+  "we_couldn_t_save_your_check_in_827535": "तपाईंको दैनिक जाँच सुरक्षित गर्न सकिएन।",
+  "your_journey_1875e5": "तपाईंको यात्रा",
+  "activities_e58f7f": "गतिविधिहरू",
+  "small_steps_can_make_a_meaningful_difference_to_your_health_eb4560": "साना कदमले तपाईंको स्वास्थ्यमा अर्थपूर्ण सुधार ल्याउन सक्छ।",
+  "your_rewards_f1357f": "तपाईंका पुरस्कार",
+  "your_journey_8379d0": "तपाईंको यात्रा",
+  "value_points_earned_5197c0": "{v0, plural, one {# प्वाइन्ट कमाइयो} other {# प्वाइन्ट कमाइयो}}",
+  "health_records_8061bb": "स्वास्थ्य अभिलेख",
+  "loading_8f26c6": "लोड हुँदैछ",
+  "value_records_26f499": "{v0, plural, one {# अभिलेख} other {# अभिलेखहरू}}",
+  "health_record_a9637a": "स्वास्थ्य अभिलेख",
+  "no_records_yet_start_with_a_daily_check_in_e76cd1": "अहिलेसम्म रेकर्ड छैन। दैनिक जाँचबाट सुरु गर्नुहोस्।",
+  "log_today_s_check_in_735f81": "आजको दैनिक जाँच लेख्नुहोस्"
+}

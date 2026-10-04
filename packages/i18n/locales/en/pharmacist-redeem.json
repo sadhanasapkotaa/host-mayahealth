@@ -1,0 +1,18 @@
+{
+  "enter_a_valid_customer_phone_number_cd36c5": "Enter a valid customer phone number.",
+  "customer_verification_is_ready_for_the_existing_otp_service_88e405": "Customer verification is ready for the existing OTP service.",
+  "enter_points_in_100_point_increments_starting_at_100_3b318d": "Enter points in 100-point increments, starting at 100.",
+  "redemption_can_cover_up_to_50_of_the_bill_69751e": "Redemption can cover up to 50% of the bill.",
+  "redemption_is_ready_to_submit_when_the_redemption_api_is_connecte_c970d5": "Redemption is ready to submit when the redemption API is connected.",
+  "redeem_points_408790": "REDEEM POINTS",
+  "apply_points_to_a_customer_bill_cadf3b": "Apply points to a customer bill.",
+  "verify_the_customer_first_100_points_equals_npr_100_with_a_maximu_ccff22": "Verify the customer first. 100 points equals NPR 100, with a maximum of 50% of the bill.",
+  "customer_phone_number_e898bb": "Customer phone number",
+  "verify_customer_f3c2c0": "Verify customer",
+  "customer_verified_60dc6d": "Customer verified",
+  "available_balance_adba40": "Available balance",
+  "backend_balance_will_appear_here_af1c1f": "Backend balance will appear here",
+  "bill_total_npr_39dd42": "Bill total (NPR)",
+  "points_to_redeem_134b22": "Points to redeem",
+  "confirm_redemption_5283f2": "Confirm redemption"
+}

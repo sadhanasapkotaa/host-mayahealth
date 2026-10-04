@@ -1,4 +1,5 @@
 "use client";
+import { LocalizedValue, useLanguage } from "@/components/language/language-provider";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -14,6 +15,7 @@ import {
 import type { Member } from "@/types";
 
 export function MayaIdCard({ member }: { member: Member | null }) {
+  const { localize } = useLanguage();
   const [copied, setCopied] = useState(false);
   const [showCardModal, setShowCardModal] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -41,31 +43,28 @@ export function MayaIdCard({ member }: { member: Member | null }) {
   return (
     <section className="hero-card" aria-labelledby="maya-id-title">
       <div className="hero-copy">
-        <p className="eyebrow text-primary">Your digital identity</p>
+        <p className="eyebrow text-primary"><LocalizedValue value="web-maya-id-card:your_digital_identity_858889" /></p>
 
         <h2
           id="maya-id-title"
           className="mt-4 font-serif text-4xl tracking-tight"
         >
-          Your MayaID
-        </h2>
+          <LocalizedValue value="web-maya-id-card:your_mayaid_d19d39" /></h2>
 
         <p className="mt-3 max-w-md text-sm leading-6 text-foreground/70">
-          One secure identity for a lifetime of care. Show it at any partner
-          hospital to unlock your records and your member discount.
-        </p>
+          <LocalizedValue value="web-maya-id-card:one_secure_identity_for_a_lifetime_of_care_show_it_at_any_partner_d4ce9d" /></p>
 
         <div className="maya-actions">
           <div className="maya-id-field">
             <span className="font-mono text-sm font-semibold tracking-[0.2em] text-primary">
-              {mayaId}
+              <LocalizedValue value={mayaId} />
             </span>
 
             <button
               type="button"
               onClick={copyMayaId}
-              aria-label="Copy MayaID"
-              title={copied ? "Copied" : "Copy MayaID"}
+              aria-label={localize("web-maya-id-card:copy_mayaid_0b1bc1")}
+              title={localize(copied ? "common:copied" : "web-maya-id-card:copy_mayaid_0b1bc1")}
             >
               <FiCopy aria-hidden="true" />
             </button>
@@ -77,15 +76,14 @@ export function MayaIdCard({ member }: { member: Member | null }) {
             className="button-primary"
             onClick={() => setShowCardModal(true)}
           >
-            <FiCreditCard aria-hidden="true" /> Show your Maya Card
-          </button>
+            <FiCreditCard aria-hidden="true" /> <LocalizedValue value="web-maya-id-card:show_your_maya_card_a61b8a" /></button>
         </div>
 
         <Link
           href="/maya-id"
           className="mt-4 inline-flex text-sm font-semibold text-primary"
         >
-          Manage consent <span aria-hidden="true">→</span>
+          <LocalizedValue value="web-maya-id-card:manage_consent_1c63dd" /><span aria-hidden="true">→</span>
         </Link>
       </div>
 
@@ -93,16 +91,16 @@ export function MayaIdCard({ member }: { member: Member | null }) {
         <div className="orbit-ring orbit-ring-one" />
         <div className="orbit-ring orbit-ring-two" />
         <div className="orbit-ring orbit-ring-three" />
-        <div className="orbit-core">{firstInitial}</div>
+        <div className="orbit-core"><LocalizedValue value={firstInitial} /></div>
       </div>
 
-      {showCardModal && (
+      <LocalizedValue value={showCardModal && (
         <MayaPhysicalCardModal
           member={member}
           mayaId={mayaId}
           onClose={closeModal}
         />
-      )}
+      )} />
     </section>
   );
 }
@@ -116,7 +114,8 @@ function MayaPhysicalCardModal({
   mayaId: string;
   onClose: () => void;
 }) {
-  const fullName = member?.fullName || "Member Name";
+  const { localize } = useLanguage();
+  const fullName = member?.fullName || "web-maya-id-card:member_name_8cef8d";
   const dob = member?.dob || "—";
   const age = member?.age ?? "—";
   const address = member?.address || "—";
@@ -186,7 +185,7 @@ function MayaPhysicalCardModal({
           type="button"
           className="maya-physical-card-close"
           onClick={onClose}
-          aria-label="Close"
+          aria-label={localize("web-maya-id-card:close_bbfa77")}
         >
           <FiX aria-hidden="true" />
         </button>
@@ -196,66 +195,60 @@ function MayaPhysicalCardModal({
             <span className="maya-physical-card-logo">M</span>
             <span className="maya-physical-card-brand-name">MayaHealth</span>
           </div>
-          <p className="maya-physical-card-tag">Member ID</p>
+          <p className="maya-physical-card-tag"><LocalizedValue value="web-maya-id-card:member_id_7a88b2" /></p>
         </div>
 
         <div className="maya-physical-card-panel">
           <div className="maya-physical-card-top">
-            <div className="maya-physical-card-avatar">{firstInitial}</div>
+            <div className="maya-physical-card-avatar"><LocalizedValue value={firstInitial} /></div>
 
             <div>
               <h3
                 id="maya-physical-card-title"
                 className="maya-physical-card-name"
               >
-                {fullName}
+                <LocalizedValue value={fullName} />
               </h3>
 
-              <p className="maya-physical-card-id">{mayaId}</p>
+              <p className="maya-physical-card-id"><LocalizedValue value={mayaId} /></p>
             </div>
           </div>
 
           <dl className="maya-physical-card-details">
             <div>
               <dt>
-                <FiCalendar aria-hidden="true" /> Date of birth
-              </dt>
-              <dd>{dob}</dd>
+                <FiCalendar aria-hidden="true" /> <LocalizedValue value="web-maya-id-card:date_of_birth_951842" /></dt>
+              <dd><LocalizedValue value={dob} /></dd>
             </div>
 
             <div>
-              <dt>Age</dt>
-              <dd>{age}</dd>
-            </div>
-
-            <div>
-              <dt>
-                <FiDroplet aria-hidden="true" /> Blood group
-              </dt>
-              <dd>{bloodGroup}</dd>
+              <dt><LocalizedValue value="web-maya-id-card:age_ff9f1f" /></dt>
+              <dd><LocalizedValue value={age} /></dd>
             </div>
 
             <div>
               <dt>
-                <FiPhone aria-hidden="true" /> Phone
-              </dt>
-              <dd>{phone}</dd>
+                <FiDroplet aria-hidden="true" /> <LocalizedValue value="web-maya-id-card:blood_group_d30510" /></dt>
+              <dd><LocalizedValue value={bloodGroup} /></dd>
+            </div>
+
+            <div>
+              <dt>
+                <FiPhone aria-hidden="true" /> <LocalizedValue value="web-maya-id-card:phone_77064d" /></dt>
+              <dd><LocalizedValue value={phone} /></dd>
             </div>
 
             <div className="maya-physical-card-detail-full">
               <dt>
-                <FiMapPin aria-hidden="true" /> Address
-              </dt>
-              <dd>{address}</dd>
+                <FiMapPin aria-hidden="true" /> <LocalizedValue value="web-maya-id-card:address_d70f93" /></dt>
+              <dd><LocalizedValue value={address} /></dd>
             </div>
           </dl>
         </div>
 
         <div className="maya-physical-card-footer">
           <p className="maya-physical-card-note">
-            Show this card at any partner hospital for check-in and your member
-            discount.
-          </p>
+            <LocalizedValue value="web-maya-id-card:show_this_card_at_any_partner_hospital_for_check_in_and_your_memb_c06c7b" /></p>
         </div>
       </div>
     </div>
@@ -263,10 +256,11 @@ function MayaPhysicalCardModal({
 }
 
 export function MayaIdSkeleton() {
+  const { localize } = useLanguage();
   return (
     <div
       className="hero-card min-h-64 animate-pulse"
-      aria-label="Loading your MayaID"
+      aria-label={localize("web-maya-id-card:loading_your_mayaid_69f0f8")}
     />
   );
 }

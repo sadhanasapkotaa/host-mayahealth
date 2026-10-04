@@ -1,4 +1,5 @@
-"use client"
+"use client";
+import { LocalizedValue } from "@/components/language/language-provider";
 
 import * as React from "react"
 import { Questionnaire as QuestionnairePrimitive } from "@shadcn/react/questionnaire"
@@ -131,7 +132,7 @@ function QuestionnaireChoice({
         data-slot="questionnaire-choice-label"
         className="flex min-w-0 flex-1 flex-col gap-0.5 leading-snug"
       >
-        {children}
+        <LocalizedValue value={children} />
       </QuestionnairePrimitive.ChoiceLabel>
       <QuestionnairePrimitive.ChoiceShortcut
         data-slot="questionnaire-choice-shortcut"
@@ -225,7 +226,7 @@ function QuestionnairePrevious({
       )}
       {...props}
     >
-      {children ?? "Previous"}
+      <LocalizedValue value={children ?? "common:previous"} />
     </QuestionnairePrimitive.Previous>
   )
 }
@@ -250,7 +251,7 @@ function QuestionnaireSkip({
       )}
       {...props}
     >
-      {children ?? "Skip"}
+      <LocalizedValue value={children ?? "common:skip"} />
     </QuestionnairePrimitive.Skip>
   )
 }
@@ -275,7 +276,7 @@ function QuestionnaireNext({
       )}
       {...props}
     >
-      {children ?? "Next"}
+      <LocalizedValue value={children ?? "common:next"} />
     </QuestionnairePrimitive.Next>
   )
 }
@@ -300,7 +301,7 @@ function QuestionnaireSubmit({
       )}
       {...props}
     >
-      {children ?? "Submit"}
+      <LocalizedValue value={children ?? "common:submit"} />
     </QuestionnairePrimitive.Submit>
   )
 }

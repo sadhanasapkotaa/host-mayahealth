@@ -2,20 +2,10 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import favicon from "../../../packages/brand-assets/assets/favicon.png";
+import { cookies, headers } from "next/headers";
+import { resolveLanguage, isLanguage, createTranslator } from "@mayahealth/i18n/core";
+import { LanguageProvider } from "@/components/language/language-provider";
 
-// Gilroy is the brand face. Both Expo apps load it through
-// fontFamilies in packages/theme from
-// packages/brand-assets/assets/fonts, so pointing the web app at the same
-// four files is what makes the three apps share a typeface rather than
-// merely share a name for it.
-//
-// src is resolved relative to this file's directory (app/), so
-// ../../../ is the workspace root. That is the same cross-package reach
-// packages/theme/src/fonts.ts already performs with require().
-//
-// Replaces Geist, which was declared here and applied as a CSS variable on
-// <html> but never read anywhere: --font-sans was hard-coded to Arial in
-// globals.css, so two Google Fonts were downloaded and rendered nowhere.
 const gilroy = localFont({
   src: [
     {
@@ -43,20 +33,32 @@ const gilroy = localFont({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  icons: { icon: favicon.src },
-  title: "MayaHealth — Your care, connected",
-  description:
-    "A secure, thoughtful home for your MayaHealth identity and personal health information.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const saved = (await cookies()).get("maya_locale")?.value;
+  const device = (await headers()).get("accept-language")?.split(",")[0];
+  const t = createTranslator(resolveLanguage(saved, device));
+  return { icons: { icon: favicon.src }, title: t("common:pageTitle"), description: t("common:pageDescription") };
+}
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+const devanagari = localFont({
+  src: [
+    { path: "../../pharmacist-mobile/assets/fonts/NotoSansDevanagari-Regular.ttf", weight: "400", style: "normal" },
+    { path: "../../pharmacist-mobile/assets/fonts/NotoSansDevanagari-Bold.ttf", weight: "700", style: "normal" },
+  ],
+  variable: "--font-devanagari",
+  display: "swap",
+});
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const saved = (await cookies()).get("maya_locale")?.value;
+  const browserLocale = (await headers()).get("accept-language")?.split(",")[0]?.split(";")[0];
+  const language = resolveLanguage(saved, browserLocale);
   return (
     <html
-      lang="en"
-      className={`${gilroy.variable} h-full bg-background antialiased`}
+      lang={language}
+      className={`${gilroy.variable} ${devanagari.variable} h-full bg-background antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col"><LanguageProvider initialLanguage={language} hasSavedChoice={isLanguage(saved)}>{children}</LanguageProvider></body>
     </html>
   );
 }

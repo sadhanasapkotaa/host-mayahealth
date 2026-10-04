@@ -6,12 +6,18 @@
   "exports": {
     ".": "./src/index.ts",
     "./language": "./src/language.tsx",
-    "./components": "./src/components.tsx"
+    "./components": "./src/components.tsx",
+    "./core": "./src/core.ts",
+    "./catalogs": "./src/catalogs.ts"
   },
   "dependencies": {
     "@mayahealth/theme": "workspace:*",
+    "expo-localization": "~57.0.2",
     "expo-secure-store": "~57.0.3",
+    "i18next": "^26.4.2",
+    "i18next-icu": "^2.4.4",
     "react": "19.2.3",
+    "react-i18next": "^17.0.15",
     "react-native": "0.86.3"
   },
   "devDependencies": {

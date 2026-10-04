@@ -1,0 +1,20 @@
+{
+  "medication_36da83": "Medication",
+  "food_35b259": "Food",
+  "other_6e6a6f": "Other",
+  "english_649df0": "English",
+  "full_name_eeb692": "Full name",
+  "email_address_c94d31": "Email address",
+  "preferred_language_1c7b0d": "Preferred language",
+  "blood_group_d30510": "Blood group",
+  "select_blood_group_fa5ac3": "Select blood group",
+  "allergies_276d0e": "Allergies",
+  "e_g_penicillin_05b2d5": "e.g. Penicillin",
+  "e_g_peanuts_0cf222": "e.g. Peanuts",
+  "e_g_latex_c625f4": "e.g. Latex",
+  "add_61cc55": "Add",
+  "remove_value_a31c68": "Remove {v0}",
+  "remove_e96390": "Remove",
+  "save_changes_179359": "Save changes",
+  "profile_updated_971353": "Profile updated"
+}

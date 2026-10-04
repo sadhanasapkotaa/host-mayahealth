@@ -1,3 +1,4 @@
+import { message as uiMessage } from "@mayahealth/i18n/core";
 import { semanticColors } from "@mayahealth/theme/tokens";
 import {
   LocalizedPressable as Pressable,
@@ -89,7 +90,7 @@ export default function HomeScreen() {
               <Pressable
                 onPress={() => router.push("/(app)/profile")}
                 accessibilityRole="button"
-                accessibilityLabel="Open profile"
+                accessibilityLabel="pharmacist-app:open_profile_3146b0"
                 style={styles.avatar}
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               >
@@ -98,7 +99,7 @@ export default function HomeScreen() {
             </View>
 
             <View style={styles.greeting}>
-              <Text style={styles.greetingIntro}>Good morning,</Text>
+              <Text style={styles.greetingIntro}>{"pharmacist-app:good_morning_b1ffea"}</Text>
               <Text style={styles.greetingName}>{fullName}</Text>
             </View>
           </View>
@@ -115,18 +116,15 @@ export default function HomeScreen() {
                 </View>
                 <View style={styles.customerCopy}>
                   <Text style={styles.customerTitle}>
-                    Ready for the next customer?
-                  </Text>
+                    {"pharmacist-app:ready_for_the_next_customer_8764de"}</Text>
                   <Text style={styles.customerDescription}>
-                    Find a customer or enroll a new one to record their
-                    purchase.
-                  </Text>
+                    {"pharmacist-app:find_a_customer_or_enroll_a_new_one_to_record_their_purchase_6c6284"}</Text>
                 </View>
               </View>
               <Pressable
                 onPress={() => router.push("/(app)/lookup")}
                 accessibilityRole="button"
-                accessibilityLabel="Find customer"
+                accessibilityLabel="pharmacist-app:find_customer_892a4a"
                 style={({ pressed }) => [
                   styles.findButton,
                   pressed && styles.pressed,
@@ -137,7 +135,7 @@ export default function HomeScreen() {
                   size={31}
                   color={palette.textOnAccent}
                 />
-                <Text style={styles.findButtonLabel}>Find Customer</Text>
+                <Text style={styles.findButtonLabel}>{"pharmacist-app:find_customer_e3d615"}</Text>
                 <MaterialCommunityIcons
                   name="chevron-right"
                   size={31}
@@ -147,18 +145,18 @@ export default function HomeScreen() {
             </View>
           </View>
 
-          <Text style={styles.sectionTitle}>Quick Actions</Text>
+          <Text style={styles.sectionTitle}>{"pharmacist-app:quick_actions_c40810"}</Text>
           <View style={styles.actionsRow}>
             <QuickAction
               icon="account-plus-outline"
-              title="Enroll New Customer"
-              description="Start the consent process"
+              title="pharmacist-app:enroll_new_customer_3139c8"
+              description="pharmacist-app:start_the_consent_process_439d32"
               onPress={() => router.push("/(app)/lookup")}
             />
             <QuickAction
               icon="cash-refund"
-              title="Redeem Points"
-              description="Apply eligible points to a bill"
+              title="pharmacist-app:redeem_points_03e14b"
+              description="pharmacist-app:apply_eligible_points_to_a_bill_7c8eba"
               onPress={() => router.push("/(app)/redeem")}
             />
           </View>
@@ -170,7 +168,7 @@ export default function HomeScreen() {
                 size={25}
                 color={palette.primary}
               />
-              <Text style={styles.sectionTitle}>Today&apos;s Activity</Text>
+              <Text style={styles.sectionTitle}>{"pharmacist-app:today_s_activity_5325fc"}</Text>
             </View>
             <Pressable
               onPress={() => router.push("/(app)/activity")}
@@ -189,7 +187,7 @@ export default function HomeScreen() {
               <Text style={styles.statValue}>
                 {stats?.purchasesToday ?? "—"}
               </Text>
-              <Text style={styles.statLabel}>Purchases</Text>
+              <Text style={styles.statLabel}>{"pharmacist-app:purchases_6c4e94"}</Text>
             </View>
             <View style={styles.stat}>
               <MaterialCommunityIcons
@@ -200,7 +198,7 @@ export default function HomeScreen() {
               <Text style={styles.statValue}>
                 {stats?.newEnrollmentsToday ?? "—"}
               </Text>
-              <Text style={styles.statLabel}>New Enrollments</Text>
+              <Text style={styles.statLabel}>{"pharmacist-app:new_enrollments_98c303"}</Text>
             </View>
             <View style={styles.stat}>
               <MaterialCommunityIcons
@@ -211,23 +209,19 @@ export default function HomeScreen() {
               <Text style={styles.statValue}>
                 {stats?.customersToday ?? "—"}
               </Text>
-              <Text style={styles.statLabel}>Customers Today</Text>
+              <Text style={styles.statLabel}>{"pharmacist-app:customers_today_bbc800"}</Text>
             </View>
           </View>
           {statsError && (
             <Text style={styles.statsError}>
-              Unable to load today&apos;s activity.
-            </Text>
+              {"pharmacist-app:unable_to_load_today_s_activity_91495c"}</Text>
           )}
 
           <View style={styles.promoCard}>
             <View style={styles.promoCopy}>
-              <Text style={styles.promoTitle}>
-                Better health{`\n`}for a healthier tomorrow
-              </Text>
+              <Text style={styles.promoTitle}>{uiMessage("pharmacist-app:better_healthvaluefor_a_healthier_tomorrow_e5bb8f", { v0: `\n` })}</Text>
               <Text style={styles.promoDescription}>
-                MayaHealth connects your pharmacy with your health records.
-              </Text>
+                {"pharmacist-app:mayahealth_connects_your_pharmacy_with_your_health_records_90c01f"}</Text>
             </View>
             <View style={styles.promoArt}>
               <MaterialCommunityIcons

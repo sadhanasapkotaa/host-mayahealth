@@ -1,3 +1,4 @@
+import { message as uiMessage } from "@mayahealth/i18n/core";
 import { LocalizedText as Text } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import {
@@ -36,49 +37,44 @@ export default function ConsentScreen() {
               size={21}
               color={palette.header}
             />
-            <Text style={styles.customerPillText}>Customer view</Text>
+            <Text style={styles.customerPillText}>{"pharmacist-consent:customer_view_6bb2c3"}</Text>
           </View>
-          <Text style={styles.title}>
-            Your health information,{`\n`}in one place.
-          </Text>
+          <Text style={styles.title}>{uiMessage("pharmacist-consent:your_health_information_valuein_one_place_92f063", { v0: `\n` })}</Text>
 
-          <Text style={styles.body}>
-            MayaHealth helps you keep track of your{`\n`}health records and
-            medicine history.
-          </Text>
+          <Text style={styles.body}>{uiMessage("pharmacist-consent:mayahealth_helps_you_keep_track_of_yourvaluehealth_records_and_me_c76864", { v0: `\n` })}</Text>
 
           <View style={styles.benefits}>
             <Benefit
               icon="clipboard-text"
-              title="Your medical records"
-              text="Access your hospital visits, test results and medical history."
+              title="pharmacist-consent:your_medical_records_b4f946"
+              text="pharmacist-consent:access_your_hospital_visits_test_results_and_medical_history_ebd66b"
             />
 
             <Benefit
               icon="pill"
-              title="Your medications"
-              text="Keep track of your current and past medicines."
+              title="pharmacist-consent:your_medications_1bd979"
+              text="pharmacist-consent:keep_track_of_your_current_and_past_medicines_3a92c8"
             />
 
             <Benefit
               icon="shield-plus"
-              title="Better care"
-              text="Helps you and your doctor make informed decisions."
+              title="pharmacist-consent:better_care_90f989"
+              text="pharmacist-consent:helps_you_and_your_doctor_make_informed_decisions_36a2da"
             />
 
             <Benefit
               icon="lock"
-              title="Your control"
-              text="You decide what information to share and who can see it."
+              title="pharmacist-consent:your_control_46f92e"
+              text="pharmacist-consent:you_decide_what_information_to_share_and_who_can_see_it_b83fed"
             />
           </View>
 
           <View style={styles.divider} />
 
-          <Text style={styles.question}>Would you like to continue?</Text>
+          <Text style={styles.question}>{"pharmacist-consent:would_you_like_to_continue_9dd087"}</Text>
 
           <PrimaryButton
-            label="Yes, I agree    →"
+            label="pharmacist-consent:yes_i_agree_1bb521"
             onPress={() =>
               router.push({
                 pathname: demoSkipOtp
@@ -95,7 +91,7 @@ export default function ConsentScreen() {
           />
 
           <SecondaryButton
-            label="Not now"
+            label="pharmacist-consent:not_now_e45714"
             onPress={() => router.replace("/(app)")}
           />
         </ScrollView>

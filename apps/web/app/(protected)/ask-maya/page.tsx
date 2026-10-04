@@ -1,4 +1,5 @@
 "use client";
+import { LocalizedValue, useLanguage } from "@/components/language/language-provider";
 
 import { FormEvent, useRef, useState } from "react";
 import { api } from "@/lib/api/client";
@@ -12,6 +13,7 @@ type Message = {
 };
 
 export default function AskMayaPage() {
+  const { localize } = useLanguage();
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
@@ -59,7 +61,7 @@ export default function AskMayaPage() {
       setError(
         error instanceof Error
           ? error.message
-          : "Maya could not answer right now. Please try again.",
+          : "web-ask-maya:maya_could_not_answer_right_now_please_try_again_aa1578",
       );
     } finally {
       setLoading(false);
@@ -84,23 +86,23 @@ export default function AskMayaPage() {
       <section className="surface flex min-h-0 flex-1 flex-col overflow-hidden">
         {/* Messages */}
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
-          {messages.length === 0 ? (
+          <LocalizedValue value={messages.length === 0 ? (
             <EmptyState onQuestion={startQuestion} />
           ) : (
             <div className="mx-auto flex max-w-3xl flex-col gap-6">
-              {messages.map((message) => (
+              <LocalizedValue value={messages.map((message) => (
                 <MessageBubble key={message.id} message={message} />
-              ))}
+              ))} />
 
-              {loading && <TypingIndicator />}
+              <LocalizedValue value={loading && <TypingIndicator />} />
 
-              {error && (
+              <LocalizedValue value={error && (
                 <div className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-                  {error}
+                  <LocalizedValue value={error} />
                 </div>
-              )}
+              )} />
             </div>
-          )}
+          )} />
         </div>
 
         {/* Composer */}
@@ -112,7 +114,7 @@ export default function AskMayaPage() {
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Ask Maya anything about your health..."
+                placeholder={localize("web-ask-maya:ask_maya_anything_about_your_health_ce3bc4")}
                 rows={3}
                 disabled={loading}
                 className="
@@ -126,18 +128,17 @@ export default function AskMayaPage() {
               />
 
               <div className="absolute bottom-3 left-4 text-xs text-muted-foreground">
-                Press Enter to send · Shift + Enter for a new line
-              </div>
+                <LocalizedValue value="web-ask-maya:press_enter_to_send_shift_enter_for_a_new_line_b826aa" /></div>
 
               <button
                 type="submit"
                 disabled={!question.trim() || loading}
-                aria-label="Ask Maya"
+                aria-label={localize("web-ask-maya:ask_maya_0c5fdc")}
                 className="
                 absolute bottom-3 right-3
                 inline-flex size-9 items-center justify-center
-                rounded-xl bg-primary
-                text-primary-foreground
+                rounded-xl bg-action
+                text-action-foreground
                 transition-all
                 hover:-translate-y-0.5
                 hover:shadow-sm
@@ -146,18 +147,16 @@ export default function AskMayaPage() {
                 disabled:hover:translate-y-0
               "
               >
-                {loading ? (
+                <LocalizedValue value={loading ? (
                   <span className="size-4 animate-spin rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground" />
                 ) : (
                   <ArrowUpIcon />
-                )}
+                )} />
               </button>
             </div>
 
             <p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">
-              Maya provides general health information and is not a replacement
-              for professional medical advice.
-            </p>
+              <LocalizedValue value="web-ask-maya:maya_provides_general_health_information_and_is_not_a_replacement_0a61b5" /></p>
           </form>
         </div>
       </section>
@@ -170,10 +169,11 @@ function EmptyState({
 }: {
   onQuestion: (question: string) => void;
 }) {
+  const { localize } = useLanguage();
   const suggestions = [
-    "What should I know about my medications?",
-    "How can I prepare for my next appointment?",
-    "Help me understand my health information.",
+    "web-ask-maya:what_should_i_know_about_my_medications_0f58fc",
+    "web-ask-maya:how_can_i_prepare_for_my_next_appointment_6f4887",
+    "web-ask-maya:help_me_understand_my_health_information_f62598",
   ];
 
   return (
@@ -183,20 +183,17 @@ function EmptyState({
       </div>
 
       <h2 className="mt-6 font-display text-2xl tracking-tight sm:text-3xl">
-        How can I help you today?
-      </h2>
+        <LocalizedValue value="web-ask-maya:how_can_i_help_you_today_3a67ea" /></h2>
 
       <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
-        Ask Maya a question about your health and I&apos;ll help you understand
-        it in simple terms.
-      </p>
+        <LocalizedValue value="web-ask-maya:ask_maya_a_question_about_your_health_and_i_ll_help_you_understan_01e185" /></p>
 
       <div className="mt-7 flex max-w-2xl flex-wrap justify-center gap-2">
-        {suggestions.map((suggestion) => (
+        <LocalizedValue value={suggestions.map((suggestion) => (
           <button
             key={suggestion}
             type="button"
-            onClick={() => onQuestion(suggestion)}
+            onClick={() => onQuestion(localize(suggestion))}
             className="
               rounded-full border border-border
               bg-card px-4 py-2.5
@@ -208,9 +205,9 @@ function EmptyState({
               hover:text-foreground
             "
           >
-            {suggestion}
+            <LocalizedValue value={suggestion} />
           </button>
-        ))}
+        ))} />
       </div>
     </div>
   );
@@ -221,15 +218,16 @@ function EmptyState({
 ============================================================ */
 
 function MessageBubble({ message }: { message: Message }) {
+  const { localize } = useLanguage();
   const isUser = message.role === "user";
 
   return (
     <div className={`flex gap-3 ${isUser ? "justify-end" : "justify-start"}`}>
-      {!isUser && (
+      <LocalizedValue value={!isUser && (
         <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-sm font-semibold text-primary-foreground">
           M
         </div>
-      )}
+      )} />
 
       <div
         className={`
@@ -242,15 +240,15 @@ function MessageBubble({ message }: { message: Message }) {
           }
         `}
       >
-        {isUser ? (
-          <p className="whitespace-pre-wrap">{message.content}</p>
+        <LocalizedValue value={isUser ? (
+          <p className="whitespace-pre-wrap"><LocalizedValue value={message.content} /></p>
         ) : (
           <div className="prose prose-sm max-w-none dark:prose-invert prose-table:my-2 prose-th:border prose-th:border-border prose-th:px-2 prose-th:py-1 prose-td:border prose-td:border-border prose-td:px-2 prose-td:py-1 prose-p:my-2 prose-p:first:mt-0 prose-p:last:mb-0">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>
-              {message.content}
+              {localize(message.content)}
             </ReactMarkdown>
           </div>
-        )}
+        )} />
       </div>
     </div>
   );

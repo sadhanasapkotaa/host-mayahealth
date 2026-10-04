@@ -25,10 +25,10 @@ export default function RedeemScreen() {
 
   const verifyCustomer = () => {
     if (phone.replace(/\D/g, "").length < 7) {
-      setMessage("Enter a valid customer phone number.");
+      setMessage("pharmacist-redeem:enter_a_valid_customer_phone_number_cd36c5");
       return;
     }
-    setMessage("Customer verification is ready for the existing OTP service.");
+    setMessage("pharmacist-redeem:customer_verification_is_ready_for_the_existing_otp_service_88e405");
     setVerified(true);
   };
 
@@ -36,15 +36,15 @@ export default function RedeemScreen() {
     const amount = Number(points);
     const billAmount = Number(bill);
     if (!Number.isInteger(amount) || amount < 100 || amount % 100 !== 0) {
-      setMessage("Enter points in 100-point increments, starting at 100.");
+      setMessage("pharmacist-redeem:enter_points_in_100_point_increments_starting_at_100_3b318d");
       return;
     }
     if (billAmount > 0 && amount > billAmount * 0.5) {
-      setMessage("Redemption can cover up to 50% of the bill.");
+      setMessage("pharmacist-redeem:redemption_can_cover_up_to_50_of_the_bill_69751e");
       return;
     }
     setMessage(
-      "Redemption is ready to submit when the redemption API is connected.",
+      "pharmacist-redeem:redemption_is_ready_to_submit_when_the_redemption_api_is_connecte_c970d5",
     );
   };
 
@@ -59,15 +59,13 @@ export default function RedeemScreen() {
           <Header
             onBack={() => router.back()}
           />
-          <Text style={styles.kicker}>REDEEM POINTS</Text>
-          <Text style={styles.title}>Apply points to a customer bill.</Text>
+          <Text style={styles.kicker}>{"pharmacist-redeem:redeem_points_408790"}</Text>
+          <Text style={styles.title}>{"pharmacist-redeem:apply_points_to_a_customer_bill_cadf3b"}</Text>
           <Text style={styles.body}>
-            Verify the customer first. 100 points equals NPR 100, with a maximum
-            of 50% of the bill.
-          </Text>
+            {"pharmacist-redeem:verify_the_customer_first_100_points_equals_npr_100_with_a_maximu_ccff22"}</Text>
           <View style={styles.card}>
             <Field
-              label="Customer phone number"
+              label="pharmacist-redeem:customer_phone_number_e898bb"
               value={phone}
               onChangeText={setPhone}
               placeholder="+977 9800000000"
@@ -75,22 +73,21 @@ export default function RedeemScreen() {
               onLightSurface
             />
             <PrimaryButton
-              label="Verify customer"
+              label="pharmacist-redeem:verify_customer_f3c2c0"
               onPress={verifyCustomer}
               disabled={verified}
             />
             {verified ? (
-              <Text style={styles.verified}>Customer verified</Text>
+              <Text style={styles.verified}>{"pharmacist-redeem:customer_verified_60dc6d"}</Text>
             ) : null}
           </View>
           {verified ? (
             <View style={styles.card}>
-              <Text style={styles.balance}>Available balance</Text>
+              <Text style={styles.balance}>{"pharmacist-redeem:available_balance_adba40"}</Text>
               <Text style={styles.balanceValue}>
-                Backend balance will appear here
-              </Text>
+                {"pharmacist-redeem:backend_balance_will_appear_here_af1c1f"}</Text>
               <Field
-                label="Bill total (NPR)"
+                label="pharmacist-redeem:bill_total_npr_39dd42"
                 value={bill}
                 onChangeText={setBill}
                 placeholder="1000"
@@ -98,14 +95,14 @@ export default function RedeemScreen() {
                 onLightSurface
               />
               <Field
-                label="Points to redeem"
+                label="pharmacist-redeem:points_to_redeem_134b22"
                 value={points}
                 onChangeText={setPoints}
                 placeholder="100"
                 keyboardType="number-pad"
                 onLightSurface
               />
-              <PrimaryButton label="Confirm redemption" onPress={redeem} />
+              <PrimaryButton label="pharmacist-redeem:confirm_redemption_5283f2" onPress={redeem} />
             </View>
           ) : null}
           {message ? <Notice>{message}</Notice> : null}

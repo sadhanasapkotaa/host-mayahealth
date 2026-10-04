@@ -82,6 +82,8 @@ export function createLocalizedComponents(useLanguage: UseLanguageFn) {
     const devanagariStyle: TextStyle | null = isDevanagari
       ? {
           fontFamily: devanagariFamily(flatStyle),
+          textTransform: "none",
+          letterSpacing: 0,
           ...(flatStyle?.lineHeight
             ? { lineHeight: devanagariLineHeight(flatStyle) }
             : {}),
@@ -129,6 +131,8 @@ export function createLocalizedComponents(useLanguage: UseLanguageFn) {
     const devanagariStyle: TextStyle | null = isDevanagari
       ? {
           fontFamily: devanagariFamily(flatStyle),
+          textTransform: "none",
+          letterSpacing: 0,
         }
       : null;
 
@@ -192,7 +196,7 @@ export function createLocalizedComponents(useLanguage: UseLanguageFn) {
 
     return (
       <View
-        accessibilityLabel={t("App language")}
+        accessibilityLabel={t("common:appLanguage")}
         style={[
           styles.container,
           tone === "default" && styles.lightContainer,
@@ -201,8 +205,8 @@ export function createLocalizedComponents(useLanguage: UseLanguageFn) {
       >
         {(
           [
-            ["en", "English", "Use English"],
-            ["ne", "नेपाली", "Use Nepali"],
+            ["en", "common:english", "common:useEnglish"],
+            ["ne", "common:nepali", "common:useNepali"],
           ] as const
         ).map(([value, label, accessibilityLabel]) => (
           <LocalizedPressable

@@ -26,7 +26,7 @@ export default function OtpScreen() {
   const [error, setError] = useState("");
 
   const verify = () => {
-    setError("SMS verification is not connected yet.");
+    setError("pharmacist-otp:sms_verification_is_not_connected_yet_1560c1");
   };
 
   if (demoSkipOtp)
@@ -53,16 +53,15 @@ export default function OtpScreen() {
         >
           <Header onBack={() => router.back()} />
 
-          <Text style={styles.kicker}>OTP VERIFICATION</Text>
+          <Text style={styles.kicker}>{"pharmacist-otp:otp_verification_8a3557"}</Text>
 
-          <Text style={styles.title}>Confirm their phone number.</Text>
+          <Text style={styles.title}>{"pharmacist-otp:confirm_their_phone_number_c682e7"}</Text>
 
           <Text style={styles.body}>
-            SMS verification is not connected yet. No code has been sent.
-          </Text>
+            {"pharmacist-otp:sms_verification_is_not_connected_yet_no_code_has_been_sent_90e9b8"}</Text>
 
           <Field
-            label="Verification code"
+            label="pharmacist-otp:verification_code_80f2f2"
             value={code}
             onChangeText={(value) => {
               setCode(value.replace(/\D/g, ""));
@@ -76,7 +75,7 @@ export default function OtpScreen() {
           {error ? <Notice>{error}</Notice> : null}
 
           <PrimaryButton
-            label="Verification unavailable"
+            label="pharmacist-otp:verification_unavailable_8bc328"
             onPress={verify}
             disabled
           />

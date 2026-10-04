@@ -1,4 +1,5 @@
 @import "tailwindcss";
+
 @import "../../../packages/theme/src/theme.css";
 
 @theme inline {
@@ -547,9 +548,9 @@ body {
     display: none;
   }
 
-  .language-toggle {
-    display: none;
-  }
+  .language-toggle { display: flex; }
+  .topbar img { width: 140px; height: auto; }
+  .topbar-actions { gap: 8px; }
 
   .hero-card {
     padding: 2rem 1.5rem;
@@ -953,3 +954,20 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--ring); outline-
 .topbar button:focus-visible, .care-sidebar a:focus-visible { outline-color: var(--action); }
 ::selection { background: var(--selected); color: var(--foreground); }
 * { scrollbar-color: var(--border) var(--background); }
+
+html[lang="ne"] body {
+  font-family: var(--font-devanagari), var(--font-sans), sans-serif;
+  line-height: 1.65;
+}
+
+html[lang="ne"] :is(button, label, a, th, h1, h2, h3, p, span) {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+html[lang="ne"] :is(button, th, label) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+html[lang="ne"] .font-serif { font-family: var(--font-devanagari), var(--font-gilroy), sans-serif; }

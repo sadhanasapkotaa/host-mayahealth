@@ -1,0 +1,19 @@
+{
+  "enter_your_phone_number_fe2078": "आफ्नो फोन नम्बर लेख्नुहोस्।",
+  "enter_a_valid_10_digit_mobile_number_ad201a": "१० अङ्कको मान्य मोबाइल नम्बर लेख्नुहोस्।",
+  "enter_your_password_46affb": "आफ्नो पासवर्ड लेख्नुहोस्।",
+  "unable_to_connect_check_your_internet_connection_and_try_again_0d9f1a": "जडान हुन सकेन। इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।",
+  "incorrect_phone_number_or_password_965268": "फोन नम्बर वा पासवर्ड मिलेन।",
+  "no_account_found_with_that_phone_number_ea51e5": "यो फोन नम्बरमा खाता भेटिएन।",
+  "some_of_the_details_you_entered_aren_t_valid_ae94c9": "तपाईंले लेखेका केही विवरण मिलेनन्।",
+  "something_went_wrong_on_our_end_please_try_again_shortly_ddee7e": "हाम्रो प्रणालीमा समस्या भयो। केही समयपछि फेरि प्रयास गर्नुहोस्।",
+  "unable_to_continue_please_try_again_4c775d": "अगाडि बढ्न सकिएन। फेरि प्रयास गर्नुहोस्।",
+  "signing_you_in_10d063": "साइन इन हुँदैछ…",
+  "welcome_back_b80783": "फेरि स्वागत छ",
+  "sign_in_ada2e9": "साइन इन",
+  "access_your_secure_health_space_a65c21": "आफ्नो सुरक्षित स्वास्थ्य सेवा खोल्नुहोस्।",
+  "phone_number_8961d3": "फोन नम्बर",
+  "password_8be3c9": "पासवर्ड",
+  "enter_your_password_137816": "आफ्नो पासवर्ड लेख्नुहोस्",
+  "signing_in_c66b2a": "साइन इन हुँदैछ…"
+}

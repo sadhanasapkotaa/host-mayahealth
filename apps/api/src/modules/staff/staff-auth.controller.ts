@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Req,
   UseGuards,
@@ -22,6 +23,7 @@ import {
   ChangePasswordDto,
   StaffLoginDto,
   StaffTokenDto,
+  StaffPreferencesDto,
 } from './dto/staff-auth.dto.js';
 
 import { StaffJwtGuard } from './staff-jwt.guard.js';
@@ -35,6 +37,18 @@ export class StaffAuthController {
   constructor(
     private readonly staffAuthService: StaffAuthService,
   ) {}
+
+  @Get('preferences')
+  @UseGuards(StaffJwtGuard)
+  preferences(@Req() request: StaffRequest) {
+    return this.staffAuthService.preferences(request.user);
+  }
+
+  @Patch('preferences')
+  @UseGuards(StaffJwtGuard)
+  updatePreferences(@Req() request: StaffRequest, @Body() dto: StaffPreferencesDto) {
+    return this.staffAuthService.updatePreferences(request.user, dto);
+  }
 
   @Post('login')
   @HttpCode(HttpStatus.OK)

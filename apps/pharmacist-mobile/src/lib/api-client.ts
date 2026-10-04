@@ -219,7 +219,7 @@ class ApiClient {
         });
       } else {
         this.sessionExpiredHandler?.();
-        return Promise.reject(new Error("Session expired"));
+        return Promise.reject(new Error("pharmacist-api-client:session_expired_b82819"));
       }
     }
 

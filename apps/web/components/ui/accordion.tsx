@@ -1,3 +1,5 @@
+"use client";
+import { LocalizedValue } from "@/components/language/language-provider";
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion"
 import { cn } from "cn"
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react"
@@ -37,7 +39,7 @@ function AccordionTrigger({
         )}
         {...props}
       >
-        {children}
+        <LocalizedValue value={children} />
         <ChevronDownIcon data-slot="accordion-trigger-icon" className="pointer-events-none shrink-0 group-aria-expanded/accordion-trigger:hidden" />
         <ChevronUpIcon data-slot="accordion-trigger-icon" className="pointer-events-none hidden shrink-0 group-aria-expanded/accordion-trigger:inline" />
       </AccordionPrimitive.Trigger>
@@ -62,7 +64,7 @@ function AccordionContent({
           className
         )}
       >
-        {children}
+        <LocalizedValue value={children} />
       </div>
     </AccordionPrimitive.Panel>
   )

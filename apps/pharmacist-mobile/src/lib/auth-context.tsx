@@ -50,7 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsubscribe = apiClient.onSessionExpired(() => {
       staffSessionStore.getState().clear();
       queryClient.clear();
-      setSessionExpiredMessage("Your session expired. Please sign in again.");
+      setSessionExpiredMessage("pharmacist-auth-context:your_session_expired_please_sign_in_again_4b190c");
     });
 
     const appStateSubscription = AppState.addEventListener(

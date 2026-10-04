@@ -19,21 +19,19 @@ export default function WelcomeScreen() {
             source={whiteLogo}
             style={styles.logo}
             resizeMode="contain"
-            accessibilityLabel="Maya Pharmacy — Remembers You"
+            accessibilityLabel="mobile-auth:maya_pharmacy_remembers_you_521db6"
           />
-          <Text style={styles.title}>Maya Health</Text>
-          <Text style={styles.subtitle}>Your care, connected.</Text>
+          <Text style={styles.title}>{"mobile-auth:maya_health_8a2f15"}</Text>
+          <Text style={styles.subtitle}>{"mobile-auth:your_care_connected_ea824d"}</Text>
           <Text style={styles.description}>
-            Your personal health space for staying connected with your care,
-            activities, and Maya.
-          </Text>
+            {"mobile-auth:your_personal_health_space_for_staying_connected_with_your_care_a_4dc08f"}</Text>
 
           <Pressable
             style={({ pressed }) => [styles.button, pressed && styles.pressed]}
             onPress={() => router.push("/(auth)/login")}
             accessibilityRole="button"
           >
-            <Text style={styles.buttonText}>Sign in</Text>
+            <Text style={styles.buttonText}>{"mobile-auth:sign_in_ada2e9"}</Text>
           </Pressable>
         </View>
       </SafeAreaView>

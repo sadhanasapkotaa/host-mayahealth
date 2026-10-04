@@ -62,7 +62,7 @@ export default function AppLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Home",
+          title: "mobile-app:home_70f8bb",
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? "home" : "home-outline"}
@@ -76,7 +76,7 @@ export default function AppLayout() {
       <Tabs.Screen
         name="activities"
         options={{
-          title: "Activities",
+          title: "mobile-app:activities_e58f7f",
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? "checkmark-circle" : "checkmark-circle-outline"}
@@ -107,7 +107,7 @@ export default function AppLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: "Profile",
+          title: "mobile-app:profile_ff4fc0",
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? "person" : "person-outline"}

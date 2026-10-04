@@ -36,6 +36,9 @@ export class Staff {
 
   @Prop({ default: true })
   isActive: boolean;
+
+  @Prop({ type: String, enum: ['en', 'ne'] })
+  preferredLanguage?: 'en' | 'ne';
 }
 
 export const StaffSchema = SchemaFactory.createForClass(Staff);

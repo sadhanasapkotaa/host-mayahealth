@@ -1,3 +1,4 @@
+import { message as uiMessage } from "@mayahealth/i18n/core";
 import {
   LocalizedPressable as Pressable,
   LocalizedText as Text,
@@ -66,19 +67,19 @@ export default function ServiceSelectScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Header onBack={() => router.back()} />
-          <Text style={styles.kicker}>CUSTOMER VISIT</Text>
-          <Text style={styles.title}>What would you like to do?</Text>
+          <Text style={styles.kicker}>{"pharmacist-service-select:customer_visit_01bf2d"}</Text>
+          <Text style={styles.title}>{"pharmacist-service-select:what_would_you_like_to_do_7b5260"}</Text>
           {params.customerType === "demo" && (
-            <Notice>Demo enrollment. Phone number not verified.</Notice>
+            <Notice>{"pharmacist-service-select:demo_enrollment_phone_number_not_verified_b8b736"}</Notice>
           )}
           {params.customerName ? (
-            <Text style={styles.customer}>For {params.customerName}</Text>
+            <Text style={styles.customer}>{uiMessage("pharmacist-service-select:for_value_5f94c8", { v0: params.customerName })}</Text>
           ) : null}
           <View style={styles.cards}>
             <ServiceCard
               icon="heart-pulse"
-              title="Health Check"
-              description="Check health and vital measurements"
+              title="pharmacist-service-select:health_check_132e2f"
+              description="pharmacist-service-select:check_health_and_vital_measurements_11e374"
               onPress={() =>
                 router.push({
                   pathname: "/(app)/health-check",
@@ -88,8 +89,8 @@ export default function ServiceSelectScreen() {
             />
             <ServiceCard
               icon="pill"
-              title="Buy Medication"
-              description="Record a prescription and purchase"
+              title="pharmacist-service-select:record_medicines_a6cd97"
+              description="pharmacist-service-select:record_a_prescription_and_purchase_b4e713"
               onPress={() =>
                 router.push({
                   pathname: "/(app)/purchase",

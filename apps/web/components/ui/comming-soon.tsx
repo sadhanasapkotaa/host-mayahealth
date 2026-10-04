@@ -1,9 +1,11 @@
+"use client";
+import { LocalizedValue } from "@/components/language/language-provider";
 import { Sparkles } from "lucide-react";
 
 export function ComingSoon({
   title,
   copy,
-  label = "Coming soon",
+  label = "web-comming-soon:coming_soon_e4115b",
 }: {
   title: string;
   copy: string;
@@ -45,7 +47,7 @@ export function ComingSoon({
               <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
             </span>
 
-            {label}
+            <LocalizedValue value={label} />
           </span>
 
           <div
@@ -61,11 +63,11 @@ export function ComingSoon({
         {/* Content */}
         <div className="mt-7 max-w-xl">
           <h2 className="font-serif text-2xl tracking-tight sm:text-3xl">
-            {title}
+            <LocalizedValue value={title} />
           </h2>
 
           <p className="mt-3 text-sm leading-6 text-muted-foreground sm:text-base">
-            {copy}
+            <LocalizedValue value={copy} />
           </p>
         </div>
 
@@ -78,8 +80,7 @@ export function ComingSoon({
           </div>
 
           <p className="text-xs font-medium text-muted-foreground">
-            We&apos;re carefully preparing this for you.
-          </p>
+            <LocalizedValue value="web-comming-soon:we_re_carefully_preparing_this_for_you_4f74e1" /></p>
         </div>
       </div>
     </article>

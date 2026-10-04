@@ -1,3 +1,4 @@
+import { message as uiMessage } from "@mayahealth/i18n/core";
 import { reviewColors } from "@mayahealth/theme/tokens";
 import { useRef, useState } from "react";
 import {
@@ -35,10 +36,10 @@ type Enrolled = {
   phone: string;
 };
 const measurements: Array<{ key: Vitals; label: string; unit: string }> = [
-  { key: "pulse", label: "Pulse", unit: "bpm" },
-  { key: "randomBloodSugar", label: "Random blood sugar", unit: "mg/dL" },
-  { key: "weight", label: "Weight", unit: "kg" },
-  { key: "spo2", label: "Oxygen saturation (SpO2)", unit: "%" },
+  { key: "pulse", label: "pharmacist-enrollment-vitals:pulse_b3cc66", unit: "bpm" },
+  { key: "randomBloodSugar", label: "pharmacist-enrollment-vitals:random_blood_sugar_5b12fd", unit: "mg/dL" },
+  { key: "weight", label: "pharmacist-enrollment-vitals:weight_69c0b8", unit: "kg" },
+  { key: "spo2", label: "pharmacist-enrollment-vitals:oxygen_saturation_spo2_bfe955", unit: "%" },
 ];
 const palette = Colors.light;
 
@@ -67,15 +68,15 @@ export default function EnrollmentVitalsScreen() {
   async function save() {
     if (submitting.current || enrolled || !demoSkipOtp) return;
     if (!name.trim()) {
-      setError("Enter the customer's name.");
+      setError("pharmacist-enrollment-vitals:enter_the_customer_s_name_b359a7");
       return;
     }
     if (!/^9\d{9}$/.test(phone.replace(/\D/g, ""))) {
-      setError("Enter a valid 10-digit mobile number.");
+      setError("pharmacist-enrollment-vitals:enter_a_valid_10_digit_mobile_number_ad201a");
       return;
     }
     if (Boolean(values.systolic.trim()) !== Boolean(values.diastolic.trim())) {
-      setError("Enter both blood pressure readings or leave both blank.");
+      setError("pharmacist-enrollment-vitals:enter_both_blood_pressure_readings_or_leave_both_blank_d05ebb");
       return;
     }
     const vitals: Partial<Record<Vitals, number>> = {};
@@ -90,8 +91,8 @@ export default function EnrollmentVitalsScreen() {
       ) {
         setError(
           key === "spo2"
-            ? "Oxygen saturation must be between 0 and 100%."
-            : "Readings must be positive numbers. Leave unmeasured readings blank.",
+            ? "pharmacist-enrollment-vitals:oxygen_saturation_must_be_between_0_and_100_46f191"
+            : "pharmacist-enrollment-vitals:readings_must_be_positive_numbers_leave_unmeasured_readings_blank_573348",
         );
         return;
       }
@@ -118,7 +119,7 @@ export default function EnrollmentVitalsScreen() {
       setError(
         cause instanceof Error
           ? cause.message
-          : "Could not save enrollment. Try again.",
+          : "pharmacist-enrollment-vitals:could_not_save_enrollment_try_again_a7f163",
       );
     } finally {
       submitting.current = false;
@@ -132,13 +133,13 @@ export default function EnrollmentVitalsScreen() {
         <Text style={styles.label}>{label}</Text>
         <View style={styles.inputRow}>
           <TextInput
-            accessibilityLabel={`${label}, ${unit}`}
+            accessibilityLabel={uiMessage("pharmacist-enrollment-vitals:value_value_536703", { v0: label, v1: unit })}
             style={styles.input}
             value={values[key]}
             onChangeText={(value) =>
               setValues((previous) => ({ ...previous, [key]: value }))
             }
-            placeholder="Not measured"
+            placeholder="pharmacist-enrollment-vitals:not_measured_6e95bd"
             keyboardType="decimal-pad"
             editable={!busy && !enrolled}
           />
@@ -160,29 +161,27 @@ export default function EnrollmentVitalsScreen() {
             contentContainerStyle={styles.content}
           >
             <Header onBack={() => router.back()} />
-            <Text style={styles.title}>Enroll customer</Text>
+            <Text style={styles.title}>{"pharmacist-enrollment-vitals:enroll_customer_9b79f0"}</Text>
             <Text style={styles.copy}>
-              Add their details and today's readings. Leave anything not
-              measured blank.
-            </Text>
+              {"pharmacist-enrollment-vitals:add_their_details_and_today_s_readings_leave_anything_not_measure_c2a3fb"}</Text>
             {!demoSkipOtp && (
-              <Notice>Demo enrollment is unavailable in this build.</Notice>
+              <Notice>{"pharmacist-enrollment-vitals:demo_enrollment_is_unavailable_in_this_build_3b6131"}</Notice>
             )}
             <View style={styles.form}>
-              <Text style={styles.section}>Customer details</Text>
-              <Text style={styles.label}>Full name</Text>
+              <Text style={styles.section}>{"pharmacist-enrollment-vitals:customer_details_8bded5"}</Text>
+              <Text style={styles.label}>{"pharmacist-enrollment-vitals:full_name_eeb692"}</Text>
               <TextInput
-                accessibilityLabel="Customer full name"
+                accessibilityLabel="pharmacist-enrollment-vitals:customer_full_name_5504b9"
                 value={name}
                 onChangeText={setName}
-                placeholder="Enter name"
+                placeholder="pharmacist-enrollment-vitals:enter_name_5df859"
                 style={styles.textInput}
                 editable={!busy && !enrolled}
                 maxLength={120}
               />
-              <Text style={styles.label}>Mobile number</Text>
+              <Text style={styles.label}>{"pharmacist-enrollment-vitals:mobile_number_8e5c12"}</Text>
               <TextInput
-                accessibilityLabel="Customer mobile number"
+                accessibilityLabel="pharmacist-enrollment-vitals:customer_mobile_number_b71fff"
                 value={phone}
                 onChangeText={setPhone}
                 keyboardType="phone-pad"
@@ -191,19 +190,18 @@ export default function EnrollmentVitalsScreen() {
                 maxLength={20}
               />
               <Text style={styles.note}>
-                Demo: phone number remains unverified.
-              </Text>
+                {"pharmacist-enrollment-vitals:demo_phone_number_remains_unverified_37f15a"}</Text>
               <View style={styles.divider} />
               <Text style={styles.section}>
-                Vital signs <Text style={styles.note}>Optional</Text>
+                {"pharmacist-enrollment-vitals:vital_signs_d773f8"}<Text style={styles.note}>{"pharmacist-enrollment-vitals:optional_0c6c41"}</Text>
               </Text>
-              <Text style={styles.label}>Blood pressure</Text>
+              <Text style={styles.label}>{"pharmacist-enrollment-vitals:blood_pressure_d107bf"}</Text>
               <View style={styles.bp}>
                 <View style={styles.bpField}>
-                  {measurement("systolic", "Systolic", "mmHg")}
+                  {measurement("systolic", "pharmacist-enrollment-vitals:systolic_9b2c3e", "mmHg")}
                 </View>
                 <View style={styles.bpField}>
-                  {measurement("diastolic", "Diastolic", "mmHg")}
+                  {measurement("diastolic", "pharmacist-enrollment-vitals:diastolic_2d173b", "mmHg")}
                 </View>
               </View>
               {measurements.map(({ key, label, unit }) =>
@@ -212,19 +210,17 @@ export default function EnrollmentVitalsScreen() {
             </View>
             {error && <Notice tone="error">{error}</Notice>}
             {enrolled && (
-              <Notice tone="success">
-                Customer enrolled. Maya ID: {enrolled.mayaId}
-              </Notice>
+              <Notice tone="success">{uiMessage("pharmacist-enrollment-vitals:customer_enrolled_maya_id_value_feb33c", { v0: enrolled.mayaId })}</Notice>
             )}
           </ScrollView>
           <View style={styles.footer}>
             <PrimaryButton
               label={
                 enrolled
-                  ? "Continue to services"
+                  ? "pharmacist-enrollment-vitals:continue_to_services_9db8d5"
                   : busy
-                    ? "Saving enrollment"
-                    : "Create Maya ID"
+                    ? "pharmacist-enrollment-vitals:saving_enrollment_9a9e35"
+                    : "pharmacist-enrollment-vitals:create_maya_id_6c5b9e"
               }
               disabled={busy || !demoSkipOtp}
               onPress={

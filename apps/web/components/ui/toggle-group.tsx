@@ -1,4 +1,5 @@
-"use client"
+"use client";
+import { LocalizedValue } from "@/components/language/language-provider";
 
 import * as React from "react"
 import { Toggle as TogglePrimitive } from "@base-ui/react/toggle"
@@ -50,7 +51,7 @@ function ToggleGroup({
       <ToggleGroupContext.Provider
         value={{ variant, size, spacing, orientation }}
       >
-        {children}
+        <LocalizedValue value={children} />
       </ToggleGroupContext.Provider>
     </ToggleGroupPrimitive>
   )
@@ -81,7 +82,7 @@ function ToggleGroupItem({
       )}
       {...props}
     >
-      {children}
+      <LocalizedValue value={children} />
     </TogglePrimitive>
   )
 }

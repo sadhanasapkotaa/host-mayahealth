@@ -15,13 +15,12 @@ export default function StaffListScreen() {
         <Header
           onBack={() => router.back()}
         />
-        <Text style={styles.title}>Pharmacy staff</Text>
+        <Text style={styles.title}>{"pharmacist-staff-list:pharmacy_staff_3cf94d"}</Text>
         <Text style={styles.body}>
-          Everyone added to this pharmacy appears here.
-        </Text>
+          {"pharmacist-staff-list:everyone_added_to_this_pharmacy_appears_here_956427"}</Text>
         <View style={styles.card}>
           <Text style={styles.name}>Test Admin</Text>
-          <Text style={styles.meta}>Administrator · Active</Text>
+          <Text style={styles.meta}>{"pharmacist-staff-list:administrator_active_4cca50"}</Text>
         </View>
       </ScrollView>
     </Screen>

@@ -1,0 +1,17 @@
+{
+  "blood_pressure_a8127d": "रक्तचाप",
+  "random_blood_sugar_a436b8": "रगतमा चिनीको मात्रा (अनियमित समय)",
+  "a_verified_customer_is_required_to_save_a_health_screening_22b356": "स्वास्थ्य जाँच सुरक्षित गर्न ग्राहक पुष्टि गर्नुपर्छ।",
+  "could_not_save_this_screening_try_again_e7a329": "यो स्वास्थ्य जाँच सुरक्षित गर्न सकिएन। फेरि प्रयास गर्नुहोस्।",
+  "health_check_complete_b12f94": "स्वास्थ्य जाँच पूरा भयो",
+  "the_health_check_has_been_recorded_successfully_n_nwould_you_like_c1aecf": "स्वास्थ्य जाँच सुरक्षित भयो।\\n\\nके तपाईं औषधि पनि खरिद गर्न चाहनुहुन्छ?",
+  "record_medicines_a6cd97": "औषधि अभिलेख गर्नुहोस्",
+  "skip_go_home_d59cb2": "छोडेर गृहपृष्ठमा जानुहोस्",
+  "health_snapshot_6ef23e": "स्वास्थ्य विवरण",
+  "today_s_measurements_8b7185": "आजका मापनहरू",
+  "review_the_screening_values_with_the_customer_before_continuing_9a1228": "जारी राख्नुअघि स्वास्थ्य जाँचका नतिजा ग्राहकसँग समीक्षा गर्नुहोस्।",
+  "value_c0ba24": "/ {v0}",
+  "these_are_screening_measurements_not_a_diagnosis_53869f": "यी स्वास्थ्य जाँचका मापन हुन्, निदान होइनन्।",
+  "saving_screening_cf5391": "स्वास्थ्य जाँच सुरक्षित हुँदैछ…",
+  "continue_to_record_medicines_bc1db3": "औषधि अभिलेख गर्न अगाडि बढ्नुहोस्"
+}

@@ -1,3 +1,5 @@
+"use client";
+import { LocalizedValue, useLanguage } from "@/components/language/language-provider";
 import * as React from "react"
 import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
@@ -5,9 +7,10 @@ import { cn } from "cn"
 import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
 
 function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
+  const { localize } = useLanguage();
   return (
     <nav
-      aria-label="breadcrumb"
+      aria-label={localize("web-breadcrumb:breadcrumb_6e5ce5")}
       data-slot="breadcrumb"
       className={cn(className)}
       {...props}
@@ -84,9 +87,9 @@ function BreadcrumbSeparator({
       className={cn("[&>svg]:size-3.5", className)}
       {...props}
     >
-      {children ?? (
+      <LocalizedValue value={children ?? (
         <ChevronRightIcon />
-      )}
+      )} />
     </li>
   )
 }
@@ -108,7 +111,7 @@ function BreadcrumbEllipsis({
     >
       <MoreHorizontalIcon
       />
-      <span className="sr-only">More</span>
+      <span className="sr-only"><LocalizedValue value="web-breadcrumb:more_4bab2d" /></span>
     </span>
   )
 }

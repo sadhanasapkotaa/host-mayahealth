@@ -1,3 +1,4 @@
+import { message as uiMessage } from "@mayahealth/i18n/core";
 import {
   LocalizedPressable as Pressable,
   LocalizedText as Text,
@@ -56,7 +57,7 @@ export function Header({
         source={logoHorizontalInverse}
         style={styles.logo}
         resizeMode="contain"
-        accessibilityLabel={t("Maya Health logo")}
+        accessibilityLabel={t("pharmacist-enrollment-primitives:maya_health_logo_defa9f")}
       />
     </View>
   );
@@ -77,7 +78,7 @@ export function BackButton({ onPress }: { onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Go back"
+      accessibilityLabel="pharmacist-enrollment-primitives:go_back_e84712"
       onPress={onPress}
       style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
     >
@@ -86,7 +87,7 @@ export function BackButton({ onPress }: { onPress: () => void }) {
         size={19}
         color={palette.accent}
       />
-      <Text style={styles.backButtonLabel}>Back</Text>
+      <Text style={styles.backButtonLabel}>{"pharmacist-enrollment-primitives:back_b52b36"}</Text>
     </Pressable>
   );
 }
@@ -155,6 +156,7 @@ export function Field({
   secureTextEntry = false,
   onLightSurface = false,
   leadingIcon,
+  compact = false,
 }: {
   label: string;
   value: string;
@@ -166,6 +168,7 @@ export function Field({
   /** Set when the field sits on a light card instead of the navy screen. */
   onLightSurface?: boolean;
   leadingIcon?: ComponentProps<typeof MaterialCommunityIcons>["name"];
+  compact?: boolean;
 }) {
   const { t } = useLanguage();
   const input = (
@@ -178,12 +181,12 @@ export function Field({
       keyboardType={keyboardType}
       maxLength={maxLength}
       secureTextEntry={secureTextEntry}
-      style={[styles.input, leadingIcon && styles.inputBare]}
+      style={[styles.input, compact && { minWidth: 0, width: "100%" }, leadingIcon && styles.inputBare]}
     />
   );
 
   return (
-    <View style={styles.field}>
+    <View style={[styles.field, compact && { flex: 1, minWidth: 0 }]}>
       <Text
         style={[styles.fieldLabel, onLightSurface && styles.fieldLabelOnLight]}
       >
@@ -238,7 +241,7 @@ export function Notice({
 export function Progress({ step }: { step: number }) {
   const { t } = useLanguage();
   return (
-    <View accessibilityLabel={t(`Step ${step} of 4`)} style={styles.progress}>
+    <View accessibilityLabel={t(uiMessage("pharmacist-enrollment-primitives:step_value_of_4_37ed14", { v0: step }))} style={styles.progress}>
       <View style={[styles.progressFill, { width: `${step * 25}%` }]} />
     </View>
   );

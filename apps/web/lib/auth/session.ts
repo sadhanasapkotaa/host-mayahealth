@@ -8,6 +8,7 @@ export function saveSession(session: Session) {
     "maya_member",
     JSON.stringify(session.member),
   );
+  window.dispatchEvent(new Event("maya-session-changed"));
 }
 
 export function getMember(): Member | null {

@@ -13,21 +13,21 @@ import { File } from "expo-file-system";
 function extractionMessage(code: string) {
   const messages: Record<string, string> = {
     SYNTHETIC_ONLY:
-      "Use a synthetic sample. Real patient prescriptions are not allowed in this demo.",
+      "pharmacist-prescription-client:use_a_synthetic_sample_real_patient_prescriptions_are_not_allowed_dab209",
     EXTRACTION_DISABLED:
-      "Prescription reading is unavailable. Enter the medication manually.",
+      "pharmacist-prescription-client:prescription_reading_is_unavailable_enter_the_medication_manually_ee6992",
     RATE_LIMITED:
-      "The reading limit was reached. Try later or enter the prescription manually.",
+      "pharmacist-prescription-client:the_reading_limit_was_reached_try_later_or_enter_the_prescription_fa2b60",
     EXTRACTION_IN_PROGRESS:
-      "A prescription is already being read. Wait for it to finish.",
-    JPEG_REQUIRED: "Use a JPEG prescription image.",
+      "pharmacist-prescription-client:a_prescription_is_already_being_read_wait_for_it_to_finish_33ffab",
+    JPEG_REQUIRED: "pharmacist-prescription-client:use_a_jpeg_prescription_image_c9e32c",
     INVALID_IMAGE:
-      "The image could not be opened. Scan a clearer prescription photo.",
-    MODEL_TIMEOUT: "Reading took too long. Review manually or scan again.",
-    INCOMPLETE_OUTPUT: "Reading did not finish. Review manually or scan again.",
+      "pharmacist-prescription-client:the_image_could_not_be_opened_scan_a_clearer_prescription_photo_b43d4c",
+    MODEL_TIMEOUT: "pharmacist-prescription-client:reading_took_too_long_review_manually_or_scan_again_414da9",
+    INCOMPLETE_OUTPUT: "pharmacist-prescription-client:reading_did_not_finish_review_manually_or_scan_again_fc7c73",
   };
   return (
-    messages[code] ?? "Could not finish reading. Review manually or try again."
+    messages[code] ?? "pharmacist-prescription-client:could_not_finish_reading_review_manually_or_try_again_59c841"
   );
 }
 
@@ -38,9 +38,9 @@ export async function streamPrescription(
   onEvent: (event: ExtractionEvent) => void,
 ) {
   const tokens = await apiClient.getStoredTokens();
-  if (!tokens) throw new Error("Sign in before scanning.");
+  if (!tokens) throw new Error("pharmacist-prescription-client:sign_in_before_scanning_92b2ff");
   const token = await apiClient.silentRefresh(tokens.refreshToken);
-  if (!token) throw new Error("Sign in again before scanning.");
+  if (!token) throw new Error("pharmacist-prescription-client:sign_in_again_before_scanning_2b51d1");
   const form = new FormData();
   if (Platform.OS === "web")
     form.append("file", await (await fetch(uri)).blob(), "prescription.jpg");
@@ -104,7 +104,7 @@ export async function streamPrescription(
   }
   if (!response.body)
     throw new Error(
-      "Streaming is unavailable. Enter the prescription manually.",
+      "pharmacist-prescription-client:streaming_is_unavailable_enter_the_prescription_manually_51d271",
     );
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -118,7 +118,7 @@ export async function streamPrescription(
       if (done) break;
       pending += decoder.decode(value, { stream: true });
       if (pending.length > 128_000)
-        throw new Error("Invalid extraction stream.");
+        throw new Error("pharmacist-prescription-client:invalid_extraction_stream_30a33d");
       let boundary;
       while ((boundary = pending.indexOf("\n\n")) >= 0) {
         const packet = pending.slice(0, boundary);
@@ -135,10 +135,10 @@ export async function streamPrescription(
           !Number.isInteger(event.seq) ||
           typeof event.requestId !== "string"
         )
-          throw new Error("Invalid extraction stream.");
+          throw new Error("pharmacist-prescription-client:invalid_extraction_stream_30a33d");
         if (!requestId) {
           if (event.type !== "accepted")
-            throw new Error("Invalid extraction stream.");
+            throw new Error("pharmacist-prescription-client:invalid_extraction_stream_30a33d");
           requestId = event.requestId;
         }
         if (event.requestId !== requestId || event.seq <= sequence) continue;
@@ -154,7 +154,7 @@ export async function streamPrescription(
       }
     }
     if (!complete)
-      throw new Error("Reading did not finish. Review manually or retry.");
+      throw new Error("pharmacist-prescription-client:reading_did_not_finish_review_manually_or_retry_3fc227");
   } finally {
     await reader.cancel().catch(() => undefined);
   }

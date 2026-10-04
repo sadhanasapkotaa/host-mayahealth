@@ -1,11 +1,12 @@
+import { errorKey } from "@mayahealth/i18n/core";
+import { LocalizedPressable as Pressable } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import { useState } from "react";
 import {
   Image,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
-  ScrollView,
+ScrollView,
   StyleSheet,
   View,
 } from "react-native";
@@ -35,11 +36,11 @@ export default function LoginScreen() {
     setError("");
     const number = phoneNumber.replace(/\D/g, "");
     if (!/^9\d{9}$/.test(number)) {
-      setError("Enter a valid 10-digit mobile number.");
+      setError("mobile-login:enter_a_valid_10_digit_mobile_number_ad201a");
       return;
     }
     if (!password) {
-      setError("Enter your password.");
+      setError("mobile-login:enter_your_password_46affb");
       return;
     }
 
@@ -51,9 +52,9 @@ export default function LoginScreen() {
       router.replace("/(app)");
     } catch (error: any) {
       const message = error?.response?.data?.message;
-      if (Array.isArray(message)) setError(message[0]);
-      else if (typeof message === "string") setError(message);
-      else setError("Unable to sign in. Please try again.");
+      if (Array.isArray(message)) setError(errorKey(message[0]));
+      else if (typeof message === "string") setError(errorKey(message));
+      else setError("mobile-login:unable_to_sign_in_please_try_again_95b633");
     } finally {
       setLoading(false);
     }
@@ -77,15 +78,14 @@ export default function LoginScreen() {
                 source={whiteLogo}
                 style={styles.logo}
                 resizeMode="contain"
-                accessibilityLabel="Maya Pharmacy — Remembers You"
+                accessibilityLabel="mobile-login:maya_pharmacy_remembers_you_521db6"
               />
-              <Text style={styles.title}>Sign in</Text>
+              <Text style={styles.title}>{"mobile-login:sign_in_ada2e9"}</Text>
               <Text style={styles.description}>
-                Use your phone number and password to continue.
-              </Text>
+                {"mobile-login:use_your_phone_number_and_password_to_continue_944aaf"}</Text>
 
               <View style={styles.form}>
-                <Text style={styles.label}>Phone number</Text>
+                <Text style={styles.label}>{"mobile-login:phone_number_8961d3"}</Text>
                 <TextInput
                   value={phoneNumber}
                   onChangeText={(value) => {
@@ -101,17 +101,17 @@ export default function LoginScreen() {
                   textContentType="telephoneNumber"
                   style={styles.input}
                   returnKeyType="next"
-                  accessibilityLabel="Phone number"
+                  accessibilityLabel="mobile-login:phone_number_8961d3"
                 />
 
-                <Text style={styles.label}>Password</Text>
+                <Text style={styles.label}>{"mobile-login:password_8be3c9"}</Text>
                 <TextInput
                   value={password}
                   onChangeText={(value) => {
                     setPassword(value);
                     setError("");
                   }}
-                  placeholder="Enter your password"
+                  placeholder="mobile-login:enter_your_password_137816"
                   placeholderTextColor={palette.textSecondary}
                   secureTextEntry
                   autoCapitalize="none"
@@ -120,7 +120,7 @@ export default function LoginScreen() {
                   style={styles.input}
                   returnKeyType="done"
                   onSubmitEditing={submit}
-                  accessibilityLabel="Password"
+                  accessibilityLabel="mobile-login:password_8be3c9"
                 />
 
                 {error ? (
@@ -140,7 +140,7 @@ export default function LoginScreen() {
                   accessibilityRole="button"
                 >
                   <Text style={styles.buttonText}>
-                    {loading ? "Signing in…" : "Sign in"}
+                    {loading ? "mobile-login:signing_in_c66b2a" : "mobile-login:sign_in_ada2e9"}
                   </Text>
                 </Pressable>
               </View>

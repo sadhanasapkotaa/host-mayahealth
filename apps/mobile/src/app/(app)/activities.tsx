@@ -1,3 +1,4 @@
+import { message as uiMessage } from "@mayahealth/i18n/core";
 import { fontFamilies } from "@mayahealth/theme";
 import { Screen } from "@mayahealth/theme/components";
 import { colors, radius, spacing } from "@/constants/theme";
@@ -27,7 +28,7 @@ export default function ActivitiesScreen() {
       setRecords(nextRecords);
       setRewards(nextRewards);
     } catch {
-      setMessage("Unable to load your activity right now.");
+      setMessage("mobile-activities:unable_to_load_your_activity_right_now_e5e156");
     } finally {
       setLoading(false);
     }
@@ -43,10 +44,10 @@ export default function ActivitiesScreen() {
         type: "check-in",
         recordDate: new Date().toISOString(),
       });
-      setMessage("Your check-in was saved.");
+      setMessage("mobile-activities:your_check_in_was_saved_1b9aca");
       await load();
     } catch {
-      setMessage("We couldn't save your check-in.");
+      setMessage("mobile-activities:we_couldn_t_save_your_check_in_827535");
     }
   }
 
@@ -58,28 +59,25 @@ export default function ActivitiesScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.eyebrow}>YOUR JOURNEY</Text>
-          <Text style={styles.title}>Activities</Text>
+          <Text style={styles.eyebrow}>{"mobile-activities:your_journey_1875e5"}</Text>
+          <Text style={styles.title}>{"mobile-activities:activities_e58f7f"}</Text>
           <Text style={styles.subtitle}>
-            Small steps can make a meaningful difference to your health.
-          </Text>
+            {"mobile-activities:small_steps_can_make_a_meaningful_difference_to_your_health_eb4560"}</Text>
           <View style={styles.progress}>
             <View>
-              <Text style={styles.progressEyebrow}>YOUR REWARDS</Text>
+              <Text style={styles.progressEyebrow}>{"mobile-activities:your_rewards_f1357f"}</Text>
               <Text style={styles.progressTitle}>
-                {rewards?.tier ?? "Your journey"}
+                {rewards?.tier ?? "mobile-activities:your_journey_8379d0"}
               </Text>
-              <Text style={styles.progressText}>
-                {rewards?.points ?? 0} points earned
-              </Text>
+              <Text style={styles.progressText}>{uiMessage("mobile-activities:value_points_earned_5197c0", { v0: rewards?.points ?? 0 })}</Text>
             </View>
             <Text style={styles.points}>{rewards?.points ?? "—"}</Text>
           </View>
           {message ? <Text style={styles.message}>{message}</Text> : null}
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Health records</Text>
+            <Text style={styles.sectionTitle}>{"mobile-activities:health_records_8061bb"}</Text>
             <Text style={styles.count}>
-              {loading ? "Loading" : `${records.length} records`}
+              {loading ? "mobile-activities:loading_8f26c6" : uiMessage("mobile-activities:value_records_26f499", { v0: records.length })}
             </Text>
           </View>
           <View style={styles.card}>
@@ -95,19 +93,18 @@ export default function ActivitiesScreen() {
                   <View style={{ flex: 1 }}>
                     <Text style={styles.rowTitle}>{record.title}</Text>
                     <Text style={styles.rowMeta}>
-                      {record.type ?? "Health record"}
+                      {record.type ?? "mobile-activities:health_record_a9637a"}
                     </Text>
                   </View>
                 </View>
               ))
             ) : (
               <Text style={styles.empty}>
-                No records yet. Start with a daily check-in.
-              </Text>
+                {"mobile-activities:no_records_yet_start_with_a_daily_check_in_e76cd1"}</Text>
             )}
           </View>
           <Pressable style={styles.button} onPress={logCheckIn}>
-            <Text style={styles.buttonText}>Log today&apos;s check-in</Text>
+            <Text style={styles.buttonText}>{"mobile-activities:log_today_s_check_in_735f81"}</Text>
           </Pressable>
         </ScrollView>
       </SafeAreaView>

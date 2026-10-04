@@ -1,4 +1,5 @@
-"use client"
+"use client";
+import { LocalizedValue } from "@/components/language/language-provider";
 
 import * as React from "react"
 import { cn } from "cn"
@@ -126,7 +127,7 @@ function Carousel({
         data-slot="carousel"
         {...props}
       >
-        {children}
+        <LocalizedValue value={children} />
       </div>
     </CarouselContext.Provider>
   )
@@ -196,7 +197,7 @@ function CarouselPrevious({
       {...props}
     >
       <ChevronLeftIcon />
-      <span className="sr-only">Previous slide</span>
+      <span className="sr-only"><LocalizedValue value="web-carousel:previous_slide_8e5351" /></span>
     </Button>
   )
 }
@@ -226,7 +227,7 @@ function CarouselNext({
       {...props}
     >
       <ChevronRightIcon />
-      <span className="sr-only">Next slide</span>
+      <span className="sr-only"><LocalizedValue value="web-carousel:next_slide_a4cf97" /></span>
     </Button>
   )
 }

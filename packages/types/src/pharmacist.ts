@@ -10,6 +10,7 @@ export interface StaffUser {
   pharmacyName: string;
   role: string;
   mustChangePassword?: boolean;
+  preferredLanguage?: 'en' | 'ne';
 }
 
 export interface AuthResponse extends AuthTokens {

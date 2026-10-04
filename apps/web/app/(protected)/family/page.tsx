@@ -1,4 +1,6 @@
 "use client";
+import { message as uiMessage } from "@mayahealth/i18n/core";
+import { LocalizedValue } from "@/components/language/language-provider";
 
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "@/lib/api/client";
@@ -35,7 +37,7 @@ export default function FamilyPage() {
       setMembers(await api<FamilyMember[]>("/members/family"));
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to load family members",
+        err instanceof Error ? err.message : "web-family:unable_to_load_family_members_b98ca8",
       );
     } finally {
       setLoading(false);
@@ -70,7 +72,7 @@ export default function FamilyPage() {
       await loadFamily();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to create family member",
+        err instanceof Error ? err.message : "web-family:unable_to_create_family_member_ebad4e",
       );
     } finally {
       setSaving(false);
@@ -80,123 +82,114 @@ export default function FamilyPage() {
   return (
     <main className="flex flex-col gap-8">
       <section>
-        <p className="eyebrow">Family</p>
+        <p className="eyebrow"><LocalizedValue value="web-family:family_4efb6c" /></p>
         <h1 className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">
-          Care for the people who matter
-        </h1>
+          <LocalizedValue value="web-family:care_for_the_people_who_matter_831e89" /></h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-          Create a linked Maya ID for each person in your family and invite them
-          to complete their own account.
-        </p>
+          <LocalizedValue value="web-family:create_a_linked_maya_id_for_each_person_in_your_family_and_invite_a091f4" /></p>
       </section>
 
-      {error && (
+      <LocalizedValue value={error && (
         <div
           role="alert"
           className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
         >
-          {error}
+          <LocalizedValue value={error} />
         </div>
-      )}
-      {inviteLink && (
+      )} />
+      <LocalizedValue value={inviteLink && (
         <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
-          <p className="font-medium">Invitation created</p>
+          <p className="font-medium"><LocalizedValue value="web-family:invitation_created_0002ea" /></p>
           <p className="mt-1 text-muted-foreground">
-            Share this secure invitation link with the family member:
-          </p>
+            <LocalizedValue value="web-family:share_this_secure_invitation_link_with_the_family_member_0fe1d6" /></p>
           <code className="mt-2 block break-all rounded bg-background p-2 text-xs">
-            {inviteLink}
+            <LocalizedValue value={inviteLink} />
           </code>
         </div>
-      )}
+      )} />
 
       <section className="grid gap-6 lg:grid-cols-[1.3fr_0.7fr]">
         <div className="flex flex-col gap-4">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <h2 className="font-serif text-2xl">Your family</h2>
+              <h2 className="font-serif text-2xl"><LocalizedValue value="web-family:your_family_928655" /></h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Linked profiles and invitation status.
-              </p>
+                <LocalizedValue value="web-family:linked_profiles_and_invitation_status_773684" /></p>
             </div>
             <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">
-              {members.length} {members.length === 1 ? "member" : "members"}
+              <LocalizedValue value={uiMessage("common:familyCount", { count: members.length })} />
             </span>
           </div>
-          {loading ? (
+          <LocalizedValue value={loading ? (
             <div className="rounded-2xl border bg-card p-8 text-sm text-muted-foreground">
-              Loading family members...
-            </div>
+              <LocalizedValue value="web-family:loading_family_members_c4d0b1" /></div>
           ) : members.length === 0 ? (
             <div className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">
-              No family members yet. Add someone to create their Maya ID.
-            </div>
+              <LocalizedValue value="web-family:no_family_members_yet_add_someone_to_create_their_maya_id_f2de7b" /></div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
-              {members.map((member) => (
+              <LocalizedValue value={members.map((member) => (
                 <article
                   key={member._id}
                   className="rounded-2xl border bg-card p-5 shadow-sm"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h3 className="font-medium">{member.fullName}</h3>
+                      <h3 className="font-medium"><LocalizedValue value={member.fullName} /></h3>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        {member.relationship || "Family member"}
+                        <LocalizedValue value={member.relationship || "web-family:family_member_9f3720"} />
                       </p>
                     </div>
                     <span
                       className={`rounded-full px-2.5 py-1 text-xs font-medium ${member.familyStatus === "pending" ? "bg-warning-soft text-warning-foreground" : "bg-success-soft text-success"}`}
                     >
-                      {member.familyStatus === "pending"
-                        ? "Invite pending"
-                        : "Active"}
+                      <LocalizedValue value={member.familyStatus === "pending"
+                        ? "web-family:invite_pending_639770"
+                        : "web-family:active_a733b8"} />
                     </span>
                   </div>
                   <div className="mt-5 flex flex-col gap-2 border-t pt-4 text-sm">
                     <div className="flex justify-between gap-3">
-                      <span className="text-muted-foreground">Maya ID</span>
-                      <span className="font-mono text-xs">{member.mayaId}</span>
+                      <span className="text-muted-foreground"><LocalizedValue value="web-family:maya_id_cb8975" /></span>
+                      <span className="font-mono text-xs"><LocalizedValue value={member.mayaId} /></span>
                     </div>
                     <div className="flex justify-between gap-3">
-                      <span className="text-muted-foreground">Email</span>
-                      <span className="truncate">{member.email}</span>
+                      <span className="text-muted-foreground"><LocalizedValue value="web-family:email_84add5" /></span>
+                      <span className="truncate"><LocalizedValue value={member.email} /></span>
                     </div>
                     <div className="flex justify-between gap-3">
-                      <span className="text-muted-foreground">Phone</span>
-                      <span>{member.phone}</span>
+                      <span className="text-muted-foreground"><LocalizedValue value="web-family:phone_77064d" /></span>
+                      <span><LocalizedValue value={member.phone} /></span>
                     </div>
                   </div>
                 </article>
-              ))}
+              ))} />
             </div>
-          )}
+          )} />
         </div>
 
         <form
           onSubmit={submit}
           className="rounded-2xl border bg-card p-6 shadow-sm"
         >
-          <h2 className="font-serif text-2xl">Add family member</h2>
+          <h2 className="font-serif text-2xl"><LocalizedValue value="web-family:add_family_member_338662" /></h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            We&apos;ll create a Maya ID and generate an invitation for them to
-            finish setting up access.
-          </p>
+            <LocalizedValue value="web-family:we_ll_create_a_maya_id_and_generate_an_invitation_for_them_to_fin_33c7f8" /></p>
           <div className="mt-6 flex flex-col gap-4">
-            {(
+            <LocalizedValue value={(
               [
-                ["fullName", "Full name", "text"],
-                ["email", "Email address", "email"],
-                ["relationship", "Relationship", "text"],
-                ["phone", "Phone", "tel"],
-                ["dateOfBirth", "Date of birth", "date"],
+                ["fullName", "web-family:full_name_eeb692", "text"],
+                ["email", "web-family:email_address_c94d31", "email"],
+                ["relationship", "common:relationship", "text"],
+                ["phone", "common:phone", "tel"],
+                ["dateOfBirth", "web-family:date_of_birth_951842", "date"],
               ] as const
             ).map(([key, label, type]) => (
               <label
                 key={key}
                 className="flex flex-col gap-2 text-sm font-medium"
               >
-                {label}
+                <LocalizedValue value={label} />
                 <input
                   required={key !== "dateOfBirth"}
                   type={type}
@@ -207,13 +200,13 @@ export default function FamilyPage() {
                   className="h-11 rounded-lg border bg-background px-3 font-normal outline-none ring-offset-background focus:ring-2 focus:ring-ring"
                 />
               </label>
-            ))}
+            ))} />
             <button
               type="submit"
               disabled={saving}
-              className="mt-2 h-11 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60"
+              className="mt-2 h-11 rounded-lg bg-action px-4 text-sm font-medium text-action-foreground disabled:opacity-60"
             >
-              {saving ? "Creating invitation..." : "Create family Maya ID"}
+              <LocalizedValue value={saving ? "web-family:creating_invitation_bb0441" : "web-family:create_family_maya_id_9dad54"} />
             </button>
           </div>
         </form>

@@ -1,4 +1,5 @@
-"use client"
+"use client";
+import { LocalizedValue } from "@/components/language/language-provider";
 
 import { Progress as ProgressPrimitive } from "@base-ui/react/progress"
 import { cn } from "cn"
@@ -16,7 +17,7 @@ function Progress({
       className={cn("flex flex-wrap gap-3", className)}
       {...props}
     >
-      {children}
+      <LocalizedValue value={children} />
       <ProgressTrack>
         <ProgressIndicator />
       </ProgressTrack>
@@ -44,7 +45,7 @@ function ProgressIndicator({
   return (
     <ProgressPrimitive.Indicator
       data-slot="progress-indicator"
-      className={cn("h-full bg-primary transition-all", className)}
+      className={cn("h-full bg-action transition-all", className)}
       {...props}
     />
   )

@@ -1,4 +1,5 @@
 import type { ApiError } from "@/types";
+import { errorKey } from "@mayahealth/i18n/core";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3001";
@@ -34,9 +35,9 @@ export const tokenStore = {
 };
 
 function message(error: ApiError) {
-  return Array.isArray(error.message)
+  return errorKey(Array.isArray(error.message)
     ? error.message[0]
-    : error.message ?? "Something went wrong";
+    : error.message ?? "web-client:something_went_wrong_8d886c");
 }
 
 async function refresh() {
@@ -121,7 +122,7 @@ export async function api<T>(
     // Refresh token expired/revoked
     forceLogout();
 
-    throw new Error("Your session has expired. Please sign in again.");
+    throw new Error("web-client:your_session_has_expired_please_sign_in_again_fd2ad6");
   }
 
   const data = await response
@@ -166,7 +167,7 @@ export async function apiUpload<T>(
 
     forceLogout();
 
-    throw new Error("Your session has expired. Please sign in again.");
+    throw new Error("web-client:your_session_has_expired_please_sign_in_again_fd2ad6");
   }
 
   const data = await response

@@ -1,3 +1,5 @@
+import { LocalizedPressable as Pressable } from "@/components/localized-text";
+import { message as uiMessage } from "@mayahealth/i18n/core";
 import { semanticColors, Colors } from "@mayahealth/theme/tokens";
 import { fontFamilies } from "@mayahealth/theme";
 import { Screen } from "@mayahealth/theme/components";
@@ -14,8 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Image,
   Modal,
-  Pressable,
-  ScrollView,
+ScrollView,
   StyleSheet,
   View,
 } from "react-native";
@@ -32,7 +33,7 @@ export default function HomeScreen() {
   });
   const overview: HealthOverview | undefined = overviewQuery.data;
   const error = overviewQuery.isError
-    ? "We couldn't load your health overview."
+    ? "mobile-app:we_couldn_t_load_your_health_overview_12cfc5"
     : "";
   const [qrVisible, setQrVisible] = useState(false);
   const [idRevealed, setIdRevealed] = useState(false);
@@ -43,7 +44,7 @@ export default function HomeScreen() {
     });
   }, []);
 
-  const firstName = member?.fullName?.split(" ")[0] ?? "there";
+  const firstName = member?.fullName?.split(" ")[0] ?? "common:friend";
   const initial = member?.fullName?.charAt(0).toUpperCase() ?? "M";
   const memberQrValue = JSON.stringify({
     type: "mayahealth-member",
@@ -67,7 +68,7 @@ export default function HomeScreen() {
                 source={logoHorizontalInverse}
                 style={styles.brandLogo}
                 resizeMode="contain"
-                accessibilityLabel="Maya Health logo"
+                accessibilityLabel="mobile-app:maya_health_logo_defa9f"
               />
               <Pressable
                 style={styles.avatar}
@@ -78,29 +79,28 @@ export default function HomeScreen() {
               </Pressable>
             </View>
             <View style={styles.headerCopy}>
-              <Text style={styles.eyebrow}>Your care space</Text>
-              <Text style={styles.greeting}>Good morning, {firstName}</Text>
+              <Text style={styles.eyebrow}>{"mobile-app:your_care_space_b284a6"}</Text>
+              <Text style={styles.greeting}>{uiMessage("mobile-app:good_morning_value_f7df88", { v0: firstName })}</Text>
               <Text style={styles.subtitle}>
-                Your health information, thoughtfully together.
-              </Text>
+                {"mobile-app:your_health_information_thoughtfully_together_05f34a"}</Text>
             </View>
           </View>
 
           <View style={styles.hero}>
             <View style={styles.heroHeader}>
-              <Text style={styles.heroEyebrow}>MAYAID</Text>
+              <Text style={styles.heroEyebrow}>{"mobile-app:mayaid_fe0e92"}</Text>
               <Pressable
                 style={styles.revealButton}
                 onPress={() => setIdRevealed((value) => !value)}
-                accessibilityLabel={idRevealed ? "Hide my ID" : "Show my ID"}
+                accessibilityLabel={idRevealed ? "mobile-app:hide_my_id_da2553" : "mobile-app:show_my_id_f84559"}
               >
                 <Text style={styles.revealButtonText}>
-                  {idRevealed ? "Hide ID" : "Show ID"}
+                  {idRevealed ? "mobile-app:hide_id_784d5e" : "mobile-app:show_id_81aa1c"}
                 </Text>
               </Pressable>
             </View>
             <Text style={styles.heroTitle}>
-              {member?.fullName ?? "MayaHealth member"}
+              {member?.fullName ?? "mobile-app:mayahealth_member_7d8348"}
             </Text>
             <Text style={styles.heroDescription}>
               {idRevealed ? memberId : maskedId}
@@ -109,9 +109,9 @@ export default function HomeScreen() {
               <Pressable
                 style={styles.qrButton}
                 onPress={() => setQrVisible(true)}
-                accessibilityLabel="Show my QR code"
+                accessibilityLabel="mobile-app:show_my_qr_code_76a0bb"
               >
-                <Text style={styles.qrButtonText}>Show QR</Text>
+                <Text style={styles.qrButtonText}>{"mobile-app:show_qr_cfbac6"}</Text>
               </Pressable>
             </View>
           </View>
@@ -119,20 +119,18 @@ export default function HomeScreen() {
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Your health overview</Text>
+            <Text style={styles.sectionTitle}>{"mobile-app:your_health_overview_83d8e8"}</Text>
             <View style={styles.metrics}>
-              <Metric label="Records" value={overview?.records ?? "—"} />
-              <Metric label="Medicines" value={overview?.medicines ?? "—"} />
-              <Metric label="Allergies" value={overview?.allergies ?? "—"} />
+              <Metric label="mobile-app:records_e51c55" value={overview?.records ?? "—"} />
+              <Metric label="mobile-app:medicines_3e833b" value={overview?.medicines ?? "—"} />
+              <Metric label="mobile-app:allergies_276d0e" value={overview?.allergies ?? "—"} />
             </View>
           </View>
 
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Recent activity</Text>
-              <Text style={styles.sectionHint}>
-                {overview?.recentActivity.length ?? 0} records
-              </Text>
+              <Text style={styles.sectionTitle}>{"mobile-app:recent_activity_72d561"}</Text>
+              <Text style={styles.sectionHint}>{uiMessage("mobile-app:value_records_26f499", { v0: overview?.recentActivity.length ?? 0 })}</Text>
             </View>
             <View style={styles.card}>
               {overview?.recentActivity.length ? (
@@ -150,15 +148,14 @@ export default function HomeScreen() {
                     <View style={styles.activityText}>
                       <Text style={styles.activityTitle}>{record.title}</Text>
                       <Text style={styles.activityMeta}>
-                        {record.type ?? "Health record"}
+                        {record.type ?? "mobile-app:health_record_a9637a"}
                       </Text>
                     </View>
                   </View>
                 ))
               ) : (
                 <Text style={styles.empty}>
-                  Your recent health activity will appear here.
-                </Text>
+                  {"mobile-app:your_recent_health_activity_will_appear_here_d9b8e7"}</Text>
               )}
             </View>
           </View>
@@ -173,12 +170,12 @@ export default function HomeScreen() {
             <View style={styles.qrCard}>
               <View style={styles.qrHeader}>
                 <View>
-                  <Text style={styles.qrEyebrow}>MAYAHEALTH</Text>
-                  <Text style={styles.qrTitle}>Your care QR</Text>
+                  <Text style={styles.qrEyebrow}>{"mobile-app:mayahealth_386a94"}</Text>
+                  <Text style={styles.qrTitle}>{"mobile-app:your_care_qr_b35ff9"}</Text>
                 </View>
                 <Pressable
                   onPress={() => setQrVisible(false)}
-                  accessibilityLabel="Close QR code"
+                  accessibilityLabel="mobile-app:close_qr_code_ca65be"
                 >
                   <Text style={styles.closeText}>×</Text>
                 </Pressable>
@@ -192,11 +189,10 @@ export default function HomeScreen() {
                 />
               </View>
               <Text style={styles.qrName}>
-                {member?.fullName ?? "MayaHealth member"}
+                {member?.fullName ?? "mobile-app:mayahealth_member_7d8348"}
               </Text>
               <Text style={styles.qrDescription}>
-                Show this code to securely identify your MayaHealth profile.
-              </Text>
+                {"mobile-app:show_this_code_to_securely_identify_your_mayahealth_profile_ddc970"}</Text>
             </View>
           </View>
         </Modal>

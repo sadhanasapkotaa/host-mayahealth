@@ -1,3 +1,4 @@
+import { message as uiMessage } from "@mayahealth/i18n/core";
 import { LocalizedText as Text } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import {
@@ -24,24 +25,20 @@ export default function AddStaffScreen() {
         <Header
           onBack={() => router.back()}
         />
-        <Text style={styles.title}>Add a team member</Text>
+        <Text style={styles.title}>{"pharmacist-add-staff:add_a_team_member_b06f7d"}</Text>
         <Text style={styles.body}>
-          Create a temporary staff login for someone at this pharmacy.
-        </Text>
+          {"pharmacist-add-staff:create_a_temporary_staff_login_for_someone_at_this_pharmacy_fdeb7a"}</Text>
         <Field
-          label="Full name"
+          label="pharmacist-add-staff:full_name_eeb692"
           value={name}
           onChangeText={setName}
-          placeholder="Staff member name"
+          placeholder="pharmacist-add-staff:staff_member_name_edd9c1"
         />
         {created ? (
-          <Notice tone="success">
-            Staff account created. Temporary password: Maya-Temp-2026. Share it
-            securely with {name}.
-          </Notice>
+          <Notice tone="success">{uiMessage("pharmacist-add-staff:staff_account_created_temporary_password_maya_temp_2026_share_it__f138de", { v0: name })}</Notice>
         ) : (
           <PrimaryButton
-            label="Create staff account"
+            label="pharmacist-add-staff:create_staff_account_0da911"
             onPress={() => name.trim() && setCreated(true)}
           />
         )}

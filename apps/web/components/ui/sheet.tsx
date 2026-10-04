@@ -1,4 +1,5 @@
-"use client"
+"use client";
+import { LocalizedValue } from "@/components/language/language-provider";
 
 import * as React from "react"
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
@@ -58,8 +59,8 @@ function SheetContent({
         )}
         {...props}
       >
-        {children}
-        {showCloseButton && (
+        <LocalizedValue value={children} />
+        <LocalizedValue value={showCloseButton && (
           <SheetPrimitive.Close
             data-slot="sheet-close"
             render={
@@ -72,9 +73,9 @@ function SheetContent({
           >
             <XIcon
             />
-            <span className="sr-only">Close</span>
+            <span className="sr-only"><LocalizedValue value="web-sheet:close_bbfa77" /></span>
           </SheetPrimitive.Close>
-        )}
+        )} />
       </SheetPrimitive.Popup>
     </SheetPortal>
   )

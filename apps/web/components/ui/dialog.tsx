@@ -1,4 +1,5 @@
-"use client"
+"use client";
+import { LocalizedValue } from "@/components/language/language-provider";
 
 import * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
@@ -58,8 +59,8 @@ function DialogContent({
         )}
         {...props}
       >
-        {children}
-        {showCloseButton && (
+        <LocalizedValue value={children} />
+        <LocalizedValue value={showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
             render={
@@ -72,9 +73,9 @@ function DialogContent({
           >
             <XIcon
             />
-            <span className="sr-only">Close</span>
+            <span className="sr-only"><LocalizedValue value="web-dialog:close_bbfa77" /></span>
           </DialogPrimitive.Close>
-        )}
+        )} />
       </DialogPrimitive.Popup>
     </DialogPortal>
   )
@@ -107,12 +108,11 @@ function DialogFooter({
       )}
       {...props}
     >
-      {children}
-      {showCloseButton && (
+      <LocalizedValue value={children} />
+      <LocalizedValue value={showCloseButton && (
         <DialogPrimitive.Close render={<Button variant="outline" />}>
-          Close
-        </DialogPrimitive.Close>
-      )}
+          <LocalizedValue value="web-dialog:close_bbfa77" /></DialogPrimitive.Close>
+      )} />
     </div>
   )
 }

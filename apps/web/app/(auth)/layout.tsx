@@ -1,4 +1,5 @@
 "use client";
+import { LocalizedValue } from "@/components/language/language-provider";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -32,5 +33,5 @@ export default function AuthLayout({
     return null;
   }
 
-  return <>{children}</>;
+  return <><LocalizedValue value={children} /></>;
 }

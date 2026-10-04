@@ -60,12 +60,12 @@ export default function HealthCheckScreen() {
 
   const continueToSnapshot = () => {
     if (!hospital) {
-      setError("Please select a hospital.");
+      setError("pharmacist-health-check:please_select_a_hospital_a0eecc");
       return;
     }
 
     if (!doctorName.trim()) {
-      setError("Please enter the doctor's name.");
+      setError("pharmacist-health-check:please_enter_the_doctor_s_name_f2a953");
       return;
     }
 
@@ -74,7 +74,7 @@ export default function HealthCheckScreen() {
         value.trim(),
       )
     ) {
-      setError("Complete all screening measurements before continuing.");
+      setError("pharmacist-health-check:complete_all_screening_measurements_before_continuing_d4978b");
       return;
     }
 
@@ -109,7 +109,7 @@ export default function HealthCheckScreen() {
               style={styles.modalCard}
               onPress={(event) => event.stopPropagation()}
             >
-              <Text style={styles.modalTitle}>Select Hospital</Text>
+              <Text style={styles.modalTitle}>{"pharmacist-health-check:select_hospital_77d65e"}</Text>
               {hospitals.map((option) => (
                 <Pressable
                   key={option.id}
@@ -139,38 +139,35 @@ export default function HealthCheckScreen() {
           <Header
             onBack={() => router.back()}
           />
-          <Text style={styles.kicker}>HEALTH CHECK</Text>
+          <Text style={styles.kicker}>{"pharmacist-health-check:health_check_649a44"}</Text>
           <Text style={styles.title}>
-            Complete today&apos;s basic screening.
-          </Text>
+            {"pharmacist-health-check:complete_today_s_basic_screening_1e65d5"}</Text>
           <Text style={styles.body}>
-            Record the customer&apos;s measurements before starting the
-            purchase.
-          </Text>
+            {"pharmacist-health-check:record_the_customer_s_measurements_before_starting_the_purchase_0ff0a8"}</Text>
 
           <View style={styles.card}>
-            <Text style={styles.sectionLabel}>HOSPITAL & DOCTOR</Text>
+            <Text style={styles.sectionLabel}>{"pharmacist-health-check:hospital_doctor_ad3e58"}</Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Select hospital"
+              accessibilityLabel="pharmacist-health-check:select_hospital_7cb146"
               style={styles.selector}
               onPress={() => setShowHospitals(true)}
             >
               <View>
-                <Text style={styles.fieldLabel}>Hospital</Text>
+                <Text style={styles.fieldLabel}>{"pharmacist-health-check:hospital_dbb927"}</Text>
                 <Text
                   style={[
                     styles.selectorValue,
                     !hospital && styles.placeholder,
                   ]}
                 >
-                  {hospital?.name ?? "Select hospital"}
+                  {hospital?.name ?? "pharmacist-health-check:select_hospital_7cb146"}
                 </Text>
               </View>
               <Text style={styles.chevron}>⌄</Text>
             </Pressable>
             <Field
-              label="Doctor name"
+              label="pharmacist-health-check:doctor_name_18cc52"
               value={doctorName}
               onChangeText={setDoctorName}
               placeholder="Dr. Raj Sharma"
@@ -179,11 +176,12 @@ export default function HealthCheckScreen() {
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.sectionLabel}>BASIC SCREENING</Text>
-            <Text style={styles.sectionTitle}>Blood pressure</Text>
+            <Text style={styles.sectionLabel}>{"pharmacist-health-check:basic_screening_82acbc"}</Text>
+            <Text style={styles.sectionTitle}>{"pharmacist-health-check:blood_pressure_d107bf"}</Text>
             <View style={styles.row}>
               <Field
-                label="Systolic"
+                label="pharmacist-health-check:systolic_9b2c3e"
+                compact
                 value={systolic}
                 onChangeText={setSystolic}
                 placeholder="120"
@@ -191,7 +189,8 @@ export default function HealthCheckScreen() {
                 onLightSurface
               />
               <Field
-                label="Diastolic"
+                label="pharmacist-health-check:diastolic_2d173b"
+                compact
                 value={diastolic}
                 onChangeText={setDiastolic}
                 placeholder="80"
@@ -200,7 +199,7 @@ export default function HealthCheckScreen() {
               />
             </View>
             <Field
-              label="Pulse (bpm)"
+              label="pharmacist-health-check:pulse_bpm_5fbe44"
               value={pulse}
               onChangeText={setPulse}
               placeholder="72"
@@ -208,7 +207,7 @@ export default function HealthCheckScreen() {
               onLightSurface
             />
             <Field
-              label="Random blood sugar (mg/dL)"
+              label="pharmacist-health-check:random_blood_sugar_mg_dl_154ba9"
               value={sugar}
               onChangeText={setSugar}
               placeholder="94"
@@ -216,7 +215,7 @@ export default function HealthCheckScreen() {
               onLightSurface
             />
             <Field
-              label="SpO2 (%)"
+              label="pharmacist-health-check:spo2_ba357f"
               value={spo2}
               onChangeText={setSpo2}
               placeholder="98"
@@ -224,7 +223,7 @@ export default function HealthCheckScreen() {
               onLightSurface
             />
             <Field
-              label="Weight (kg)"
+              label="pharmacist-health-check:weight_kg_d24983"
               value={weight}
               onChangeText={setWeight}
               placeholder="78"
@@ -234,28 +233,28 @@ export default function HealthCheckScreen() {
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.sectionLabel}>DIAGNOSTIC NOTES</Text>
+            <Text style={styles.sectionLabel}>{"pharmacist-health-check:diagnostic_notes_e62701"}</Text>
             <NotesField
-              label="Diagnostic / Clinical Notes"
+              label="pharmacist-health-check:diagnostic_clinical_notes_e9a5da"
               value={diagnosticNotes}
               onChangeText={setDiagnosticNotes}
-              placeholder="Enter doctor's observations, symptoms, diagnosis or recommendations..."
+              placeholder="pharmacist-health-check:enter_doctor_s_observations_symptoms_diagnosis_or_recommendations_4d5c77"
             />
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.sectionLabel}>PRESCRIPTION</Text>
+            <Text style={styles.sectionLabel}>{"pharmacist-health-check:prescription_1d1837"}</Text>
             <NotesField
-              label="Prescription / Medication Notes"
+              label="pharmacist-health-check:prescription_medication_notes_0c15fb"
               value={prescriptionNotes}
               onChangeText={setPrescriptionNotes}
-              placeholder="Enter prescribed medicines, dosage, frequency and instructions..."
+              placeholder="pharmacist-health-check:enter_prescribed_medicines_dosage_frequency_and_instructions_43d022"
             />
           </View>
 
           {error ? <Notice>{error}</Notice> : null}
           <PrimaryButton
-            label="Continue to health snapshot"
+            label="pharmacist-health-check:continue_to_health_snapshot_f0a96a"
             onPress={continueToSnapshot}
           />
         </ScrollView>

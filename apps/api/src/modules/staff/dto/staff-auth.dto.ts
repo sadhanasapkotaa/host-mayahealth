@@ -1,4 +1,9 @@
-import { IsOptional, IsString, MinLength } from 'class-validator';
+import { IsIn, IsString, MinLength } from 'class-validator';
+
+export class StaffPreferencesDto {
+  @IsIn(['en', 'ne'])
+  preferredLanguage: 'en' | 'ne';
+}
 
 export class AddStaffDto {
   @IsString()

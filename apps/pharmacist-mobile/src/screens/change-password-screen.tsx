@@ -37,15 +37,15 @@ export function ChangePasswordScreen({
     setError("");
 
     if (!currentPassword) {
-      setError("Current password is required");
+      setError("pharmacist-change-password-screen:current_password_is_required_5166f0");
       return;
     }
     if (newPassword.length < 12) {
-      setError("New password must be at least 12 characters");
+      setError("pharmacist-change-password-screen:new_password_must_be_at_least_12_characters_58bcb6");
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError("Passwords do not match");
+      setError("pharmacist-change-password-screen:passwords_do_not_match_d69c3b");
       return;
     }
 
@@ -55,7 +55,7 @@ export function ChangePasswordScreen({
       onSuccess?.();
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Password change failed. Try again.",
+        e instanceof Error ? e.message : "pharmacist-change-password-screen:password_change_failed_try_again_b1e980",
       );
     } finally {
       setLoading(false);
@@ -74,28 +74,27 @@ export function ChangePasswordScreen({
 
           {!isForcedChange ? (
             <Text style={styles.back} onPress={() => router.back()}>
-              ← Back
-            </Text>
+              {"pharmacist-change-password-screen:back_c32ae9"}</Text>
           ) : null}
 
           <View style={styles.content}>
             <Text style={styles.kicker}>
-              {isForcedChange ? "PASSWORD UPDATE REQUIRED" : "SECURITY"}
+              {isForcedChange ? "pharmacist-change-password-screen:password_update_required_cd3c4f" : "common:security"}
             </Text>
             <Text style={styles.title}>
               {isForcedChange
-                ? "Choose a new password."
-                : "Change your password."}
+                ? "pharmacist-change-password-screen:choose_a_new_password_287721"
+                : "pharmacist-change-password-screen:change_your_password_d6dc9b"}
             </Text>
             <Text style={styles.body}>
               {isForcedChange
-                ? "Update your temporary password before continuing to the staff portal."
-                : "Use a strong password you do not reuse elsewhere."}
+                ? "pharmacist-change-password-screen:update_your_temporary_password_before_continuing_to_the_staff_por_1ae745"
+                : "pharmacist-change-password-screen:use_a_strong_password_you_do_not_reuse_elsewhere_8422c9"}
             </Text>
 
             <View style={styles.form}>
               <Field
-                label="Current password"
+                label="pharmacist-change-password-screen:current_password_19dff4"
                 value={currentPassword}
                 onChangeText={(value) => {
                   setCurrentPassword(value);
@@ -104,17 +103,17 @@ export function ChangePasswordScreen({
                 secureTextEntry
               />
               <Field
-                label="New password"
+                label="pharmacist-change-password-screen:new_password_d850ee"
                 value={newPassword}
                 onChangeText={(value) => {
                   setNewPassword(value);
                   setError("");
                 }}
-                placeholder="Minimum 12 characters"
+                placeholder="pharmacist-change-password-screen:minimum_12_characters_0aaf33"
                 secureTextEntry
               />
               <Field
-                label="Confirm new password"
+                label="pharmacist-change-password-screen:confirm_new_password_f85039"
                 value={confirmPassword}
                 onChangeText={(value) => {
                   setConfirmPassword(value);
@@ -126,7 +125,7 @@ export function ChangePasswordScreen({
               {error ? <Notice tone="error">{error}</Notice> : null}
 
               <PrimaryButton
-                label={loading ? "Updating password..." : "Update password"}
+                label={loading ? "pharmacist-change-password-screen:updating_password_008dc5" : "pharmacist-change-password-screen:update_password_350c35"}
                 onPress={handleChangePassword}
                 disabled={loading}
               />

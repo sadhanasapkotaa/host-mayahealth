@@ -31,16 +31,16 @@ export default function ProfileScreen() {
             onBack={() => router.back()}
           />
           <LanguageToggle />
-          <Text style={styles.kicker}>STAFF PROFILE</Text>
+          <Text style={styles.kicker}>{"pharmacist-profile:staff_profile_9e7031"}</Text>
           <Text style={styles.title}>
-            {auth.user?.fullName ?? "Staff member"}
+            {auth.user?.fullName ?? "pharmacist-profile:staff_member_6d975f"}
           </Text>
-          <Text style={styles.sectionTitle}>Profile Information</Text>
+          <Text style={styles.sectionTitle}>{"pharmacist-profile:profile_information_53910b"}</Text>
           <View style={styles.card}>
             {[
-              ["Full Name", auth.user?.fullName],
-              ["Staff ID", auth.user?.staffId],
-              ["Role", auth.user?.role ?? "Staff"],
+              ["pharmacist-profile:full_name_64346b", auth.user?.fullName],
+              ["pharmacist-profile:staff_id_e46c7e", auth.user?.staffId],
+              ["pharmacist-profile:role_c3f104", auth.user?.role ?? "pharmacist-profile:staff_a4730a"],
             ].map(([label, value]) => (
               <View key={label} style={styles.row}>
                 <Text style={styles.label}>{label}</Text>
@@ -50,9 +50,9 @@ export default function ProfileScreen() {
           </View>
           <View style={styles.card}>
             {[
-              ["Pharmacy Name", auth.user?.pharmacyName],
-              ["Pharmacy ID", auth.user?.pharmacyId],
-              ["Status", "Active"],
+              ["pharmacist-profile:pharmacy_name_760bd8", auth.user?.pharmacyName],
+              ["pharmacist-profile:pharmacy_id_99c7dd", auth.user?.pharmacyId],
+              ["pharmacist-profile:status_bae7d5", "pharmacist-profile:active_a733b8"],
             ].map(([label, value]) => (
               <View key={label} style={styles.row}>
                 <Text style={styles.label}>{label}</Text>
@@ -66,10 +66,10 @@ export default function ProfileScreen() {
           </View>
           <View style={styles.actions}>
             <SecondaryButton
-              label="Change password"
+              label="pharmacist-profile:change_password_8c6842"
               onPress={() => router.push("/change-password")}
             />
-            <PrimaryButton label="Log out" onPress={logout} />
+            <PrimaryButton label="pharmacist-profile:log_out_6e78c9" onPress={logout} />
           </View>
         </ScrollView>
       </SafeAreaView>

@@ -1,3 +1,5 @@
+"use client";
+import { LocalizedValue } from "@/components/language/language-provider";
 import { NavigationMenu as NavigationMenuPrimitive } from "@base-ui/react/navigation-menu"
 import { cva } from "class-variance-authority"
 import { cn } from "cn"
@@ -19,7 +21,7 @@ function NavigationMenu({
       )}
       {...props}
     >
-      {children}
+      <LocalizedValue value={children} />
       <NavigationMenuPositioner align={align} />
     </NavigationMenuPrimitive.Root>
   )
@@ -69,7 +71,7 @@ function NavigationMenuTrigger({
       className={cn(navigationMenuTriggerStyle(), "group", className)}
       {...props}
     >
-      {children}{" "}
+      <LocalizedValue value={children} /><LocalizedValue value={" "} />
       <ChevronDownIcon className="relative top-px ml-1 size-3 transition duration-300 group-data-popup-open/navigation-menu-trigger:rotate-180 group-data-open/navigation-menu-trigger:rotate-180" aria-hidden="true" />
     </NavigationMenuPrimitive.Trigger>
   )

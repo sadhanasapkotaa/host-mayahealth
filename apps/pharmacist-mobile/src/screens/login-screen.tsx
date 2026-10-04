@@ -22,21 +22,21 @@ function getLoginErrorMessage(error: unknown) {
     error instanceof Error &&
     (error.name === "AbortError" || error.name === "TimeoutError")
   ) {
-    return "Sign-in timed out. Check your connection and try again.";
+    return "pharmacist-login-screen:sign_in_timed_out_check_your_connection_and_try_again_4d27ec";
   }
 
   if (error instanceof ApiResponseError) {
     if (error.status === 401) {
-      return "Staff ID or password is incorrect.";
+      return "pharmacist-login-screen:staff_id_or_password_is_incorrect_9c57f3";
     }
-    return "We couldn't sign you in. Please try again.";
+    return "pharmacist-login-screen:we_couldn_t_sign_you_in_please_try_again_efe875";
   }
 
   if (error instanceof TypeError) {
-    return "Unable to connect. Check your connection and try again.";
+    return "pharmacist-login-screen:unable_to_connect_check_your_connection_and_try_again_695cec";
   }
 
-  return "We couldn't sign you in. Please try again.";
+  return "pharmacist-login-screen:we_couldn_t_sign_you_in_please_try_again_efe875";
 }
 
 interface LoginScreenProps {
@@ -54,11 +54,11 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
     setError("");
 
     if (!staffId.trim()) {
-      setError("Staff ID is required");
+      setError("pharmacist-login-screen:staff_id_is_required_1b089a");
       return;
     }
     if (!password) {
-      setError("Password is required");
+      setError("pharmacist-login-screen:password_is_required_6c56a9");
       return;
     }
 
@@ -85,33 +85,31 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
               source={whiteLogo}
               style={styles.logo}
               resizeMode="contain"
-              accessibilityLabel="Maya Pharmacy — Remembers You"
+              accessibilityLabel="pharmacist-login-screen:maya_pharmacy_remembers_you_521db6"
             />
-            <Text style={styles.title}>Serve members faster.</Text>
+            <Text style={styles.title}>{"pharmacist-login-screen:serve_members_faster_95cd6f"}</Text>
             <Text style={styles.body}>
-              Sign in to look up a customer, enroll a new member, and record
-              today's medication.
-            </Text>
+              {"pharmacist-login-screen:sign_in_to_look_up_a_customer_enroll_a_new_member_and_record_toda_e20544"}</Text>
 
             <View style={styles.form}>
               <Field
-                label="Staff ID"
+                label="pharmacist-login-screen:staff_id_e46c7e"
                 value={staffId}
                 onChangeText={(v) => {
                   setStaffId(v);
                   setError("");
                 }}
-                placeholder="Enter Staff ID"
+                placeholder="pharmacist-login-screen:enter_staff_id_92e945"
               />
 
               <Field
-                label="Password"
+                label="pharmacist-login-screen:password_8be3c9"
                 value={password}
                 onChangeText={(v) => {
                   setPassword(v);
                   setError("");
                 }}
-                placeholder="Enter Password"
+                placeholder="pharmacist-login-screen:enter_password_21ae00"
                 secureTextEntry
               />
 
@@ -124,7 +122,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
               ) : null}
 
               <PrimaryButton
-                label={loading ? "Signing in..." : "Sign in to pharmacy"}
+                label={loading ? "pharmacist-login-screen:signing_in_6ca891" : "pharmacist-login-screen:sign_in_to_pharmacy_952e5c"}
                 onPress={handleLogin}
                 disabled={loading}
               />
