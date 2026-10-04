@@ -289,7 +289,7 @@ export default function LookupScreen() {
                       <MaterialCommunityIcons
                         name="pill"
                         size={25}
-                        color={palette.gold}
+                        color={palette.accent}
                       />
 
                       <Text style={styles.sectionTitle}>
@@ -343,7 +343,7 @@ export default function LookupScreen() {
               <MaterialCommunityIcons
                 name="account-plus-outline"
                 size={50}
-                color={palette.gold}
+                color={palette.accent}
               />
 
               <Text style={styles.enrollTitle}>New customer?</Text>
@@ -364,7 +364,7 @@ export default function LookupScreen() {
             <MaterialCommunityIcons
               name="shield-check-outline"
               size={28}
-              color={palette.navy}
+              color={palette.header}
             />
 
             <View style={styles.privacyCopy}>
@@ -426,7 +426,7 @@ const styles = StyleSheet.create({
     padding: 22,
     marginTop: -12,
     backgroundColor: palette.surface,
-    shadowColor: palette.navy,
+    shadowColor: palette.header,
     shadowOpacity: 0.09,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
@@ -437,7 +437,7 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 26,
     borderRadius: radius.card,
-    backgroundColor: palette.cream,
+    backgroundColor: palette.background,
     borderWidth: 1,
     borderColor: palette.border,
   },
@@ -527,7 +527,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: radius.pill,
-    backgroundColor: palette.navy,
+    backgroundColor: palette.header,
   },
 
   chipStrongText: {
@@ -613,7 +613,7 @@ const styles = StyleSheet.create({
     borderColor: palette.border,
     borderRadius: 17,
     padding: 16,
-    backgroundColor: palette.cream,
+    backgroundColor: palette.background,
   },
 
   medInfo: {

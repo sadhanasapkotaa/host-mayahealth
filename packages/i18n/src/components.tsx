@@ -12,6 +12,7 @@ import {
   type TextStyle,
 } from "react-native";
 import { Colors, fontFamilies } from "@mayahealth/theme";
+import { semanticColors } from "@mayahealth/theme/tokens";
 import type { AppLanguage } from "./language";
 
 export type UseLanguageFn = () => {
@@ -251,9 +252,9 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     padding: 3,
     borderRadius: 999,
-    backgroundColor: "rgba(248, 246, 239, 0.14)",
+    backgroundColor: semanticColors["toggle-surface"],
     borderWidth: 1,
-    borderColor: "rgba(248, 246, 239, 0.28)",
+    borderColor: semanticColors["toggle-border"],
   },
   option: {
     minWidth: 56,

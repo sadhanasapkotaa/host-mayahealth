@@ -12,7 +12,6 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#1C3864",
         "foregroundImage": "../../packages/brand-assets/assets/android-icon-foreground.png",
         "backgroundImage": "../../packages/brand-assets/assets/android-icon-background.png",
         "monochromeImage": "../../packages/brand-assets/assets/android-icon-monochrome.png"
@@ -28,7 +27,6 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#1C3864",
           "image": "../../packages/brand-assets/assets/logos/logo-mark-hd.png",
           "imageWidth": 76
         }

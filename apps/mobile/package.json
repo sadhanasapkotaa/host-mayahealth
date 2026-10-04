@@ -52,8 +52,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint",
-    "typecheck": "tsc --noEmit"
+    "lint": "expo lint && node ../../scripts/check-theme.mjs apps/mobile",
+    "typecheck": "tsc --noEmit",
+    "build": "expo export --platform web --output-dir dist --max-workers 2"
   },
   "private": true
 }

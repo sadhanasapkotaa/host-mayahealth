@@ -1,3 +1,4 @@
+import { Colors } from "@mayahealth/theme/tokens";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
@@ -8,7 +9,7 @@ export default function AuthLayout() {
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: "#1C3864" },
+          contentStyle: { backgroundColor: Colors.light.header },
         }}
       />
     </>

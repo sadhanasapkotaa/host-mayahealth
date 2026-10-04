@@ -1,3 +1,4 @@
+import { reviewColors } from "@mayahealth/theme/tokens";
 import { useRef, useState } from "react";
 import {
   Keyboard,
@@ -257,19 +258,19 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.latin.semiBold,
   },
   copy: { fontSize: 15, lineHeight: 22, color: palette.textOnNavy },
-  form: { padding: 18, gap: 12, backgroundColor: "#fff", borderRadius: 12 },
+  form: { padding: 18, gap: 12, backgroundColor: reviewColors.surface, borderRadius: 12 },
   section: {
     fontSize: 18,
-    color: palette.navy,
+    color: palette.header,
     fontFamily: fontFamilies.latin.semiBold,
   },
-  label: { fontSize: 14, color: palette.navy },
+  label: { fontSize: 14, color: palette.header },
   note: { fontSize: 13, color: palette.textSecondary },
   inputRow: {
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#A8B6C7",
+    borderColor: reviewColors.enrollmentBorder,
     borderRadius: 6,
   },
   input: {
@@ -278,21 +279,21 @@ const styles = StyleSheet.create({
     minHeight: 48,
     padding: 10,
     fontSize: 16,
-    color: palette.navy,
+    color: palette.header,
   },
   textInput: {
     minHeight: 48,
     padding: 10,
     borderWidth: 1,
-    borderColor: "#A8B6C7",
+    borderColor: reviewColors.enrollmentBorder,
     borderRadius: 6,
     fontSize: 16,
-    color: palette.navy,
+    color: palette.header,
   },
   unit: { fontSize: 13, color: palette.textSecondary, paddingRight: 10 },
   field: { gap: 6 },
   bp: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   bpField: { flex: 1, minWidth: 130 },
-  divider: { height: 1, backgroundColor: "#DCE3EB", marginVertical: 8 },
+  divider: { height: 1, backgroundColor: reviewColors.border, marginVertical: 8 },
   footer: { paddingVertical: 12 },
 });

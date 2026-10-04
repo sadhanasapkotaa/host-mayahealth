@@ -247,7 +247,7 @@ export default function RecordsPage() {
       {/* Record Details Modal */}
       {selectedRecord && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(24,50,45,0.45)] p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="record-details-title"
@@ -257,7 +257,7 @@ export default function RecordsPage() {
             }
           }}
         >
-          <div className="w-full max-w-lg overflow-hidden rounded-[var(--radius)] border border-border bg-card shadow-[0_1.5rem_4rem_-1rem_rgba(24,50,45,0.3)]">
+          <div className="w-full max-w-lg overflow-hidden rounded-[var(--radius)] border border-border bg-card shadow-xl">
             {/* Modal Header */}
             <div className="border-b border-border bg-secondary/60 px-6 py-5">
               <div className="flex items-start justify-between gap-4">

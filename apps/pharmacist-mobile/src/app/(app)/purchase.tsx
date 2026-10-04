@@ -589,7 +589,7 @@ export default function PurchaseScreen() {
                 <MaterialCommunityIcons
                   name="clipboard-text-outline"
                   size={24}
-                  color={palette.gold}
+                  color={palette.accent}
                 />
                 <View style={styles.accordionCopy}>
                   <Text style={styles.sectionTitle}>
@@ -602,13 +602,13 @@ export default function PurchaseScreen() {
                 <MaterialCommunityIcons
                   name={isSectionOpen("recent") ? "chevron-up" : "chevron-down"}
                   size={24}
-                  color={palette.navy}
+                  color={palette.header}
                 />
               </TouchableOpacity>
               {isSectionOpen("recent") &&
                 (loadingRecentVisit ? (
                   <View style={styles.loadingRow}>
-                    <ActivityIndicator size="small" color={palette.gold} />
+                    <ActivityIndicator size="small" color={palette.accent} />
                     <Text style={styles.body}>
                       Loading recent health check…
                     </Text>
@@ -644,7 +644,7 @@ export default function PurchaseScreen() {
 
                     {applyingRecent ? (
                       <View style={styles.loadingRow}>
-                        <ActivityIndicator size="small" color={palette.gold} />
+                        <ActivityIndicator size="small" color={palette.accent} />
                         <Text style={styles.loadingText}>
                           Detecting medications from the recent visit…
                         </Text>
@@ -665,7 +665,7 @@ export default function PurchaseScreen() {
                 <MaterialCommunityIcons
                   name="pill"
                   size={24}
-                  color={palette.gold}
+                  color={palette.accent}
                 />
                 <View style={styles.accordionCopy}>
                   <Text style={styles.sectionTitle}>Currently taking</Text>
@@ -676,14 +676,14 @@ export default function PurchaseScreen() {
                 <MaterialCommunityIcons
                   name={isSectionOpen("active") ? "chevron-up" : "chevron-down"}
                   size={24}
-                  color={palette.navy}
+                  color={palette.header}
                 />
               </TouchableOpacity>
               {isSectionOpen("active") && (
                 <View style={styles.accordionBody}>
                   {loadingMedications ? (
                     <View style={styles.loadingRow}>
-                      <ActivityIndicator size="small" color={palette.gold} />
+                      <ActivityIndicator size="small" color={palette.accent} />
                       <Text style={styles.body}>
                         Loading medication history…
                       </Text>
@@ -741,7 +741,7 @@ export default function PurchaseScreen() {
                 <MaterialCommunityIcons
                   name="plus-circle"
                   size={24}
-                  color={palette.gold}
+                  color={palette.accent}
                 />
                 <View style={styles.accordionCopy}>
                   <Text style={styles.sectionTitle}>Add new medication</Text>
@@ -750,7 +750,7 @@ export default function PurchaseScreen() {
                 <MaterialCommunityIcons
                   name={isSectionOpen("manual") ? "chevron-up" : "chevron-down"}
                   size={24}
-                  color={palette.navy}
+                  color={palette.header}
                 />
               </TouchableOpacity>
               {isSectionOpen("manual") && (
@@ -831,7 +831,7 @@ export default function PurchaseScreen() {
                 <MaterialCommunityIcons
                   name="clipboard-check-outline"
                   size={24}
-                  color={palette.gold}
+                  color={palette.accent}
                 />
                 <View style={styles.accordionCopy}>
                   <Text style={styles.sectionTitle}>Today's medications</Text>
@@ -843,7 +843,7 @@ export default function PurchaseScreen() {
                 <MaterialCommunityIcons
                   name={isSectionOpen("review") ? "chevron-up" : "chevron-down"}
                   size={24}
-                  color={palette.navy}
+                  color={palette.header}
                 />
               </TouchableOpacity>
               {isSectionOpen("review") && (
@@ -888,7 +888,7 @@ export default function PurchaseScreen() {
                 <MaterialCommunityIcons
                   name="credit-card-outline"
                   size={24}
-                  color={palette.gold}
+                  color={palette.accent}
                 />
                 <View style={styles.accordionCopy}>
                   <Text style={styles.sectionTitle}>Billing</Text>
@@ -899,7 +899,7 @@ export default function PurchaseScreen() {
                     isSectionOpen("billing") ? "chevron-up" : "chevron-down"
                   }
                   size={24}
-                  color={palette.navy}
+                  color={palette.header}
                 />
               </TouchableOpacity>
               {isSectionOpen("billing") && (
@@ -1262,7 +1262,7 @@ const styles = StyleSheet.create({
   },
 
   totalValue: {
-    color: palette.navy,
+    color: palette.header,
     fontSize: 18,
     fontWeight: "800",
 
@@ -1285,7 +1285,7 @@ const styles = StyleSheet.create({
   },
 
   rewardTitle: {
-    color: palette.navy,
+    color: palette.header,
     fontSize: 14,
     fontWeight: "800",
 
@@ -1293,7 +1293,7 @@ const styles = StyleSheet.create({
   },
 
   rewardPoints: {
-    color: palette.navy,
+    color: palette.header,
     fontSize: 28,
     fontWeight: "900",
 
@@ -1377,7 +1377,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     backgroundColor: palette.infoSoft,
     borderWidth: 1,
-    borderColor: withAlpha(palette.cream, 0.28),
+    borderColor: withAlpha(palette.background, 0.28),
     padding: 18,
   },
 
@@ -1434,7 +1434,7 @@ const styles = StyleSheet.create({
   },
 
   doneText: {
-    color: palette.teal,
+    color: palette.success,
     fontSize: 14,
     fontWeight: "700",
     flexShrink: 1,
@@ -1455,7 +1455,7 @@ const styles = StyleSheet.create({
   },
 
   slowHintText: {
-    color: palette.navy,
+    color: palette.header,
     fontSize: 14,
     fontWeight: "600",
     lineHeight: 20,

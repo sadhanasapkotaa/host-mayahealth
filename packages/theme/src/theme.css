@@ -11,6 +11,8 @@
   --brand-foreground: #F8F6EF;
   --brand-muted: rgba(248, 246, 239, 0.7);
   --brand-border: rgba(248, 246, 239, 0.22);
+  --toggle-surface: rgba(248, 246, 239, 0.14);
+  --toggle-border: rgba(248, 246, 239, 0.28);
   --secondary: rgba(28, 56, 100, 0.06);
   --secondary-foreground: #1C3864;
   --muted: #F8F6EF;
@@ -85,6 +87,8 @@
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-muted: var(--brand-muted);
   --color-brand-border: var(--brand-border);
+  --color-toggle-surface: var(--toggle-surface);
+  --color-toggle-border: var(--toggle-border);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);

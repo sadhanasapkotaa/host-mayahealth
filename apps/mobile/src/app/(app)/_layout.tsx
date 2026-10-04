@@ -1,3 +1,4 @@
+import { semanticColors } from "@mayahealth/theme/tokens";
 import { fontFamilies } from "@mayahealth/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
@@ -42,7 +43,7 @@ export default function AppLayout() {
           backgroundColor: colors.primary,
 
           borderTopWidth: 1,
-          borderColor: "rgba(248, 246, 239, 0.32)",
+          borderColor: semanticColors["brand-border"],
 
           paddingTop: 6,
           paddingBottom: 8 + bottomInset,

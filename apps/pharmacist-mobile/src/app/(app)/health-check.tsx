@@ -416,7 +416,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   radio: {
-    color: palette.teal,
+    color: palette.success,
     fontSize: 23,
     width: 26,
     textAlign: "center",

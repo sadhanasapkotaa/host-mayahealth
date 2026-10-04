@@ -146,7 +146,7 @@ export default function FamilyPage() {
                       </p>
                     </div>
                     <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-medium ${member.familyStatus === "pending" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}
+                      className={`rounded-full px-2.5 py-1 text-xs font-medium ${member.familyStatus === "pending" ? "bg-warning-soft text-warning-foreground" : "bg-success-soft text-success"}`}
                     >
                       {member.familyStatus === "pending"
                         ? "Invite pending"

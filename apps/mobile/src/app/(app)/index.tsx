@@ -1,3 +1,4 @@
+import { semanticColors, Colors } from "@mayahealth/theme/tokens";
 import { fontFamilies } from "@mayahealth/theme";
 import { Screen } from "@mayahealth/theme/components";
 import { logoHorizontalInverse } from "@mayahealth/brand-assets";
@@ -187,7 +188,7 @@ export default function HomeScreen() {
                   value={memberQrValue}
                   size={240}
                   color={colors.primary}
-                  backgroundColor={colors.white}
+                  backgroundColor={colors.surface}
                 />
               </View>
               <Text style={styles.qrName}>
@@ -223,7 +224,7 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: "column",
-    backgroundColor: colors.navy,
+    backgroundColor: colors.header,
     marginHorizontal: -24,
     marginTop: -12,
     paddingHorizontal: 24,
@@ -267,7 +268,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(248, 246, 239, 0.18)",
+    borderColor: semanticColors["brand-border"],
   },
   avatarText: {
     fontWeight: "700",
@@ -284,7 +285,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     zIndex: 1,
     elevation: 3,
-    shadowColor: "#000000",
+    shadowColor: Colors.light.black,
     shadowOpacity: 0.12,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
@@ -540,7 +541,7 @@ const styles = StyleSheet.create({
     marginTop: 18,
     padding: 12,
     borderRadius: radius.lg,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
   },
   qrName: {
     marginTop: 12,

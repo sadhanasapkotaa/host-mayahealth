@@ -1,3 +1,4 @@
+import { semanticColors } from "@mayahealth/theme/tokens";
 import { fontFamilies } from "@mayahealth/theme";
 import { Screen } from "@mayahealth/theme/components";
 import { colors, radius, spacing } from "@/constants/theme";
@@ -275,7 +276,7 @@ const styles = StyleSheet.create({
   bubble: { padding: 14, borderRadius: radius.lg, maxWidth: "92%" },
   userBubble: {
     alignSelf: "flex-end",
-    backgroundColor: "rgba(248, 246, 239, 0.12)",
+    backgroundColor: semanticColors["brand-border"],
   },
   mayaBubble: {
     alignSelf: "flex-start",
@@ -320,7 +321,7 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     backgroundColor: "transparent",
     borderTopWidth: 1,
-    borderTopColor: "rgba(248, 246, 239, 0.32)",
+    borderTopColor: semanticColors["brand-border"],
   },
   inputWrap: {
     minHeight: 52,

@@ -44,7 +44,7 @@ export default function WelcomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.navy,
+    backgroundColor: palette.header,
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.three,
   },

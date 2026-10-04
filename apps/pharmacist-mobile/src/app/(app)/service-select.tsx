@@ -27,7 +27,7 @@ function ServiceCard({ icon, title, description, onPress }: ServiceCardProps) {
       style={({ pressed }) => [styles.serviceCard, pressed && styles.pressed]}
     >
       <View style={styles.iconWrap}>
-        <MaterialCommunityIcons name={icon} size={34} color={palette.navy} />
+        <MaterialCommunityIcons name={icon} size={34} color={palette.header} />
       </View>
       <View style={styles.copy}>
         <Text style={styles.serviceTitle}>{title}</Text>
@@ -36,7 +36,7 @@ function ServiceCard({ icon, title, description, onPress }: ServiceCardProps) {
       <MaterialCommunityIcons
         name="chevron-right"
         size={30}
-        color={palette.navy}
+        color={palette.header}
       />
     </Pressable>
   );

@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.latin.bold,
   },
   card: {
-    backgroundColor: palette.cream,
+    backgroundColor: palette.background,
     borderRadius: radius.xl,
     paddingHorizontal: 20,
     paddingVertical: 8,
@@ -131,6 +131,6 @@ const styles = StyleSheet.create({
 
     fontFamily: fontFamilies.latin.bold,
   },
-  active: { color: palette.teal },
+  active: { color: palette.success },
   actions: { gap: 12, marginTop: 28 },
 });

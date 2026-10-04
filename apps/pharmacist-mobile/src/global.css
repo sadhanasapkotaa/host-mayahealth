@@ -1,3 +1,4 @@
+@import "../../../../packages/theme/src/theme.css";
 :root {
   --font-latin: 'Gilroy-Regular', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Gilroy-Bold', ui-sans-serif, system-ui, sans-serif;

@@ -95,7 +95,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <span className="avatar">{initials}</span>
             </DropdownMenuTrigger>
 
-            <DropdownMenuContent align="end" className="] bg-white min-w-44">
+            <DropdownMenuContent align="end" className="] bg-card min-w-44">
               <DropdownMenuItem onClick={() => router.push("/profile")}>
                 <UserRound />
                 Profile

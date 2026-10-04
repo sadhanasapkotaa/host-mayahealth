@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
   active: {
     marginTop: 10,
     fontSize: 10,
-    color: colors.teal,
+    color: colors.success,
     fontFamily: fontFamilies.latin.regular,
   },
   divider: {

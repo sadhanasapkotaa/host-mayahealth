@@ -135,7 +135,7 @@ export default function MayaIdPage() {
               </p>
             </div>
 
-            <div className="mt-8 rounded-2xl border bg-white p-5 shadow-sm">
+            <div className="mt-8 rounded-2xl border bg-card p-5 shadow-sm">
               <QRCodeSVG
                 value={qrValue}
                 size={240}

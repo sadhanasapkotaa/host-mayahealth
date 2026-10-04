@@ -155,7 +155,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: palette.navy,
+    backgroundColor: palette.header,
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.three,
   },

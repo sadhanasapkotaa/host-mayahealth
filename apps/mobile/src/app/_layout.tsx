@@ -43,7 +43,7 @@ function RootContent({ fontsReady }: { fontsReady: boolean }) {
         <Stack
           screenOptions={{
             headerShown: false,
-            contentStyle: { backgroundColor: palette.navy },
+            contentStyle: { backgroundColor: palette.header },
           }}
         >
           <Stack.Screen name="(auth)" />
@@ -73,6 +73,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: palette.navy,
+    backgroundColor: palette.header,
   },
 });

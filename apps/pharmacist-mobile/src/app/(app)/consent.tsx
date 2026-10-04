@@ -34,7 +34,7 @@ export default function ConsentScreen() {
             <MaterialCommunityIcons
               name="account"
               size={21}
-              color={palette.navy}
+              color={palette.header}
             />
             <Text style={styles.customerPillText}>Customer view</Text>
           </View>
@@ -116,7 +116,7 @@ function Benefit({
   return (
     <View style={styles.benefit}>
       <View style={styles.benefitIcon}>
-        <MaterialCommunityIcons name={icon} size={29} color={palette.gold} />
+        <MaterialCommunityIcons name={icon} size={29} color={palette.accent} />
       </View>
 
       <View style={styles.benefitCopy}>
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   },
 
   customerPillText: {
-    color: palette.teal,
+    color: palette.success,
     fontSize: 13,
     fontWeight: "700",
 
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
   },
 
   infoText: {
-    color: palette.navy,
+    color: palette.header,
     fontSize: 15,
     fontWeight: "800",
 

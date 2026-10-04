@@ -247,7 +247,7 @@ export function Progress({ step }: { step: number }) {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: palette.navy,
+    backgroundColor: palette.header,
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.three,
   },
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.latin.bold,
   },
   brandedHeader: {
-    backgroundColor: palette.navy,
+    backgroundColor: palette.header,
     borderRadius: 14,
     paddingHorizontal: Spacing.three,
     marginBottom: Spacing.two,
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   logo: { width: 190, height: 35, marginBottom: Spacing.two },
   progress: {
     height: 5,
-    backgroundColor: "rgba(248, 246, 239, 0.24)",
+    backgroundColor: withAlpha(Colors.light.textOnNavy, 0.24),
     borderRadius: 5,
     overflow: "hidden",
     marginVertical: Spacing.three,
@@ -376,8 +376,8 @@ const styles = StyleSheet.create({
     borderColor: palette.success,
   },
   neutralNotice: {
-    backgroundColor: withAlpha(palette.cream, 0.12),
-    borderColor: withAlpha(palette.cream, 0.28),
+    backgroundColor: withAlpha(palette.background, 0.12),
+    borderColor: withAlpha(palette.background, 0.28),
   },
   noticeText: {
     color: palette.error,

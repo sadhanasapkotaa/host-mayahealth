@@ -260,6 +260,8 @@ export const semanticColors = {
   "brand-foreground": LightTheme.textOnNavy,
   "brand-muted": LightTheme.tabBarInactive,
   "brand-border": withAlpha(LightTheme.textOnNavy, 0.22),
+  "toggle-surface": withAlpha(LightTheme.textOnNavy, 0.14),
+  "toggle-border": withAlpha(LightTheme.textOnNavy, 0.28),
   secondary: LightTheme.backgroundElement,
   "secondary-foreground": LightTheme.text,
   muted: LightTheme.background,

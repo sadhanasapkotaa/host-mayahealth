@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
     borderColor: palette.borderSubtle,
   },
   verified: {
-    color: palette.teal,
+    color: palette.success,
     fontWeight: "800",
     fontFamily: fontFamilies.latin.bold,
   },

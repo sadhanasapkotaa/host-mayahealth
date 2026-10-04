@@ -1,3 +1,4 @@
+import { semanticColors } from "@mayahealth/theme/tokens";
 import {
   LocalizedPressable as Pressable,
   LocalizedText as Text,
@@ -258,10 +259,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 38,
-    backgroundColor: palette.cream,
+    backgroundColor: palette.background,
   },
   hero: {
-    backgroundColor: palette.navy,
+    backgroundColor: palette.header,
     marginHorizontal: -16,
     marginTop: -16,
     paddingHorizontal: 16,
@@ -458,9 +459,9 @@ const styles = StyleSheet.create({
   promoCard: {
     minHeight: 190,
     borderRadius: radius.xl,
-    backgroundColor: palette.navy,
+    backgroundColor: palette.header,
     borderWidth: 1,
-    borderColor: "rgba(248, 246, 239, 0.22)",
+    borderColor: semanticColors["brand-border"],
     marginTop: 29,
     overflow: "hidden",
     flexDirection: "row",

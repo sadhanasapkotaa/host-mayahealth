@@ -49,6 +49,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: palette.navy,
+    backgroundColor: palette.header,
   },
 });
