@@ -394,7 +394,11 @@ export class StaffAuthService {
 
     const refreshToken =
       await this.jwtService.signAsync(
-        payload,
+        // `jti` guarantees every signed refresh token is distinct even when
+        // payload + iat collide to the same second. Without it a refresh that
+        // lands in the same second as the login re-signs a byte-identical JWT,
+        // whose hash then trips the unique index in create() below (E11000).
+        { ...payload, jti: randomUUID() },
         {
           secret:
             this.config.getOrThrow<string>(
