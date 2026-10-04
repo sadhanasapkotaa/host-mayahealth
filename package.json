@@ -2,7 +2,7 @@
   "name": "mayahealth",
   "version": "1.0.0",
   "private": true,
-  "packageManager": "pnpm@9.15.0",
+  "packageManager": "pnpm@10.13.1",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -13,6 +13,7 @@
     "build": "turbo build",
     "lint": "turbo lint",
     "typecheck": "turbo typecheck",
+    "contrast": "node scripts/contrast.mjs",
     "test": "turbo test",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
