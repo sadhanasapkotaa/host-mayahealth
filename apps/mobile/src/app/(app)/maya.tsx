@@ -1,4 +1,5 @@
 import { fontFamilies } from "@mayahealth/theme";
+import { Screen } from "@mayahealth/theme/components";
 import { colors, radius, spacing } from "@/constants/theme";
 import { askMaya } from "@/services/health.service";
 import { useState } from "react";
@@ -10,6 +11,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import {
   LocalizedText as Text,
   LocalizedTextInput as TextInput,
@@ -44,133 +46,139 @@ export default function MayaScreen() {
     }
   }
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={90}
-    >
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <Text style={styles.eyebrow}>YOUR HEALTH COMPANION</Text>
-        <Text style={styles.title}>Ask Maya</Text>
-        <Text style={styles.subtitle}>
-          Thoughtful guidance for the questions that matter to you.
-        </Text>
-        {!messages.length ? (
-          <>
-            <View style={styles.hero}>
-              <Text style={styles.badge}>MAYA · HERE TO HELP</Text>
-              <Text style={styles.heroTitle}>What&apos;s on your mind?</Text>
-              <Text style={styles.heroText}>
-                Ask about symptoms, medicines, healthy habits, or simply learn
-                more about your health.
-              </Text>
-            </View>
-            <Text style={styles.sectionTitle}>You could ask</Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.suggestions}
-            >
-              {suggestions.map((item) => (
-                <Pressable
-                  key={item}
-                  style={styles.suggestion}
-                  onPress={() => setMessage(item)}
-                >
-                  <Text style={styles.suggestionText}>{item}</Text>
-                  <Text style={styles.arrow}>↗</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </>
-        ) : null}
-        <View
-          style={[
-            styles.conversation,
-            messages.length > 0 && styles.activeConversation,
-          ]}
+    <Screen fullBleed>
+      <SafeAreaView style={styles.safe} edges={["top"]}>
+        <KeyboardAvoidingView
+          style={styles.screen}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          keyboardVerticalOffset={90}
         >
-          {messages.length ? (
-            messages.map((item, index) => (
-              <View
-                key={`${item.role}-${index}`}
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <Text style={styles.eyebrow}>YOUR HEALTH COMPANION</Text>
+            <Text style={styles.title}>Ask Maya</Text>
+            <Text style={styles.subtitle}>
+              Thoughtful guidance for the questions that matter to you.
+            </Text>
+            {!messages.length ? (
+              <>
+                <View style={styles.hero}>
+                  <Text style={styles.badge}>MAYA · HERE TO HELP</Text>
+                  <Text style={styles.heroTitle}>What&apos;s on your mind?</Text>
+                  <Text style={styles.heroText}>
+                    Ask about symptoms, medicines, healthy habits, or simply learn
+                    more about your health.
+                  </Text>
+                </View>
+                <Text style={styles.sectionTitle}>You could ask</Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.suggestions}
+                >
+                  {suggestions.map((item) => (
+                    <Pressable
+                      key={item}
+                      style={styles.suggestion}
+                      onPress={() => setMessage(item)}
+                    >
+                      <Text style={styles.suggestionText}>{item}</Text>
+                      <Text style={styles.arrow}>↗</Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </>
+            ) : null}
+            <View
+              style={[
+                styles.conversation,
+                messages.length > 0 && styles.activeConversation,
+              ]}
+            >
+              {messages.length ? (
+                messages.map((item, index) => (
+                  <View
+                    key={`${item.role}-${index}`}
+                    style={[
+                      styles.bubble,
+                      item.role === "user" ? styles.userBubble : styles.mayaBubble,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.bubbleLabel,
+                        item.role === "user" && styles.userBubbleLabel,
+                      ]}
+                    >
+                      {item.role === "user" ? "YOU" : "MAYA"}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.bubbleText,
+                        item.role === "user" && styles.userBubbleText,
+                      ]}
+                    >
+                      {item.text}
+                    </Text>
+                  </View>
+                ))
+              ) : (
+                <Text style={styles.empty}>Maya is ready whenever you are.</Text>
+              )}
+              {loading ? (
+                <Text style={styles.loading}>Maya is thinking…</Text>
+              ) : null}
+              {error ? <Text style={styles.error}>{error}</Text> : null}
+            </View>
+          </ScrollView>
+          <View style={[styles.composer, styles.composerClearance]}>
+            <View style={styles.inputWrap}>
+              <TextInput
+                value={message}
+                onChangeText={setMessage}
+                placeholder="Ask Maya anything..."
+                placeholderTextColor={colors.textSecondary}
+                multiline
+                maxLength={2000}
+                style={styles.input}
+                onSubmitEditing={submit}
+              />
+              <Pressable
+                disabled={!message.trim() || loading}
+                onPress={submit}
                 style={[
-                  styles.bubble,
-                  item.role === "user" ? styles.userBubble : styles.mayaBubble,
+                  styles.send,
+                  (!message.trim() || loading) && styles.disabled,
                 ]}
               >
-                <Text
-                  style={[
-                    styles.bubbleLabel,
-                    item.role === "user" && styles.userBubbleLabel,
-                  ]}
-                >
-                  {item.role === "user" ? "YOU" : "MAYA"}
-                </Text>
-                <Text
-                  style={[
-                    styles.bubbleText,
-                    item.role === "user" && styles.userBubbleText,
-                  ]}
-                >
-                  {item.text}
-                </Text>
-              </View>
-            ))
-          ) : (
-            <Text style={styles.empty}>Maya is ready whenever you are.</Text>
-          )}
-          {loading ? (
-            <Text style={styles.loading}>Maya is thinking…</Text>
-          ) : null}
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-        </View>
-      </ScrollView>
-      <View style={[styles.composer, styles.composerClearance]}>
-        <View style={styles.inputWrap}>
-          <TextInput
-            value={message}
-            onChangeText={setMessage}
-            placeholder="Ask Maya anything..."
-            placeholderTextColor={colors.textSecondary}
-            multiline
-            maxLength={2000}
-            style={styles.input}
-            onSubmitEditing={submit}
-          />
-          <Pressable
-            disabled={!message.trim() || loading}
-            onPress={submit}
-            style={[
-              styles.send,
-              (!message.trim() || loading) && styles.disabled,
-            ]}
-          >
-            <Text style={styles.sendText}>↑</Text>
-          </Pressable>
-        </View>
-        <Text style={styles.disclaimer}>
-          Maya provides general health information and is not a substitute for
-          professional medical care.
-        </Text>
-      </View>
-    </KeyboardAvoidingView>
+                <Text style={styles.sendText}>↑</Text>
+              </Pressable>
+            </View>
+            <Text style={styles.disclaimer}>
+              Maya provides general health information and is not a substitute for
+              professional medical care.
+            </Text>
+          </View>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </Screen>
   );
 }
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1 },
+  screen: { flex: 1 },
   scroll: { flex: 1 },
   content: { padding: spacing.xxl, paddingTop: 24, paddingBottom: 28 },
   eyebrow: {
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 1.8,
-    color: colors.textSecondary,
+    color: colors.textOnNavy,
+    opacity: 0.78,
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -178,13 +186,14 @@ const styles = StyleSheet.create({
     marginTop: 9,
     fontFamily: fontFamilies.latin.bold,
     fontSize: 36,
-    color: colors.text,
+    color: colors.textOnNavy,
   },
   subtitle: {
     marginTop: 7,
     fontSize: 13,
     lineHeight: 19,
-    color: colors.textSecondary,
+    color: colors.textOnNavy,
+    opacity: 0.78,
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -194,13 +203,15 @@ const styles = StyleSheet.create({
     minHeight: 205,
     padding: 22,
     borderRadius: radius.card,
-    backgroundColor: colors.hero,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   badge: {
     fontSize: 9,
     fontWeight: "700",
     letterSpacing: 1.2,
-    color: colors.primaryForeground,
+    color: colors.textSecondary,
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -208,14 +219,13 @@ const styles = StyleSheet.create({
     marginTop: 38,
     fontFamily: fontFamilies.latin.bold,
     fontSize: 28,
-    color: colors.primaryForeground,
+    color: colors.text,
   },
   heroText: {
     marginTop: 10,
     fontSize: 12,
     lineHeight: 19,
-    color: colors.primaryForeground,
-    opacity: 0.8,
+    color: colors.textSecondary,
 
     fontFamily: fontFamilies.latin.regular,
   },
@@ -223,7 +233,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     fontSize: 16,
     fontWeight: "700",
-    color: colors.text,
+    color: colors.textOnNavy,
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -258,10 +268,14 @@ const styles = StyleSheet.create({
   empty: {
     paddingVertical: 25,
     textAlign: "center",
-    color: colors.textSecondary,
+    color: colors.textOnNavy,
+    opacity: 0.78,
   },
   bubble: { padding: 14, borderRadius: radius.lg, maxWidth: "92%" },
-  userBubble: { alignSelf: "flex-end", backgroundColor: colors.primary },
+  userBubble: {
+    alignSelf: "flex-end",
+    backgroundColor: "rgba(248, 246, 239, 0.12)",
+  },
   mayaBubble: {
     alignSelf: "flex-start",
     backgroundColor: colors.card,
@@ -281,11 +295,20 @@ const styles = StyleSheet.create({
   bubbleText: { lineHeight: 20, color: colors.text },
   userBubbleText: { color: colors.primaryForeground },
   loading: {
-    color: colors.textSecondary,
+    color: colors.textOnNavy,
+    opacity: 0.78,
     fontSize: 12,
     fontFamily: fontFamilies.latin.regular,
   },
   error: {
+    alignSelf: "flex-start",
+    marginTop: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: radius.lg,
+    backgroundColor: colors.errorSoft,
+    borderWidth: 1,
+    borderColor: colors.error,
     color: colors.destructive,
     fontSize: 12,
     fontFamily: fontFamilies.latin.regular,
@@ -294,9 +317,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xxl,
     paddingTop: 10,
     paddingBottom: 14,
-    backgroundColor: colors.background,
+    backgroundColor: "transparent",
     borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopColor: "rgba(248, 246, 239, 0.32)",
   },
   composerClearance: { marginBottom: 84 },
   inputWrap: {
@@ -336,7 +359,8 @@ const styles = StyleSheet.create({
     fontSize: 9,
     lineHeight: 13,
     textAlign: "center",
-    color: colors.textSecondary,
+    color: colors.textOnNavy,
+    opacity: 0.78,
 
     fontFamily: fontFamilies.latin.regular,
   },

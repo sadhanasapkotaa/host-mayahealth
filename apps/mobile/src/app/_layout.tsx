@@ -39,7 +39,7 @@ function RootContent({ fontsReady }: { fontsReady: boolean }) {
   return (
     <QueryClientProvider client={queryClient}>
       <>
-        <StatusBar style="dark" />
+        <StatusBar style="light" />
         <Stack
           screenOptions={{
             headerShown: false,

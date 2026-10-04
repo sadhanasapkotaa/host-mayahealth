@@ -1,4 +1,5 @@
 import { fontFamilies } from "@mayahealth/theme";
+import { Screen } from "@mayahealth/theme/components";
 import { colors, radius, spacing } from "@/constants/theme";
 import { clearSession, getSession, saveSession } from "@/lib/auth-storage";
 import { logout, updateProfile } from "@/services/auth.service";
@@ -14,6 +15,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import {
   LocalizedText as Text,
   LocalizedTextInput as TextInput,
@@ -61,82 +63,86 @@ export default function ProfileScreen() {
   }
   const initial = member?.fullName?.charAt(0).toUpperCase() ?? "M";
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.eyebrow}>YOUR ACCOUNT</Text>
-          <Text style={styles.title}>Profile</Text>
-        </View>
-        <Pressable
-          style={styles.edit}
-          onPress={() => (editing ? save() : setEditing(true))}
+    <Screen fullBleed>
+      <SafeAreaView style={styles.safe} edges={["top"]}>
+        <ScrollView
+          style={styles.screen}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.editText}>
-            {saving ? "Saving" : editing ? "Save" : "Edit"}
-          </Text>
-        </Pressable>
-      </View>
-      <View style={styles.profileCard}>
-        <View style={styles.profileTop}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initial}</Text>
+          <View style={styles.header}>
+            <View>
+              <Text style={styles.eyebrow}>YOUR ACCOUNT</Text>
+              <Text style={styles.title}>Profile</Text>
+            </View>
+            <Pressable
+              style={styles.edit}
+              onPress={() => (editing ? save() : setEditing(true))}
+            >
+              <Text style={styles.editText}>
+                {saving ? "Saving" : editing ? "Save" : "Edit"}
+              </Text>
+            </Pressable>
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.name}>{member?.fullName ?? "Loading…"}</Text>
-            <Text style={styles.email}>{member?.email ?? ""}</Text>
-            <Text style={styles.active}>● Active member</Text>
+          <View style={styles.profileCard}>
+            <View style={styles.profileTop}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{initial}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.name}>{member?.fullName ?? "Loading…"}</Text>
+                <Text style={styles.email}>{member?.email ?? ""}</Text>
+                <Text style={styles.active}>● Active member</Text>
+              </View>
+            </View>
+            <View style={styles.divider} />
+            <Text style={styles.label}>MAYA ID</Text>
+            <Text style={styles.mayaId}>{member?.mayaId ?? "—"}</Text>
           </View>
-        </View>
-        <View style={styles.divider} />
-        <Text style={styles.label}>MAYA ID</Text>
-        <Text style={styles.mayaId}>{member?.mayaId ?? "—"}</Text>
-      </View>
-      {editing ? (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Edit profile</Text>
-          <TextInput
-            value={name}
-            onChangeText={setName}
-            style={styles.input}
-            placeholder="Full name"
-            placeholderTextColor={colors.textSecondary}
-          />
-        </View>
-      ) : null}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Personal information</Text>
-        <View style={styles.card}>
-          <Row icon="A" label="Full name" value={member?.fullName ?? "—"} />
-          <Row icon="@" label="Email address" value={member?.email ?? "—"} />
-          <Row
-            icon="文"
-            label="Preferred language"
-            value={
-              member?.preferredLanguage === "en"
-                ? "English"
-                : (member?.preferredLanguage ?? "—")
-            }
-          />
-        </View>
-      </View>
-      <View style={styles.privacy}>
-        <Text style={styles.privacyMark}>✓</Text>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.privacyTitle}>Your information is private.</Text>
-          <Text style={styles.privacyText}>
-            MayaHealth keeps your health information secure.
-          </Text>
-        </View>
-      </View>
-      <Pressable style={styles.signOut} onPress={signOut}>
-        <Text style={styles.signOutText}>Sign out</Text>
-      </Pressable>
-      <Text style={styles.version}>MayaHealth · Version 1.0.0</Text>
-    </ScrollView>
+          {editing ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Edit profile</Text>
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                style={styles.input}
+                placeholder="Full name"
+                placeholderTextColor={colors.textSecondary}
+              />
+            </View>
+          ) : null}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Personal information</Text>
+            <View style={styles.card}>
+              <Row icon="A" label="Full name" value={member?.fullName ?? "—"} />
+              <Row icon="@" label="Email address" value={member?.email ?? "—"} />
+              <Row
+                icon="文"
+                label="Preferred language"
+                value={
+                  member?.preferredLanguage === "en"
+                    ? "English"
+                    : (member?.preferredLanguage ?? "—")
+                }
+              />
+            </View>
+          </View>
+          <View style={styles.privacy}>
+            <Text style={styles.privacyMark}>✓</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.privacyTitle}>Your information is private.</Text>
+              <Text style={styles.privacyText}>
+                MayaHealth keeps your health information secure.
+              </Text>
+            </View>
+          </View>
+          <Pressable style={styles.signOut} onPress={signOut}>
+            <Text style={styles.signOutText}>Sign out</Text>
+          </Pressable>
+          <Text style={styles.version}>MayaHealth · Version 1.0.0</Text>
+        </ScrollView>
+      </SafeAreaView>
+    </Screen>
   );
 }
 function Row({
@@ -161,8 +167,9 @@ function Row({
   );
 }
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.xxl, paddingTop: 24, paddingBottom: 44 },
+  safe: { flex: 1 },
+  screen: { flex: 1 },
+  content: { padding: spacing.xxl, paddingTop: 24, paddingBottom: 128 },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -173,7 +180,8 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 2,
-    color: colors.textSecondary,
+    color: colors.textOnNavy,
+    opacity: 0.78,
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -181,7 +189,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontFamily: fontFamilies.latin.bold,
     fontSize: 36,
-    color: colors.text,
+    color: colors.textOnNavy,
   },
   edit: {
     paddingHorizontal: 17,
@@ -199,7 +207,9 @@ const styles = StyleSheet.create({
   profileCard: {
     padding: 20,
     borderRadius: radius.card,
-    backgroundColor: colors.hero,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
     marginBottom: 28,
   },
   profileTop: { flexDirection: "row", alignItems: "center" },
@@ -209,7 +219,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.card,
+    backgroundColor: colors.accent,
     marginRight: 16,
   },
   avatarText: {
@@ -220,39 +230,37 @@ const styles = StyleSheet.create({
   name: {
     fontFamily: fontFamilies.latin.semiBold,
     fontSize: 23,
-    color: colors.primaryForeground,
+    color: colors.text,
   },
   email: {
     marginTop: 4,
     fontSize: 12,
-    color: colors.primaryForeground,
-    opacity: 0.78,
+    color: colors.textSecondary,
     fontFamily: fontFamilies.latin.regular,
   },
   active: {
     marginTop: 10,
     fontSize: 10,
-    color: colors.accent,
+    color: colors.teal,
     fontFamily: fontFamilies.latin.regular,
   },
   divider: {
     height: 1,
     marginVertical: 18,
-    backgroundColor: "rgba(248, 246, 239, 0.28)",
+    backgroundColor: colors.border,
   },
   label: {
     fontSize: 9,
     fontWeight: "700",
     letterSpacing: 1.5,
-    color: colors.primaryForeground,
-    opacity: 0.78,
+    color: colors.textSecondary,
 
     fontFamily: fontFamilies.latin.bold,
   },
   mayaId: {
     marginTop: 5,
     fontWeight: "700",
-    color: colors.textOnNavy,
+    color: colors.text,
     fontFamily: fontFamilies.latin.bold,
   },
   section: { marginBottom: 26 },
@@ -260,7 +268,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     fontSize: 16,
     fontWeight: "700",
-    color: colors.text,
+    color: colors.textOnNavy,
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -341,20 +349,20 @@ const styles = StyleSheet.create({
     height: 48,
     marginTop: 26,
     borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.accent,
     alignItems: "center",
     justifyContent: "center",
   },
   signOutText: {
-    color: colors.destructive,
+    color: colors.primary,
     fontWeight: "700",
     fontFamily: fontFamilies.latin.bold,
   },
   version: {
     marginTop: 18,
     textAlign: "center",
-    color: colors.textSecondary,
+    color: colors.textOnNavy,
+    opacity: 0.78,
     fontSize: 10,
 
     fontFamily: fontFamilies.latin.regular,

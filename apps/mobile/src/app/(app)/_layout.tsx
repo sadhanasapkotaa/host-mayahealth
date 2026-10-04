@@ -40,7 +40,7 @@ export default function AppLayout() {
 
           borderTopWidth: 0,
           borderWidth: 1,
-          borderColor: "rgba(248, 246, 239, 0.18)",
+          borderColor: "rgba(248, 246, 239, 0.32)",
 
           borderRadius: radius.xl,
 

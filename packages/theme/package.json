@@ -5,10 +5,15 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./fonts": "./src/fonts.ts"
+    "./fonts": "./src/fonts.ts",
+    "./components": "./src/components.tsx"
   },
   "dependencies": {
     "@mayahealth/brand-assets": "workspace:*",
+    "react": "19.2.3",
     "react-native": "0.86.3"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.2"
   }
 }

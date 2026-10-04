@@ -1,4 +1,5 @@
 import { fontFamilies } from "@mayahealth/theme";
+import { Screen } from "@mayahealth/theme/components";
 import { logoMark } from "@mayahealth/brand-assets";
 import { colors, radius, spacing } from "@/constants/theme";
 import { getSession } from "@/lib/auth-storage";
@@ -52,151 +53,153 @@ export default function HomeScreen() {
   const memberId = member?.mayaId ?? "—";
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <ScrollView
-        style={styles.screen}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.header}>
-          <View style={styles.headerIdentity}>
-            <Image
-              source={logoMark}
-              style={styles.brandMark}
-              resizeMode="contain"
-              accessibilityLabel="Maya Health logo"
-            />
-            <View style={styles.headerCopy}>
-              <Text style={styles.eyebrow}>Your care space</Text>
-              <Text style={styles.greeting}>Good morning, {firstName}</Text>
-              <Text style={styles.subtitle}>
-                Your health information, thoughtfully together.
-              </Text>
-            </View>
-          </View>
-          <Pressable
-            style={styles.avatar}
-            onPress={() => router.push("/(app)/profile")}
-          >
-            <Text style={styles.avatarText}>{initial}</Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.hero}>
-          <View style={styles.heroHeader}>
-            <Text style={styles.heroEyebrow}>MAYAID</Text>
-            <Pressable
-              style={styles.revealButton}
-              onPress={() => setIdRevealed((value) => !value)}
-              accessibilityLabel={idRevealed ? "Hide my ID" : "Show my ID"}
-            >
-              <Text style={styles.revealButtonText}>
-                {idRevealed ? "Hide ID" : "Show ID"}
-              </Text>
-            </Pressable>
-          </View>
-          <Text style={styles.heroTitle}>
-            {member?.fullName ?? "MayaHealth member"}
-          </Text>
-          <Text style={styles.heroDescription}>
-            {idRevealed ? memberId : maskedId}
-          </Text>
-          <View style={styles.heroActions}>
-            <Pressable
-              style={styles.qrButton}
-              onPress={() => setQrVisible(true)}
-              accessibilityLabel="Show my QR code"
-            >
-              <Text style={styles.qrButtonText}>Show QR</Text>
-            </Pressable>
-          </View>
-        </View>
-
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Your health overview</Text>
-          <View style={styles.metrics}>
-            <Metric label="Records" value={overview?.records ?? "—"} />
-            <Metric label="Medicines" value={overview?.medicines ?? "—"} />
-            <Metric label="Allergies" value={overview?.allergies ?? "—"} />
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Recent activity</Text>
-            <Text style={styles.sectionHint}>
-              {overview?.recentActivity.length ?? 0} records
-            </Text>
-          </View>
-          <View style={styles.card}>
-            {overview?.recentActivity.length ? (
-              overview.recentActivity.map((record, index) => (
-                <View
-                  key={record._id ?? `${record.title}-${index}`}
-                  style={[
-                    styles.activity,
-                    index === overview.recentActivity.length - 1 && styles.last,
-                  ]}
-                >
-                  <View style={styles.activityIcon}>
-                    <Text style={styles.iconText}>+</Text>
-                  </View>
-                  <View style={styles.activityText}>
-                    <Text style={styles.activityTitle}>{record.title}</Text>
-                    <Text style={styles.activityMeta}>
-                      {record.type ?? "Health record"}
-                    </Text>
-                  </View>
-                </View>
-              ))
-            ) : (
-              <Text style={styles.empty}>
-                Your recent health activity will appear here.
-              </Text>
-            )}
-          </View>
-        </View>
-      </ScrollView>
-      <Modal
-        visible={qrVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setQrVisible(false)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.qrCard}>
-            <View style={styles.qrHeader}>
-              <View>
-                <Text style={styles.qrEyebrow}>MAYAHEALTH</Text>
-                <Text style={styles.qrTitle}>Your care QR</Text>
+    <Screen fullBleed>
+      <SafeAreaView style={styles.safeArea} edges={["top"]}>
+        <ScrollView
+          style={styles.screen}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.header}>
+            <View style={styles.headerIdentity}>
+              <Image
+                source={logoMark}
+                style={styles.brandMark}
+                resizeMode="contain"
+                accessibilityLabel="Maya Health logo"
+              />
+              <View style={styles.headerCopy}>
+                <Text style={styles.eyebrow}>Your care space</Text>
+                <Text style={styles.greeting}>Good morning, {firstName}</Text>
+                <Text style={styles.subtitle}>
+                  Your health information, thoughtfully together.
+                </Text>
               </View>
+            </View>
+            <Pressable
+              style={styles.avatar}
+              onPress={() => router.push("/(app)/profile")}
+            >
+              <Text style={styles.avatarText}>{initial}</Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.hero}>
+            <View style={styles.heroHeader}>
+              <Text style={styles.heroEyebrow}>MAYAID</Text>
               <Pressable
-                onPress={() => setQrVisible(false)}
-                accessibilityLabel="Close QR code"
+                style={styles.revealButton}
+                onPress={() => setIdRevealed((value) => !value)}
+                accessibilityLabel={idRevealed ? "Hide my ID" : "Show my ID"}
               >
-                <Text style={styles.closeText}>×</Text>
+                <Text style={styles.revealButtonText}>
+                  {idRevealed ? "Hide ID" : "Show ID"}
+                </Text>
               </Pressable>
             </View>
-            <View style={styles.qrImage}>
-              <QRCode
-                value={memberQrValue}
-                size={240}
-                color={colors.primary}
-                backgroundColor={colors.white}
-              />
-            </View>
-            <Text style={styles.qrName}>
+            <Text style={styles.heroTitle}>
               {member?.fullName ?? "MayaHealth member"}
             </Text>
-            <Text style={styles.qrDescription}>
-              Show this code to securely identify your MayaHealth profile.
+            <Text style={styles.heroDescription}>
+              {idRevealed ? memberId : maskedId}
             </Text>
+            <View style={styles.heroActions}>
+              <Pressable
+                style={styles.qrButton}
+                onPress={() => setQrVisible(true)}
+                accessibilityLabel="Show my QR code"
+              >
+                <Text style={styles.qrButtonText}>Show QR</Text>
+              </Pressable>
+            </View>
           </View>
-        </View>
-      </Modal>
-    </SafeAreaView>
+
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Your health overview</Text>
+            <View style={styles.metrics}>
+              <Metric label="Records" value={overview?.records ?? "—"} />
+              <Metric label="Medicines" value={overview?.medicines ?? "—"} />
+              <Metric label="Allergies" value={overview?.allergies ?? "—"} />
+            </View>
+          </View>
+
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Recent activity</Text>
+              <Text style={styles.sectionHint}>
+                {overview?.recentActivity.length ?? 0} records
+              </Text>
+            </View>
+            <View style={styles.card}>
+              {overview?.recentActivity.length ? (
+                overview.recentActivity.map((record, index) => (
+                  <View
+                    key={record._id ?? `${record.title}-${index}`}
+                    style={[
+                      styles.activity,
+                      index === overview.recentActivity.length - 1 && styles.last,
+                    ]}
+                  >
+                    <View style={styles.activityIcon}>
+                      <Text style={styles.iconText}>+</Text>
+                    </View>
+                    <View style={styles.activityText}>
+                      <Text style={styles.activityTitle}>{record.title}</Text>
+                      <Text style={styles.activityMeta}>
+                        {record.type ?? "Health record"}
+                      </Text>
+                    </View>
+                  </View>
+                ))
+              ) : (
+                <Text style={styles.empty}>
+                  Your recent health activity will appear here.
+                </Text>
+              )}
+            </View>
+          </View>
+        </ScrollView>
+        <Modal
+          visible={qrVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setQrVisible(false)}
+        >
+          <View style={styles.modalBackdrop}>
+            <View style={styles.qrCard}>
+              <View style={styles.qrHeader}>
+                <View>
+                  <Text style={styles.qrEyebrow}>MAYAHEALTH</Text>
+                  <Text style={styles.qrTitle}>Your care QR</Text>
+                </View>
+                <Pressable
+                  onPress={() => setQrVisible(false)}
+                  accessibilityLabel="Close QR code"
+                >
+                  <Text style={styles.closeText}>×</Text>
+                </Pressable>
+              </View>
+              <View style={styles.qrImage}>
+                <QRCode
+                  value={memberQrValue}
+                  size={240}
+                  color={colors.primary}
+                  backgroundColor={colors.white}
+                />
+              </View>
+              <Text style={styles.qrName}>
+                {member?.fullName ?? "MayaHealth member"}
+              </Text>
+              <Text style={styles.qrDescription}>
+                Show this code to securely identify your MayaHealth profile.
+              </Text>
+            </View>
+          </View>
+        </Modal>
+      </SafeAreaView>
+    </Screen>
   );
 }
 
@@ -210,7 +213,7 @@ function Metric({ label, value }: { label: string; value: number | string }) {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: colors.background },
+  safeArea: { flex: 1 },
   screen: { flex: 1, backgroundColor: colors.background },
   content: {
     paddingHorizontal: spacing.xxl,
@@ -221,7 +224,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 28,
+    backgroundColor: colors.navy,
+    marginHorizontal: -24,
+    marginTop: -12,
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    paddingBottom: 54,
   },
   headerIdentity: {
     flexDirection: "row",
@@ -235,7 +243,8 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 2,
-    color: colors.textSecondary,
+    color: colors.textOnNavy,
+    opacity: 0.78,
     marginBottom: 7,
 
     fontFamily: fontFamilies.latin.bold,
@@ -243,12 +252,13 @@ const styles = StyleSheet.create({
   greeting: {
     fontFamily: fontFamilies.latin.semiBold,
     fontSize: 27,
-    color: colors.text,
+    color: colors.textOnNavy,
   },
   subtitle: {
     marginTop: 6,
     fontSize: 13,
-    color: colors.textSecondary,
+    color: colors.textOnNavy,
+    opacity: 0.78,
     fontFamily: fontFamilies.latin.regular,
   },
   avatar: {
@@ -259,7 +269,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: "rgba(248, 246, 239, 0.18)",
   },
   avatarText: {
     fontWeight: "700",
@@ -269,10 +279,17 @@ const styles = StyleSheet.create({
   hero: {
     minHeight: 245,
     borderRadius: radius.card,
-    backgroundColor: colors.hero,
+    backgroundColor: colors.card,
     padding: 24,
+    marginTop: -30,
     marginBottom: 28,
     overflow: "hidden",
+    zIndex: 1,
+    elevation: 3,
+    shadowColor: "#000000",
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
   },
   heroHeader: {
     flexDirection: "row",
@@ -289,7 +306,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 2,
-    color: colors.primaryForeground,
+    color: colors.textSecondary,
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -298,11 +315,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.accent,
+    borderColor: colors.border,
     justifyContent: "center",
   },
   revealButtonText: {
-    color: colors.accent,
+    color: colors.text,
     fontWeight: "700",
     fontSize: 11,
     fontFamily: fontFamilies.latin.bold,
@@ -313,15 +330,14 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.latin.bold,
     fontSize: 29,
     lineHeight: 35,
-    color: colors.primaryForeground,
+    color: colors.text,
   },
   heroDescription: {
     marginTop: 12,
     maxWidth: 300,
     fontSize: 13,
     lineHeight: 20,
-    color: colors.primaryForeground,
-    opacity: 0.78,
+    color: colors.textSecondary,
 
     fontFamily: fontFamilies.latin.regular,
   },
@@ -342,12 +358,11 @@ const styles = StyleSheet.create({
     height: 44,
     paddingHorizontal: 14,
     borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.accent,
+    backgroundColor: colors.accent,
     justifyContent: "center",
   },
   qrButtonText: {
-    color: colors.accent,
+    color: colors.primary,
     fontWeight: "700",
     fontSize: 12,
     fontFamily: fontFamilies.latin.bold,
@@ -439,7 +454,17 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontFamily: fontFamilies.latin.regular,
   },
-  error: { marginBottom: 18, color: colors.destructive },
+  error: {
+    alignSelf: "flex-start",
+    marginBottom: 18,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: radius.lg,
+    backgroundColor: colors.errorSoft,
+    borderWidth: 1,
+    borderColor: colors.error,
+    color: colors.destructive,
+  },
   privacy: {
     flexDirection: "row",
     gap: 12,
