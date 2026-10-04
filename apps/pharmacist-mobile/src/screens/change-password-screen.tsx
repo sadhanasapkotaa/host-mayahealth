@@ -70,7 +70,6 @@ export function ChangePasswordScreen({
           showsVerticalScrollIndicator={false}
         >
           <Header
-            eyebrow="Pharmacy staff portal"
           />
 
           {!isForcedChange ? (

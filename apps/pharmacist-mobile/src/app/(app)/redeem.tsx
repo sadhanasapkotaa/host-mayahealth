@@ -57,7 +57,6 @@ export default function RedeemScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <Header
-            eyebrow="Pharmacist workspace"
             onBack={() => router.back()}
           />
           <Text style={styles.kicker}>REDEEM POINTS</Text>

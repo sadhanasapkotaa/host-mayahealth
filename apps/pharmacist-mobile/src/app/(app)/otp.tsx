@@ -49,7 +49,6 @@ export default function OtpScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Header
-            eyebrow="Verify customer"
             onBack={() => router.back()}
           />
 

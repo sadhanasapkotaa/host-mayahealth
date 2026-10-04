@@ -66,7 +66,6 @@ export default function ServiceSelectScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Header
-            eyebrow="Pharmacist workspace"
             onBack={() => router.back()}
           />
           <Text style={styles.kicker}>CUSTOMER VISIT</Text>

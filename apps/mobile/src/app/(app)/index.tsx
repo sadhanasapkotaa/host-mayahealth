@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  brandLogo: { width: 175, height: 32 },
+  brandLogo: { width: 190, height: 35 },
   headerCopy: { marginTop: 18 },
   eyebrow: {
     fontSize: 10,

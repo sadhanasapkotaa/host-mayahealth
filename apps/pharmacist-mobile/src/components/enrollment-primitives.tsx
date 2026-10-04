@@ -37,11 +37,9 @@ export function EnrollmentScreen({ children }: { children: ReactNode }) {
 }
 
 export function Header({
-  eyebrow,
   tone = "default",
   onBack,
 }: {
-  eyebrow?: string;
   tone?: "default" | "inverse";
   onBack?: () => void;
 }) {
@@ -60,11 +58,6 @@ export function Header({
         resizeMode="contain"
         accessibilityLabel={t("Maya Health logo")}
       />
-      <View style={styles.brandText}>
-        {eyebrow ? (
-          <Text style={[styles.eyebrow, styles.inverseEyebrow]}>{eyebrow}</Text>
-        ) : null}
-      </View>
     </View>
   );
 
@@ -287,15 +280,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     marginBottom: Spacing.two,
   },
-  logo: { width: 175, height: 32, marginBottom: Spacing.two },
-  brandText: { gap: 2 },
-  eyebrow: {
-    color: palette.textSecondary,
-    fontSize: 13,
-    marginTop: 2,
-    fontFamily: fontFamilies.latin.regular,
-  },
-  inverseEyebrow: { color: palette.textOnNavy, opacity: 0.78 },
+  logo: { width: 190, height: 35, marginBottom: Spacing.two },
   progress: {
     height: 5,
     backgroundColor: "rgba(248, 246, 239, 0.24)",

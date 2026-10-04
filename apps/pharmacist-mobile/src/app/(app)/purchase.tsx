@@ -658,7 +658,6 @@ export default function PurchaseScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Header
-            eyebrow="Record purchase"
             onBack={() => router.back()}
           />
 

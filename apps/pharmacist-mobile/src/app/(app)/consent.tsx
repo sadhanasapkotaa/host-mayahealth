@@ -25,7 +25,6 @@ export default function ConsentScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Header
-            eyebrow="Consent ceremony"
             onBack={() => router.back()}
           />
           <View style={styles.customerPill}>

@@ -137,7 +137,6 @@ export default function HealthCheckScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Header
-            eyebrow="Pharmacist workspace"
             onBack={() => router.back()}
           />
           <Text style={styles.kicker}>HEALTH CHECK</Text>

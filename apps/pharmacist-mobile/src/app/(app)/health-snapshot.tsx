@@ -115,7 +115,6 @@ export default function HealthSnapshotScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Header
-            eyebrow="Pharmacist workspace"
             onBack={() => router.back()}
           />
 

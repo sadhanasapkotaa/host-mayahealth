@@ -66,7 +66,6 @@ export default function ActivityScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Header
-            eyebrow="Pharmacist workspace"
             onBack={() => router.back()}
           />
           <Text style={styles.kicker}>TODAY&apos;S ACTIVITY</Text>

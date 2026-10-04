@@ -13,7 +13,6 @@ export default function StaffListScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Header
-          eyebrow="Staff list"
           onBack={() => router.back()}
         />
         <Text style={styles.title}>Pharmacy staff</Text>

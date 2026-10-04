@@ -208,7 +208,6 @@ export default function LookupScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Header
-            eyebrow="Pharmacist workspace"
             onBack={() => router.back()}
           />
 

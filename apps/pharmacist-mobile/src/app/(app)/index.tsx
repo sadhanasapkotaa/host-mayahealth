@@ -83,7 +83,6 @@ export default function HomeScreen() {
           <View style={styles.hero}>
             <View style={styles.topRow}>
               <Header
-                eyebrow="Pharmacist Workspace"
                 tone="inverse"
               />
               <Pressable

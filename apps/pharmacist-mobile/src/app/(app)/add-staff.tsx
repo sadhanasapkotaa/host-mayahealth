@@ -22,7 +22,6 @@ export default function AddStaffScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Header
-          eyebrow="Add staff"
           onBack={() => router.back()}
         />
         <Text style={styles.title}>Add a team member</Text>

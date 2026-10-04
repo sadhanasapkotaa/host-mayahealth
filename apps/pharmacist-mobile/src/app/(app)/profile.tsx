@@ -28,7 +28,6 @@ export default function ProfileScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Header
-            eyebrow="Staff profile"
             onBack={() => router.back()}
           />
           <LanguageToggle />
