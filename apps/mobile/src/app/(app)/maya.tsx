@@ -136,7 +136,7 @@ export default function MayaScreen() {
               {error ? <Text style={styles.error}>{error}</Text> : null}
             </View>
           </ScrollView>
-          <View style={[styles.composer, { marginBottom: 72 + bottomInset }]}>
+          <View style={[styles.composer, { marginBottom: 64 + bottomInset }]}>
             <View style={styles.inputWrap}>
               <TextInput
                 value={message}

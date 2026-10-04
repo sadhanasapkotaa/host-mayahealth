@@ -4,7 +4,7 @@ import { Tabs } from "expo-router";
 import { Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { colors, radius } from "@/constants/theme";
+import { colors } from "@/constants/theme";
 
 export default function AppLayout() {
   const bottomInset = useSafeAreaInsets().bottom;
@@ -28,7 +28,7 @@ export default function AppLayout() {
         },
 
         tabBarItemStyle: {
-          paddingTop: 8,
+          paddingTop: 4,
         },
 
         tabBarStyle: {
@@ -37,15 +37,12 @@ export default function AppLayout() {
           right: 0,
           bottom: 0,
 
-          height: 72 + bottomInset,
+          height: 64 + bottomInset,
 
           backgroundColor: colors.primary,
 
           borderTopWidth: 1,
           borderColor: "rgba(248, 246, 239, 0.32)",
-
-          borderTopLeftRadius: radius.xl,
-          borderTopRightRadius: radius.xl,
 
           paddingTop: 6,
           paddingBottom: 8 + bottomInset,
