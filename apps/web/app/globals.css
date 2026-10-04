@@ -138,27 +138,6 @@ body {
 }
 
 /* =========================
-   BRAND
-   ========================= */
-
-.brand-mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 999px;
-  background: var(--primary);
-}
-
-.brand-mark span {
-  width: 0.42rem;
-  height: 0.42rem;
-  border-radius: 999px;
-  background: #dfa939;
-}
-
-/* =========================
    AVATAR
    ========================= */
 

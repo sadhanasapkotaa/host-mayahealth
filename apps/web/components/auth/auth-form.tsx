@@ -6,6 +6,7 @@ import { api } from "@/lib/api/client";
 import { saveSession } from "@/lib/auth/session";
 import { validatePhone, validatePassword } from "@/lib/validations/auth";
 import type { Session } from "@/types";
+import { BrandLogo } from "@/components/brand-logo";
 import { Spinner } from "@/components/ui/spinner";
 
 type FieldErrors = {
@@ -126,10 +127,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
       )}
       <div className="w-full max-w-md">
         <Link href="/" className="mb-12 flex items-center gap-3">
-          <span className="brand-mark" aria-hidden="true">
-            <span />
-          </span>
-          <span className="font-serif text-xl font-semibold">MayaHealth</span>
+          <BrandLogo />
         </Link>
         <div className="panel p-7 sm:p-10">
           <p className="eyebrow">

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { logout } from "@/lib/api/client";
 import { getMember } from "@/lib/auth/session";
 import { useLanguage } from "@/components/language/language-provider";
+import { BrandMark } from "@/components/brand-logo";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,9 +44,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       ========================== */}
       <header className="topbar sticky top-0 z-50 shrink-0">
         <Link href="/dashboard" className="flex items-center gap-3">
-          <span className="brand-mark" aria-hidden="true">
-            <span />
-          </span>
+          <BrandMark />
 
           <span className="font-serif text-xl">MayaHealth</span>
         </Link>
