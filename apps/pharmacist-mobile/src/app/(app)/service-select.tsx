@@ -3,7 +3,7 @@ import {
   LocalizedText as Text,
 } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
-import { Header, Screen } from "@/components/enrollment-primitives";
+import { Header, Notice, Screen } from "@/components/enrollment-primitives";
 import { Colors, radius } from "@/constants/theme";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -65,11 +65,12 @@ export default function ServiceSelectScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <Header
-            onBack={() => router.back()}
-          />
+          <Header onBack={() => router.back()} />
           <Text style={styles.kicker}>CUSTOMER VISIT</Text>
           <Text style={styles.title}>What would you like to do?</Text>
+          {params.customerType === "demo" && (
+            <Notice>Demo enrollment. Phone number not verified.</Notice>
+          )}
           {params.customerName ? (
             <Text style={styles.customer}>For {params.customerName}</Text>
           ) : null}

@@ -8,7 +8,8 @@ import {
   Screen,
 } from "@/components/enrollment-primitives";
 import { Colors, Spacing } from "@/constants/theme";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { demoSkipOtp } from "@/lib/demo-mode";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { SafeAreaView, ScrollView, StyleSheet } from "react-native";
 
@@ -25,21 +26,23 @@ export default function OtpScreen() {
   const [error, setError] = useState("");
 
   const verify = () => {
-    if (code.trim().length !== 6) {
-      setError("Enter the 6-digit code the customer received.");
-      return;
-    }
-
-    router.replace({
-      pathname: "/(app)/service-select",
-      params: {
-        phone: phone ?? "",
-        memberId: memberId ?? "",
-        customerName: customerName ?? "",
-        customerType: "verified",
-      },
-    });
+    setError("SMS verification is not connected yet.");
   };
+
+  if (demoSkipOtp)
+    return (
+      <Redirect
+        href={{
+          pathname: "/(app)/enrollment-vitals",
+          params: {
+            phone: phone ?? "",
+            memberId: memberId ?? "",
+            customerName: customerName ?? "",
+            customerType: "demo",
+          },
+        }}
+      />
+    );
 
   return (
     <Screen>
@@ -48,17 +51,14 @@ export default function OtpScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <Header
-            onBack={() => router.back()}
-          />
+          <Header onBack={() => router.back()} />
 
           <Text style={styles.kicker}>OTP VERIFICATION</Text>
 
           <Text style={styles.title}>Confirm their phone number.</Text>
 
           <Text style={styles.body}>
-            A six-digit code has been sent by SMS. Ask the customer to read it
-            to you.
+            SMS verification is not connected yet. No code has been sent.
           </Text>
 
           <Field
@@ -75,7 +75,11 @@ export default function OtpScreen() {
 
           {error ? <Notice>{error}</Notice> : null}
 
-          <PrimaryButton label="Verify and continue" onPress={verify} />
+          <PrimaryButton
+            label="Verification unavailable"
+            onPress={verify}
+            disabled
+          />
         </ScrollView>
       </SafeAreaView>
     </Screen>

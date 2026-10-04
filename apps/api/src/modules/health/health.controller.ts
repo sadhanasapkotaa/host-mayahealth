@@ -72,17 +72,12 @@ export class HealthController {
       recordDate?: string;
     },
   ) {
-    return this.healthService.createRecord(
-      request.user.memberId,
-      {
-        title: body.title,
-        type: body.type,
-        notes: body.notes,
-        recordDate: body.recordDate
-          ? new Date(body.recordDate)
-          : undefined,
-      },
-    );
+    return this.healthService.createRecord(request.user.memberId, {
+      title: body.title,
+      type: body.type,
+      notes: body.notes,
+      recordDate: body.recordDate ? new Date(body.recordDate) : undefined,
+    });
   }
 
   @UseGuards(JwtAuthGuard)
@@ -101,7 +96,8 @@ export class HealthController {
   @Post('support/tickets')
   createSupportTicket(
     @Req() request: AuthenticatedRequest,
-    @Body() body: {
+    @Body()
+    body: {
       subject: string;
       message: string;
       category: string;
@@ -133,11 +129,7 @@ export class HealthController {
     @Body() body: Record<string, unknown>,
     @Param('id') id: string,
   ) {
-    return this.healthService.updateMedication(
-      request.user.memberId,
-      id,
-      body,
-    );
+    return this.healthService.updateMedication(request.user.memberId, id, body);
   }
 
   // NEW: Delete medication endpoint
@@ -153,7 +145,11 @@ export class HealthController {
   // Member web app and pharmacist app both upload here.
   @UseGuards(MemberOrStaffAuthGuard)
   @Post('medications/ocr')
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 2 * 1024 * 1024, files: 1 },
+    }),
+  )
   ocrMedication(@UploadedFile() file: Express.Multer.File) {
     return this.medicationOcrService.processPrescription(file);
   }
@@ -167,15 +163,18 @@ export class HealthController {
 
   @UseGuards(StaffJwtGuard)
   @Post('screenings')
-  createScreening(@Body() body: {
-    memberId: string;
-    hospitalId?: string;
-    hospitalName?: string;
-    doctorName?: string;
-    diagnosticNotes?: string;
-    prescriptionNotes?: string;
-    measurements?: Record<string, string>;
-  }) {
+  createScreening(
+    @Body()
+    body: {
+      memberId: string;
+      hospitalId?: string;
+      hospitalName?: string;
+      doctorName?: string;
+      diagnosticNotes?: string;
+      prescriptionNotes?: string;
+      measurements?: Record<string, string>;
+    },
+  ) {
     const measurements = body.measurements ?? {};
     const notes = Object.entries(measurements)
       .filter(([, value]) => value !== undefined && value !== '')
@@ -208,22 +207,14 @@ export class HealthController {
   }
 
   @Post('purchases')
-    @UseGuards(StaffJwtGuard)
-    createPurchase(
-      @Req() request: StaffRequest,
-      @Body() dto: CreatePurchaseDto,
-    ) {
-      return this.healthService.createPurchase(
-        request.user,
-        dto,
-      );
-    }
+  @UseGuards(StaffJwtGuard)
+  createPurchase(@Req() request: StaffRequest, @Body() dto: CreatePurchaseDto) {
+    return this.healthService.createPurchase(request.user, dto);
+  }
 
-    @UseGuards(StaffJwtGuard)
+  @UseGuards(StaffJwtGuard)
   @Get('dashboard/stats')
   getDashboardStats(@Req() request: StaffRequest) {
     return this.healthService.getDashboardStats(request.user.pharmacyId);
   }
-
-  
 }

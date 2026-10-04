@@ -7,6 +7,7 @@ import {
   SecondaryButton,
 } from "@/components/enrollment-primitives";
 import { Colors, radius } from "@/constants/theme";
+import { demoSkipOtp } from "@/lib/demo-mode";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView, ScrollView, StyleSheet, View } from "react-native";
@@ -15,7 +16,11 @@ const palette = Colors.light;
 
 export default function ConsentScreen() {
   const router = useRouter();
-  const { phone } = useLocalSearchParams<{ phone?: string }>();
+  const { phone, memberId, customerName } = useLocalSearchParams<{
+    phone?: string;
+    memberId?: string;
+    customerName?: string;
+  }>();
 
   return (
     <Screen>
@@ -24,9 +29,7 @@ export default function ConsentScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <Header
-            onBack={() => router.back()}
-          />
+          <Header onBack={() => router.back()} />
           <View style={styles.customerPill}>
             <MaterialCommunityIcons
               name="account"
@@ -78,8 +81,15 @@ export default function ConsentScreen() {
             label="Yes, I agree    →"
             onPress={() =>
               router.push({
-                pathname: "/(app)/otp",
-                params: { phone: phone ?? "" },
+                pathname: demoSkipOtp
+                  ? "/(app)/enrollment-vitals"
+                  : "/(app)/otp",
+                params: {
+                  phone: phone ?? "",
+                  memberId: memberId ?? "",
+                  customerName: customerName ?? "",
+                  customerType: "demo",
+                },
               })
             }
           />

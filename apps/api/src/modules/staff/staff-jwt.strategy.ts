@@ -2,6 +2,9 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ConfigService } from '@nestjs/config';
 import { ExtractJwt, Strategy } from 'passport-jwt';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { Staff } from './staff.schema.js';
 
 export interface StaffJwtPayload {
   sub: string;
@@ -12,13 +15,14 @@ export interface StaffJwtPayload {
 
 @Injectable()
 export class StaffJwtStrategy extends PassportStrategy(Strategy, 'staff-jwt') {
-  constructor(config: ConfigService) {
+  constructor(
+    config: ConfigService,
+    @InjectModel(Staff.name) private readonly staff: Model<Staff>,
+  ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey:
-        config.get<string>('JWT_ACCESS_SECRET') ||
-        'STAFF_AUTH_NOT_CONFIGURED',
+      secretOrKey: config.getOrThrow<string>('JWT_ACCESS_SECRET'),
     });
   }
 
@@ -27,7 +31,13 @@ export class StaffJwtStrategy extends PassportStrategy(Strategy, 'staff-jwt') {
       throw new UnauthorizedException('Invalid staff token');
     }
 
-    // TODO: load the active staff record and enforce pharmacy/role status from MongoDB.
+    const active = await this.staff.exists({
+      staffId: payload.staffId,
+      pharmacyId: payload.pharmacyId,
+      role: payload.role,
+      isActive: true,
+    });
+    if (!active) throw new UnauthorizedException('Staff access revoked');
     return payload;
   }
 }

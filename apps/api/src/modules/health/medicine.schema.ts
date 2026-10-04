@@ -8,6 +8,10 @@ export type MedicineDocument = HydratedDocument<Medicine>;
   collection: 'medicines',
 })
 export class Medicine {
+  @Prop({ trim: true })
+  dose?: string;
+  @Prop({ trim: true })
+  duration?: string;
   @Prop({
     type: Types.ObjectId,
     ref: 'Member',

@@ -121,9 +121,11 @@ export function PrimaryButton({
 export function SecondaryButton({
   label,
   onPress,
+  disabled = false,
 }: {
   label: string;
   onPress: () => void;
+  disabled?: boolean;
 }) {
   const { t } = useLanguage();
   return (
@@ -131,9 +133,11 @@ export function SecondaryButton({
       accessibilityRole="button"
       accessibilityLabel={t(label)}
       onPress={onPress}
+      disabled={disabled}
       style={({ pressed }) => [
         styles.secondaryButton,
         pressed && styles.pressed,
+        disabled && styles.disabled,
       ]}
     >
       <Text style={styles.secondaryLabel}>{label}</Text>

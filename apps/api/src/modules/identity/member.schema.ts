@@ -35,6 +35,32 @@ export const AllergySchema = SchemaFactory.createForClass(Allergy);
   collection: 'members',
 })
 export class Member {
+  @Prop({ unique: true, sparse: true })
+  enrollmentRequestId?: string;
+
+  @Prop()
+  enrollmentPharmacyId?: string;
+
+  @Prop()
+  enrollmentStaffId?: string;
+
+  @Prop()
+  consentAcceptedAt?: Date;
+
+  @Prop({ default: false })
+  phoneVerified: boolean;
+
+  @Prop({ type: Object })
+  enrollmentVitals?: {
+    systolic?: number;
+    diastolic?: number;
+    pulse?: number;
+    randomBloodSugar?: number;
+    weight?: number;
+    spo2?: number;
+    measuredAt: Date;
+  };
+
   @Prop({
     required: true,
     unique: true,

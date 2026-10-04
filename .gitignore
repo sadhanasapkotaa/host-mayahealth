@@ -35,3 +35,7 @@ test-results/
 .DS_Store
 .vercel
 .env*
+!.env.example
+
+apps/api/eval/synthetic-smoke/
+apps/api/eval/results*.json*

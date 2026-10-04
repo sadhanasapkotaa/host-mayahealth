@@ -5,6 +5,10 @@ export type PurchaseDocument = HydratedDocument<Purchase>;
 
 @Schema({ _id: false })
 export class PurchaseItem {
+  @Prop() frequency?: string;
+  @Prop() dose?: string;
+  @Prop() duration?: string;
+  @Prop() prescriptionLineId?: string;
   @Prop({ required: true })
   medicationId: string;
 
@@ -21,14 +25,15 @@ export class PurchaseItem {
   quantity: number;
 }
 
-export const PurchaseItemSchema =
-  SchemaFactory.createForClass(PurchaseItem);
+export const PurchaseItemSchema = SchemaFactory.createForClass(PurchaseItem);
 
 @Schema({
   timestamps: true,
   collection: 'purchases',
 })
 export class Purchase {
+  @Prop({ type: Object })
+  prescriptionReview?: { requestId: string; auditId: string; sealed: string };
   @Prop({
     required: true,
     index: true,
@@ -78,8 +83,7 @@ export class Purchase {
   purchasedAt: Date;
 }
 
-export const PurchaseSchema =
-  SchemaFactory.createForClass(Purchase);
+export const PurchaseSchema = SchemaFactory.createForClass(Purchase);
 
 PurchaseSchema.index({
   memberId: 1,

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 
@@ -12,30 +12,19 @@ import {
   MedicalRecordDocument,
 } from './medical-record.schema.js';
 
-import {
-  Medicine,
-  MedicineDocument,
-} from './medicine.schema.js';
+import { Medicine, MedicineDocument } from './medicine.schema.js';
 
-import {
-  Allergy,
-  AllergyDocument,
-} from './allergy.schema.js';
+import { Allergy, AllergyDocument } from './allergy.schema.js';
 
 import { RewardsService } from '../rewards/rewards.service.js';
 import { MembersService } from '../identity/members.service.js';
 
-import {
-  Member,
-  MemberDocument,
-} from '../identity/member.schema.js';
+import { Member, MemberDocument } from '../identity/member.schema.js';
 
-import {
-  Purchase,
-  PurchaseDocument,
-} from './purchase.schema.js';
+import { Purchase, PurchaseDocument } from './purchase.schema.js';
 
 import { CreatePurchaseDto } from './dto/create-purchase.dto.js';
+import { PrescriptionService } from './prescription.service.js';
 
 const NEPAL_TIME_ZONE = 'Asia/Kathmandu';
 
@@ -61,11 +50,10 @@ function getNepalDayBounds(now = new Date()) {
   };
 }
 
-
-
 @Injectable()
 export class HealthService {
   constructor(
+    private readonly prescriptions: PrescriptionService,
     @InjectModel(MedicalRecord.name)
     private readonly medicalRecordModel: Model<MedicalRecordDocument>,
 
@@ -186,7 +174,9 @@ export class HealthService {
     return this.medicalRecordModel
       .find({ memberId })
       .sort({ recordDate: -1, createdAt: -1 })
-      .select('_id title type notes hospitalId hospitalName doctorName systolic diastolic pulse randomBloodSugar spo2 weight diagnosticNotes prescriptionNotes recordDate createdAt updatedAt')
+      .select(
+        '_id title type notes hospitalId hospitalName doctorName systolic diastolic pulse randomBloodSugar spo2 weight diagnosticNotes prescriptionNotes recordDate createdAt updatedAt',
+      )
       .lean();
   }
 
@@ -194,7 +184,9 @@ export class HealthService {
     const healthCheck = await this.medicalRecordModel
       .findOne({ memberId, type: 'health-check' })
       .sort({ recordDate: -1, createdAt: -1 })
-      .select('_id memberId hospitalId hospitalName doctorName prescriptionNotes diagnosticNotes recordDate')
+      .select(
+        '_id memberId hospitalId hospitalName doctorName prescriptionNotes diagnosticNotes recordDate',
+      )
       .lean();
 
     return { healthCheck: healthCheck ?? null };
@@ -239,10 +231,18 @@ export class HealthService {
       recordDate: data.recordDate,
     });
     if (data.type?.toLowerCase().includes('hospital')) {
-      await this.rewardsService.award(memberId, 'hospital', `hospital:${record._id}`);
+      await this.rewardsService.award(
+        memberId,
+        'hospital',
+        `hospital:${record._id}`,
+      );
     }
     if (data.type === 'health-check') {
-      await this.rewardsService.award(memberId, 'healthCheck', `health-check:${record._id}`);
+      await this.rewardsService.award(
+        memberId,
+        'healthCheck',
+        `health-check:${record._id}`,
+      );
     }
     return record;
   }
@@ -264,12 +264,18 @@ export class HealthService {
       ...data,
       memberId,
       times: Array.isArray(data.times) ? data.times : [],
-      refillDate: data.refillDate ? new Date(String(data.refillDate)) : undefined,
+      refillDate: data.refillDate
+        ? new Date(String(data.refillDate))
+        : undefined,
       startDate: data.startDate ? new Date(String(data.startDate)) : undefined,
       endDate: data.endDate ? new Date(String(data.endDate)) : undefined,
     });
 
-    await this.rewardsService.award(memberId, 'medication', `medication:${medicine._id}`);
+    await this.rewardsService.award(
+      memberId,
+      'medication',
+      `medication:${medicine._id}`,
+    );
 
     return medicine;
   }
@@ -290,35 +296,41 @@ export class HealthService {
       .lean();
   }
 
-  async deleteMedication(
-    memberId: string,
-    id: string,
-  ) {
+  async deleteMedication(memberId: string, id: string) {
     const result = await this.medicineModel
       .findOneAndDelete({ _id: id, memberId })
       .exec();
 
     if (!result) {
-      throw new Error('Medication not found or you do not have permission to delete it');
+      throw new Error(
+        'Medication not found or you do not have permission to delete it',
+      );
     }
 
-    return { 
-      message: 'Medication deleted successfully', 
+    return {
+      message: 'Medication deleted successfully',
       id: result._id,
-      name: result.name 
+      name: result.name,
     };
   }
 
   async getSupportTickets(memberId: string) {
-    return this.supportTicketModel.find({ memberId }).sort({ createdAt: -1 }).select('-memberId').lean();
+    return this.supportTicketModel
+      .find({ memberId })
+      .sort({ createdAt: -1 })
+      .select('-memberId')
+      .lean();
   }
 
-  async createSupportTicket(memberId: string, data: {
-    subject: string;
-    message: string;
-    category: string;
-    priority?: string;
-  }) {
+  async createSupportTicket(
+    memberId: string,
+    data: {
+      subject: string;
+      message: string;
+      category: string;
+      priority?: string;
+    },
+  ) {
     return this.supportTicketModel.create({
       memberId,
       subject: data.subject.trim(),
@@ -329,8 +341,6 @@ export class HealthService {
     });
   }
 
-  
-
   async createPurchase(
     staffUser: {
       staffId: string;
@@ -339,6 +349,13 @@ export class HealthService {
     dto: CreatePurchaseDto,
   ) {
     const resolvedItems = [];
+
+    const review = await this.prescriptions.reviewPurchase(staffUser, dto);
+    if (
+      dto.standardDiscount !== undefined &&
+      dto.standardDiscount > dto.originalEligibleBill
+    )
+      throw new BadRequestException('Invalid discount');
 
     for (const item of dto.items) {
       const isExistingId =
@@ -354,6 +371,9 @@ export class HealthService {
 
       if (medicine) {
         medicine.set({
+          frequency: item.frequency ?? medicine.frequency,
+          dose: item.dose,
+          duration: item.duration,
           dosage: item.dosage ?? medicine.dosage,
           form: item.form ?? medicine.form,
           status: 'active',
@@ -365,6 +385,9 @@ export class HealthService {
         await medicine.save();
       } else {
         medicine = await this.medicineModel.create({
+          frequency: item.frequency,
+          dose: item.dose,
+          duration: item.duration,
           memberId: dto.memberId,
           name: item.name,
           dosage: item.dosage,
@@ -375,6 +398,10 @@ export class HealthService {
       }
 
       resolvedItems.push({
+        frequency: item.frequency,
+        dose: item.dose,
+        duration: item.duration,
+        prescriptionLineId: item.prescriptionLineId,
         medicationId: medicine._id.toString(),
         name: medicine.name,
         dosage: medicine.dosage,
@@ -386,12 +413,15 @@ export class HealthService {
     const originalEligibleBill = dto.originalEligibleBill;
     const standardDiscount = dto.standardDiscount ?? 0;
     if (standardDiscount > originalEligibleBill) {
-      throw new Error('Standard discount cannot exceed the original eligible bill');
+      throw new Error(
+        'Standard discount cannot exceed the original eligible bill',
+      );
     }
     const customerPaidAmount = originalEligibleBill - standardDiscount;
     const pointsEarned = originalEligibleBill / 100;
 
     const purchase = await this.purchaseModel.create({
+      prescriptionReview: review,
       memberId: dto.memberId,
       pharmacyId: staffUser.pharmacyId,
       staffId: staffUser.staffId,
@@ -411,7 +441,11 @@ export class HealthService {
       pointsEarned,
     );
 
-    const availableBalance = await this.rewardsService.getTotalPoints(dto.memberId);
+    const availableBalance = await this.rewardsService.getTotalPoints(
+      dto.memberId,
+    );
+
+    await this.prescriptions.finishReview(staffUser, review?.requestId);
 
     return {
       message: 'Purchase saved successfully',

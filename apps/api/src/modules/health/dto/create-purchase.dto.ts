@@ -3,12 +3,29 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsObject,
   Min,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import type { PrescriptionReview } from '@mayahealth/types/prescription';
 
 export class PurchaseItemDto {
+  @IsOptional()
+  @IsString()
+  prescriptionLineId?: string;
+
+  @IsOptional()
+  @IsString()
+  frequency?: string;
+
+  @IsOptional()
+  @IsString()
+  dose?: string;
+
+  @IsOptional()
+  @IsString()
+  duration?: string;
   @IsString()
   medicationId: string;
 
@@ -29,6 +46,13 @@ export class PurchaseItemDto {
 }
 
 export class CreatePurchaseDto {
+  @IsOptional()
+  @IsObject()
+  extractionReview?: PrescriptionReview;
+
+  @IsOptional()
+  @IsString()
+  manualReason?: string;
   @IsString()
   memberId: string;
 

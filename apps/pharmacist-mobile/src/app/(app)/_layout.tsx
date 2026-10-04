@@ -9,6 +9,7 @@ export default function AppLayout() {
       <Stack.Screen name="lookup" options={{ headerShown: false }} />
       <Stack.Screen name="service-select" options={{ headerShown: false }} />
       <Stack.Screen name="consent" options={{ headerShown: false }} />
+      <Stack.Screen name="enrollment-vitals" options={{ headerShown: false }} />
       <Stack.Screen name="otp" options={{ headerShown: false }} />
       <Stack.Screen name="purchase" options={{ headerShown: false }} />
       <Stack.Screen name="health-check" options={{ headerShown: false }} />

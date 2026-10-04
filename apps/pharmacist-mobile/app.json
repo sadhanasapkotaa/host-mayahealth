@@ -34,7 +34,13 @@
         }
       ],
       "expo-secure-store",
-      "expo-asset"
+      "expo-asset",
+      [
+        "react-native-document-scanner-plugin",
+        {
+          "cameraPermission": "Allow camera access to scan synthetic prescriptions for pharmacist review."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

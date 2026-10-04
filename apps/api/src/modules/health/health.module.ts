@@ -5,36 +5,30 @@ import { PassportModule } from '@nestjs/passport';
 import { HealthController } from './health.controller.js';
 import { HealthService } from './health.service.js';
 import { MedicationOcrService } from './medication-ocr.service.js';
-
 import {
-  SupportTicket,
-  SupportTicketSchema,
-} from './support-ticket.schema.js';
-
+  PrescriptionController,
+  PrescriptionLimitGuard,
+} from './prescription.controller.js';
+import { PrescriptionService } from './prescription.service.js';
+import { PrescriptionCatalogService } from './prescription-catalog.service.js';
 import {
-  Purchase,
-  PurchaseSchema,
-} from './purchase.schema.js';
+  CatalogSchema,
+  ExtractionDraftSchema,
+  CorrectionAuditSchema,
+  ExtractionLimitSchema,
+} from './prescription.schema.js';
 
-import {
-  MedicalRecord,
-  MedicalRecordSchema,
-} from './medical-record.schema.js';
+import { SupportTicket, SupportTicketSchema } from './support-ticket.schema.js';
 
-import {
-  Medicine,
-  MedicineSchema,
-} from './medicine.schema.js';
+import { Purchase, PurchaseSchema } from './purchase.schema.js';
 
-import {
-  Allergy,
-  AllergySchema,
-} from './allergy.schema.js';
+import { MedicalRecord, MedicalRecordSchema } from './medical-record.schema.js';
 
-import {
-  Member,
-  MemberSchema,
-} from '../identity/member.schema.js';
+import { Medicine, MedicineSchema } from './medicine.schema.js';
+
+import { Allergy, AllergySchema } from './allergy.schema.js';
+
+import { Member, MemberSchema } from '../identity/member.schema.js';
 
 import { RewardsModule } from '../rewards/reward.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
@@ -49,6 +43,10 @@ import { IdentityModule } from '../identity/identity.module.js';
     IdentityModule,
 
     MongooseModule.forFeature([
+      { name: 'PrescriptionCatalog', schema: CatalogSchema },
+      { name: 'PrescriptionDraft', schema: ExtractionDraftSchema },
+      { name: 'PrescriptionAudit', schema: CorrectionAuditSchema },
+      { name: 'PrescriptionLimit', schema: ExtractionLimitSchema },
       {
         name: MedicalRecord.name,
         schema: MedicalRecordSchema,
@@ -76,9 +74,12 @@ import { IdentityModule } from '../identity/identity.module.js';
     ]),
   ],
 
-  controllers: [HealthController],
+  controllers: [HealthController, PrescriptionController],
 
   providers: [
+    PrescriptionService,
+    PrescriptionCatalogService,
+    PrescriptionLimitGuard,
     HealthService,
     MedicationOcrService,
   ],

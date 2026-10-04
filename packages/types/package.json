@@ -4,8 +4,15 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./prescription": {
+      "types": "./src/prescription.d.ts",
+      "default": "./src/prescription.js"
+    },
     ".": "./src/index.ts",
     "./customer": "./src/customer.ts",
     "./pharmacist": "./src/pharmacist.ts"
+  },
+  "dependencies": {
+    "zod": "4.6.5"
   }
 }
