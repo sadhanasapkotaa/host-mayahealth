@@ -4,7 +4,7 @@ import {
 } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import { Header, Screen } from "@/components/enrollment-primitives";
-import { Colors, radius } from "@/constants/theme";
+import { Colors, Spacing, radius } from "@/constants/theme";
 import { apiClient } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { queryKeys } from "@mayahealth/api";
@@ -90,6 +90,7 @@ export default function HomeScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Open profile"
                 style={styles.avatar}
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               >
                 <Text style={styles.avatarText}>{initials || "KP"}</Text>
               </Pressable>
@@ -269,20 +270,21 @@ const styles = StyleSheet.create({
   },
   topRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
   },
   avatar: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
+    width: 35,
+    height: 35,
+    borderRadius: radius.pill,
     backgroundColor: palette.accent,
     alignItems: "center",
     justifyContent: "center",
+    marginTop: Spacing.two,
   },
   avatarText: {
     color: palette.textOnAccent,
-    fontSize: 17,
+    fontSize: 13,
     fontWeight: "800",
     fontFamily: fontFamilies.latin.bold,
   },

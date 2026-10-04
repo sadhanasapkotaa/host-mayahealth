@@ -71,6 +71,7 @@ export default function HomeScreen() {
               <Pressable
                 style={styles.avatar}
                 onPress={() => router.push("/(app)/profile")}
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               >
                 <Text style={styles.avatarText}>{initial}</Text>
               </Pressable>
@@ -259,8 +260,8 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.latin.regular,
   },
   avatar: {
-    width: 46,
-    height: 46,
+    width: 35,
+    height: 35,
     borderRadius: radius.pill,
     backgroundColor: colors.secondary,
     alignItems: "center",
