@@ -1,26 +1,5 @@
-// Unicode rendering for UI translations: NotoSansDevanagari is a fully
-// OpenType-compliant Unicode Devanagari font (proper conjuncts, matras,
-// half-forms). NotoSansDevanagari assets are loaded per-app from each
-// mobile app's `assets/fonts/` (avoids require resolution issues when
-// the shared package can't find them via relative paths).
-// Aakriti ("brandDevanagari") is kept as a legacy custom-encoded display
-// font for brand/marketing text — never use it with Unicode translations.
-export const fontFamilies = {
-  latin: {
-    regular: "Gilroy-Regular",
-    medium: "Gilroy-Medium",
-    semiBold: "Gilroy-SemiBold",
-    bold: "Gilroy-Bold",
-  },
-  devanagari: {
-    regular: "NotoSansDevanagari-Regular",
-    bold: "NotoSansDevanagari-Bold",
-  },
-  brandDevanagari: {
-    regular: "Aakriti-Regular",
-    bold: "Aakriti-Bold",
-  },
-} as const;
+import { fontFamilies } from "./tokens";
+export { fontFamilies } from "./tokens";
 
 export const fontAssets = {
   [fontFamilies.latin.regular]:

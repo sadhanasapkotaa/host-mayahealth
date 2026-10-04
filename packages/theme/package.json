@@ -6,7 +6,10 @@
   "exports": {
     ".": "./src/index.ts",
     "./fonts": "./src/fonts.ts",
-    "./components": "./src/components.tsx"
+    "./components": "./src/components.tsx",
+    "./tokens": "./src/tokens.ts",
+    "./css": "./src/theme.css",
+    "./tailwind-preset": "./src/tailwind-preset.ts"
   },
   "dependencies": {
     "@mayahealth/brand-assets": "workspace:*",

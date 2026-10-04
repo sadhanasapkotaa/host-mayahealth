@@ -39,3 +39,5 @@ test-results/
 
 apps/api/eval/synthetic-smoke/
 apps/api/eval/results*.json*
+
+.verification/

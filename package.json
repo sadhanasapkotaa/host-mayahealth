@@ -13,10 +13,12 @@
     "build": "turbo build",
     "lint": "turbo lint",
     "typecheck": "turbo typecheck",
-    "contrast": "node scripts/contrast.mjs",
+    "contrast": "node --experimental-strip-types scripts/contrast.mjs",
     "test": "turbo test",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "theme:generate": "node --experimental-strip-types scripts/theme-build.mjs",
+    "theme:check": "node --experimental-strip-types scripts/theme-build.mjs --check && node scripts/check-theme.mjs"
   },
   "devDependencies": {
     "prettier": "^3.9.6",
