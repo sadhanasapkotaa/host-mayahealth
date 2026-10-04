@@ -49,6 +49,7 @@ ExtractionDraftSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 export const CorrectionAuditSchema = new Schema(
   {
+    visitId: String,
     batchId: String,
     requestId: String,
     staffId: String,

@@ -5,21 +5,32 @@
       "dependsOn": ["^build"],
       "outputs": [".next/**", "dist/**"],
       "env": [
-        "MONGODB_URI",
-        "REDIS_URL",
         "NODE_ENV",
+        "PORT",
+        "MONGODB_URI",
+        "JWT_*",
         "GROQ_API_KEY",
-        "GROQ_MODEL",
-        "GEMINI_API_KEY",
-        "JWT_SECRET",
-        "JWT_REFRESH_SECRET",
-        "password",
-        "newPassword"
-      ]
+        "GEMINI_*",
+        "PRESCRIPTION_*",
+        "DEMO_ENROLLMENT_ENABLED"
+      ],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"]
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": [
+        "NODE_ENV",
+        "PORT",
+        "MONGODB_URI",
+        "JWT_*",
+        "GROQ_API_KEY",
+        "GEMINI_*",
+        "PRESCRIPTION_*",
+        "DEMO_ENROLLMENT_ENABLED",
+        "EXPO_PUBLIC_*",
+        "NEXT_PUBLIC_*"
+      ]
     },
     "lint": {
       "dependsOn": ["^lint"],

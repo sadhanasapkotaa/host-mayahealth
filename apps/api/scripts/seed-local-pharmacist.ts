@@ -6,7 +6,7 @@ import { config } from 'dotenv';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
-config({ path: path.resolve(dirname, '../../.env') });
+config({ path: path.resolve(dirname, '../.env') });
 
 const mongoUri =
   process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/mayahealth';

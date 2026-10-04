@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, Types, Schema as MongooseSchema } from 'mongoose';
 
 export type MedicineDocument = HydratedDocument<Medicine>;
 
@@ -13,7 +13,7 @@ export class Medicine {
   @Prop({ trim: true })
   duration?: string;
   @Prop({
-    type: Types.ObjectId,
+    type: MongooseSchema.Types.ObjectId,
     ref: 'Member',
     required: true,
     index: true,

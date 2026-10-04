@@ -17,6 +17,8 @@ import { Request } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { MemberOrStaffAuthGuard } from '../auth/guards/member-or-staff-auth.guard.js';
 import { StaffJwtGuard } from '../staff/staff-jwt.guard.js';
+import { VisitService } from './visit.service.js';
+import type { CreateVisit } from '@mayahealth/types/visit';
 import { HealthService } from './health.service.js';
 import { MedicationOcrService } from './medication-ocr.service.js';
 import { CreatePurchaseDto } from './dto/create-purchase.dto.js';
@@ -38,6 +40,7 @@ type StaffRequest = Request & {
 @Controller('health')
 export class HealthController {
   constructor(
+    private readonly visits: VisitService,
     private readonly healthService: HealthService,
     private readonly medicationOcrService: MedicationOcrService,
   ) {}
@@ -204,6 +207,18 @@ export class HealthController {
       prescriptionNotes: body.prescriptionNotes,
       recordDate: new Date(),
     });
+  }
+
+  @Get('members/:memberId/visits')
+  @UseGuards(StaffJwtGuard)
+  customerVisits(@Param('memberId') memberId: string) {
+    return this.visits.customer(memberId);
+  }
+
+  @Post('visits')
+  @UseGuards(StaffJwtGuard)
+  createVisit(@Req() request: StaffRequest, @Body() dto: CreateVisit) {
+    return this.visits.save(request.user, dto);
   }
 
   @Post('purchases')

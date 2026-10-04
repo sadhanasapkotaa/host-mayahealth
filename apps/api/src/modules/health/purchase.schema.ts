@@ -21,8 +21,8 @@ export class PurchaseItem {
   @Prop({ trim: true })
   form?: string;
 
-  @Prop({ required: true, min: 1 })
-  quantity: number;
+  @Prop({ min: 1 })
+  quantity?: number;
 }
 
 export const PurchaseItemSchema = SchemaFactory.createForClass(PurchaseItem);
@@ -32,6 +32,7 @@ export const PurchaseItemSchema = SchemaFactory.createForClass(PurchaseItem);
   collection: 'purchases',
 })
 export class Purchase {
+  @Prop() visitId?: string;
   @Prop({ type: Object })
   prescriptionReview?: { requestId: string; auditId: string; sealed: string };
   @Prop({

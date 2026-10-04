@@ -1,3 +1,5 @@
+import { VisitSchema } from './visit.schema.js';
+import { VisitService } from './visit.service.js';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { PassportModule } from '@nestjs/passport';
@@ -43,6 +45,7 @@ import { IdentityModule } from '../identity/identity.module.js';
     IdentityModule,
 
     MongooseModule.forFeature([
+      { name: 'Visit', schema: VisitSchema },
       { name: 'PrescriptionCatalog', schema: CatalogSchema },
       { name: 'PrescriptionDraft', schema: ExtractionDraftSchema },
       { name: 'PrescriptionAudit', schema: CorrectionAuditSchema },
@@ -81,6 +84,7 @@ import { IdentityModule } from '../identity/identity.module.js';
     PrescriptionCatalogService,
     PrescriptionLimitGuard,
     HealthService,
+    VisitService,
     MedicationOcrService,
   ],
 

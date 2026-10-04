@@ -6,7 +6,7 @@ import { config } from 'dotenv';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
-config({ path: path.resolve(dirname, '../../.env') });
+config({ path: path.resolve(dirname, '../.env') });
 
 const mongoUri =
   process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/mayahealth';
@@ -41,6 +41,37 @@ async function main() {
     },
     { upsert: true },
   );
+
+  const member = await mongoose.connection
+    .collection('members')
+    .findOne({ phone_number: phoneNumber });
+  for (const [index, name, dosage] of [
+    [0, 'Synthetic demo medicine A', '10 mg'],
+    [1, 'Synthetic demo medicine B', '20 mg'],
+  ] as const) {
+    await mongoose.connection
+      .collection('medicines')
+      .updateOne(
+        {
+          memberId: member!._id,
+          syntheticFixtureId: `local-customer-${index}`,
+        },
+        {
+          $setOnInsert: {
+            memberId: member!._id,
+            syntheticFixtureId: `local-customer-${index}`,
+            name,
+            dosage,
+            form: 'tablet',
+            status: 'active',
+            times: [],
+            notes: 'Synthetic demo fixture; not patient data.',
+            createdAt: now,
+          },
+        },
+        { upsert: true },
+      );
+  }
 
   console.log('Local customer ready');
   console.log(`MongoDB: ${mongoUri}`);

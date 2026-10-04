@@ -21,7 +21,7 @@ export type AllergyType = (typeof ALLERGY_TYPES)[number];
 
 @Schema({ _id: false })
 export class Allergy {
-  @Prop({ required: true, enum: ALLERGY_TYPES })
+  @Prop({ type: String, required: true, enum: ALLERGY_TYPES })
   type: AllergyType;
 
   @Prop({ required: true, trim: true })
@@ -103,7 +103,7 @@ export class Member {
   })
   preferredLanguage: 'en' | 'ne';
 
-  @Prop({ enum: BLOOD_GROUPS })
+  @Prop({ type: String, enum: BLOOD_GROUPS })
   bloodGroup?: BloodGroup;
 
   @Prop({ type: [AllergySchema], default: [] })

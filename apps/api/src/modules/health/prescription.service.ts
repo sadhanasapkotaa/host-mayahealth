@@ -11,7 +11,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import {
@@ -395,6 +395,94 @@ export class PrescriptionService {
       rejected: saved.lines.filter((line) => line.disposition === 'rejected')
         .length,
     };
+  }
+
+  async prepareVisit(
+    actor: PrescriptionActor,
+    dto: import('@mayahealth/types/visit').CreateVisit,
+  ) {
+    if (!dto.extractionReview) {
+      const pending = await this.drafts.exists({
+        staffId: actor.staffId,
+        pharmacyId: actor.pharmacyId,
+        status: { $in: ['running', 'complete', 'failed'] },
+        expiresAt: { $gt: new Date() },
+      });
+      if (pending && !dto.manualReason?.trim())
+        throw new BadRequestException('EXPLICIT_MANUAL_MODE_REQUIRED');
+      return {
+        items: [],
+        audit: dto.manualReason
+          ? { sealed: seal({ manualReason: dto.manualReason }, this.key) }
+          : undefined,
+      };
+    }
+    const { review, draft, result } = await this.validateReview(
+      actor,
+      dto.extractionReview,
+      false,
+    );
+    const items = review.lines
+      .filter((l) => l.disposition === 'confirmed')
+      .map((l) => {
+        const q = l.value.q;
+        if (
+          q !== null &&
+          (!/^\d+$/.test(q) ||
+            !Number.isSafeInteger(Number(q)) ||
+            Number(q) < 1)
+        )
+          throw new BadRequestException('INVALID_WRITTEN_QUANTITY');
+        return {
+          prescriptionLineId: l.lineId,
+          name: l.value.n!,
+          dosage: l.value.s ?? undefined,
+          form: l.value.f ?? undefined,
+          dose: l.value.d ?? undefined,
+          frequency: l.value.fr ?? undefined,
+          duration: l.value.du ?? undefined,
+          quantity: q === null ? undefined : Number(q),
+        };
+      });
+    const auditId = String(new Types.ObjectId());
+    return {
+      items,
+      review: {
+        requestId: review.requestId,
+        auditId,
+        sealed: seal({ lines: review.lines }, this.key),
+      },
+      audit: {
+        _id: auditId,
+        requestId: draft.requestId,
+        model: draft.model,
+        catalogVersion: draft.catalogVersion,
+        sealed: seal({ original: result.extraction, review }, this.key),
+      },
+    };
+  }
+
+  async persistVisitAudit(
+    actor: PrescriptionActor,
+    visitId: string,
+    audit?: Record<string, any>,
+  ) {
+    if (!audit) return;
+    const id = audit._id ?? visitId;
+    await this.audits.updateOne(
+      { _id: id },
+      {
+        $setOnInsert: {
+          ...audit,
+          _id: id,
+          staffId: actor.staffId,
+          pharmacyId: actor.pharmacyId,
+          visitId,
+          expiresAt: new Date(Date.now() + 90 * 86_400_000),
+        },
+      },
+      { upsert: true },
+    );
   }
 
   async reviewPurchase(actor: PrescriptionActor, dto: CreatePurchaseDto) {

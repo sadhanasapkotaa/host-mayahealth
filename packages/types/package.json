@@ -10,7 +10,11 @@
     },
     ".": "./src/index.ts",
     "./customer": "./src/customer.ts",
-    "./pharmacist": "./src/pharmacist.ts"
+    "./pharmacist": "./src/pharmacist.ts",
+    "./visit": {
+      "types": "./src/visit.d.ts",
+      "default": "./src/visit.js"
+    }
   },
   "dependencies": {
     "zod": "4.6.5"

@@ -16,7 +16,7 @@ export class Reward {
   @Prop({ required: true })
   title: string;
 
-  @Prop({ required: true, min: 1 })
+  @Prop({ required: true, min: 0 })
   points: number;
 
   @Prop({ trim: true })

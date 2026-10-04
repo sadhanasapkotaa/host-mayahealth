@@ -31,7 +31,7 @@ export class Staff {
   @Prop({ required: true, trim: true })
   pharmacyName: string;
 
-  @Prop({ required: true, enum: STAFF_ROLES })
+  @Prop({ type: String, required: true, enum: STAFF_ROLES })
   role: StaffRole;
 
   @Prop({ default: true })
