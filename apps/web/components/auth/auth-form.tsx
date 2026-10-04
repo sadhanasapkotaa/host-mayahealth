@@ -4,50 +4,38 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api/client";
 import { saveSession } from "@/lib/auth/session";
-import { validatePhone, validatePassword } from "@/lib/validations/auth";
+import { validatePhone } from "@/lib/validations/auth";
 import type { Session } from "@/types";
 import { BrandLogo } from "@/components/brand-logo";
 import { Spinner } from "@/components/ui/spinner";
 
 type FieldErrors = {
-  fullName?: string;
   phoneNumber?: string;
   password?: string;
   form?: string;
 };
 
 function validateField(
-  name: "fullName" | "phoneNumber" | "password",
+  name: "phoneNumber" | "password",
   value: string,
-  mode: "login" | "register",
 ): string | undefined {
-  if (name === "fullName") {
-    if (mode === "register" && !value.trim()) return "Enter your full name.";
-    if (mode === "register" && value.trim().length < 2)
-      return "Full name must be at least 2 characters.";
-  }
   if (name === "phoneNumber") {
     if (!value.trim()) return "Enter your phone number.";
     if (!validatePhone(value)) return "Enter a valid 10-digit mobile number.";
   }
   if (name === "password") {
     if (!value) return "Enter your password.";
-    if (!validatePassword(value))
-      return "Password must be at least 8 characters.";
   }
   return undefined;
 }
 
-function getErrorMessage(err: unknown, mode: "login" | "register"): string {
+function getErrorMessage(err: unknown): string {
   if (err instanceof TypeError) {
     return "Unable to connect. Check your internet connection and try again.";
   }
   const status = (err as { status?: number } | undefined)?.status;
   if (status === 401) return "Incorrect phone number or password.";
-  if (status === 404 && mode === "login")
-    return "No account found with that phone number.";
-  if (status === 409 && mode === "register")
-    return "An account with this phone number already exists.";
+  if (status === 404) return "No account found with that phone number.";
   if (status === 422) return "Some of the details you entered aren't valid.";
   if (status && status >= 500)
     return "Something went wrong on our end. Please try again shortly.";
@@ -55,16 +43,13 @@ function getErrorMessage(err: unknown, mode: "login" | "register"): string {
   return "Unable to continue. Please try again.";
 }
 
-export default function AuthForm({ mode }: { mode: "login" | "register" }) {
+export default function AuthForm() {
   const router = useRouter();
   const [errors, setErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
 
-  function handleBlur(
-    name: "fullName" | "phoneNumber" | "password",
-    value: string,
-  ) {
-    const message = validateField(name, value, mode);
+  function handleBlur(name: "phoneNumber" | "password", value: string) {
+    const message = validateField(name, value);
     setErrors((prev) => ({ ...prev, [name]: message }));
   }
 
@@ -77,17 +62,12 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
     const form = new FormData(event.currentTarget);
     const phoneNumber = String(form.get("phoneNumber") ?? "");
     const password = String(form.get("password") ?? "");
-    const fullName = String(form.get("fullName") ?? "");
 
     const nextErrors: FieldErrors = {
-      phoneNumber: validateField("phoneNumber", phoneNumber, mode),
-      password: validateField("password", password, mode),
-      fullName:
-        mode === "register"
-          ? validateField("fullName", fullName, mode)
-          : undefined,
+      phoneNumber: validateField("phoneNumber", phoneNumber),
+      password: validateField("password", password),
     };
-    if (nextErrors.phoneNumber || nextErrors.password || nextErrors.fullName) {
+    if (nextErrors.phoneNumber || nextErrors.password) {
       setErrors(nextErrors);
       return;
     }
@@ -95,22 +75,14 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
     setErrors({});
     setLoading(true);
     try {
-      if (mode === "register") {
-        await api("/auth/register", {
-          method: "POST",
-          body: JSON.stringify({ phoneNumber, password, fullName }),
-        });
-        router.push("/login?registered=1");
-      } else {
-        const session = await api<Session>("/auth/login", {
-          method: "POST",
-          body: JSON.stringify({ phoneNumber, password }),
-        });
-        saveSession(session);
-        router.push("/dashboard");
-      }
+      const session = await api<Session>("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ phoneNumber, password }),
+      });
+      saveSession(session);
+      router.push("/dashboard");
     } catch (e) {
-      setErrors({ form: getErrorMessage(e, mode) });
+      setErrors({ form: getErrorMessage(e) });
       setLoading(false);
     }
   }
@@ -120,9 +92,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
       {loading && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-background/80 backdrop-blur-sm">
           <Spinner className="size-8" />
-          <p className="text-sm text-muted-foreground">
-            {mode === "login" ? "Signing you in…" : "Creating your account…"}
-          </p>
+          <p className="text-sm text-muted-foreground">Signing you in…</p>
         </div>
       )}
       <div className="w-full max-w-md">
@@ -130,48 +100,16 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
           <BrandLogo />
         </Link>
         <div className="panel p-7 sm:p-10">
-          <p className="eyebrow">
-            {mode === "login" ? "Welcome back" : "Start your care journey"}
-          </p>
-          <h1 className="mt-3 font-serif text-4xl tracking-tight">
-            {mode === "login" ? "Sign in" : "Create your account"}
-          </h1>
+          <p className="eyebrow">Welcome back</p>
+          <h1 className="mt-3 font-serif text-4xl tracking-tight">Sign in</h1>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            {mode === "login"
-              ? "Access your secure health space."
-              : "A private, thoughtful home for your health information."}
+            Access your secure health space.
           </p>
           <form
             onSubmit={submit}
             noValidate
             className="mt-8 flex flex-col gap-5"
           >
-            {mode === "register" && (
-              <label className="flex flex-col gap-2 text-sm font-medium">
-                Full name
-                <input
-                  name="fullName"
-                  className="field"
-                  placeholder="Alex Morgan"
-                  autoComplete="name"
-                  aria-invalid={Boolean(errors.fullName)}
-                  aria-describedby={
-                    errors.fullName ? "fullName-error" : undefined
-                  }
-                  onBlur={(e) => handleBlur("fullName", e.target.value)}
-                  onChange={() => clearFieldError("fullName")}
-                />
-                {errors.fullName && (
-                  <span
-                    id="fullName-error"
-                    role="alert"
-                    className="text-xs text-destructive"
-                  >
-                    {errors.fullName}
-                  </span>
-                )}
-              </label>
-            )}
             <label className="flex flex-col gap-2 text-sm font-medium">
               Phone number
               <input
@@ -204,10 +142,8 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
                 name="password"
                 type="password"
                 className="field"
-                placeholder="8+ characters"
-                autoComplete={
-                  mode === "login" ? "current-password" : "new-password"
-                }
+                placeholder="Enter your password"
+                autoComplete="current-password"
                 aria-invalid={Boolean(errors.password)}
                 aria-describedby={
                   errors.password ? "password-error" : undefined
@@ -234,26 +170,13 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
                   <Spinner className="size-4" data-icon="inline-start" />
-                  {mode === "login" ? "Signing in…" : "Creating account…"}
+                  Signing in…
                 </span>
-              ) : mode === "login" ? (
-                "Sign in"
               ) : (
-                "Create account"
+                "Sign in"
               )}
             </button>
           </form>
-          <p className="mt-7 text-center text-sm text-muted-foreground">
-            {mode === "login"
-              ? "New to MayaHealth?"
-              : "Already have an account?"}{" "}
-            <Link
-              className="font-semibold text-primary"
-              href={mode === "login" ? "/register" : "/login"}
-            >
-              {mode === "login" ? "Create an account" : "Sign in"}
-            </Link>
-          </p>
         </div>
       </div>
     </main>
