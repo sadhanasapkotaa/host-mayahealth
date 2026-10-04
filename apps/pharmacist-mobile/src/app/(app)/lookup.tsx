@@ -8,7 +8,6 @@ import {
   Screen,
   SecondaryButton,
 } from "@/components/enrollment-primitives";
-import { storeConfig } from "@/config/store-config";
 import { Colors, radius } from "@/constants/theme";
 import { apiClient } from "@/lib/api-client";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -209,7 +208,6 @@ export default function LookupScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Header
-            storeName={storeConfig.storeName}
             eyebrow="Pharmacist workspace"
             onBack={() => router.back()}
           />

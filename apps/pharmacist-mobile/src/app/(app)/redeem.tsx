@@ -7,7 +7,6 @@ import {
   PrimaryButton,
   Screen,
 } from "@/components/enrollment-primitives";
-import { storeConfig } from "@/config/store-config";
 import { Colors, radius } from "@/constants/theme";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -58,7 +57,6 @@ export default function RedeemScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <Header
-            storeName={storeConfig.storeName}
             eyebrow="Pharmacist workspace"
             onBack={() => router.back()}
           />

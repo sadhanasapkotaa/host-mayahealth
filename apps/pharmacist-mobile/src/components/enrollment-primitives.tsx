@@ -8,7 +8,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
-import { Colors, Fonts, Spacing, radius } from "@/constants/theme";
+import { Colors, Spacing, radius } from "@/constants/theme";
 import { logoHorizontalInverse } from "@mayahealth/brand-assets";
 import { useLanguage } from "@/lib/language-context";
 
@@ -37,12 +37,10 @@ export function EnrollmentScreen({ children }: { children: ReactNode }) {
 }
 
 export function Header({
-  storeName,
   eyebrow,
   tone = "default",
   onBack,
 }: {
-  storeName: string;
   eyebrow?: string;
   tone?: "default" | "inverse";
   onBack?: () => void;
@@ -63,9 +61,6 @@ export function Header({
         accessibilityLabel={t("Maya Health logo")}
       />
       <View style={styles.brandText}>
-        <Text style={[styles.storeName, styles.inverseStoreName]}>
-          {storeName}
-        </Text>
         {eyebrow ? (
           <Text style={[styles.eyebrow, styles.inverseEyebrow]}>{eyebrow}</Text>
         ) : null}
@@ -294,19 +289,12 @@ const styles = StyleSheet.create({
   },
   logo: { width: 175, height: 32, marginBottom: Spacing.two },
   brandText: { gap: 2 },
-  storeName: {
-    fontFamily: Fonts.sans,
-    color: palette.text,
-    fontSize: 20,
-    fontWeight: "700",
-  },
   eyebrow: {
     color: palette.textSecondary,
     fontSize: 13,
     marginTop: 2,
     fontFamily: fontFamilies.latin.regular,
   },
-  inverseStoreName: { color: palette.textOnNavy },
   inverseEyebrow: { color: palette.textOnNavy, opacity: 0.78 },
   progress: {
     height: 5,

@@ -7,7 +7,6 @@ import {
   PrimaryButton,
   Screen,
 } from "@/components/enrollment-primitives";
-import { storeConfig } from "@/config/store-config";
 import { Colors, Spacing } from "@/constants/theme";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
@@ -50,7 +49,6 @@ export default function OtpScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Header
-            storeName={storeConfig.storeName}
             eyebrow="Verify customer"
             onBack={() => router.back()}
           />

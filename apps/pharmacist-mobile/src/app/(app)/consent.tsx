@@ -25,7 +25,6 @@ export default function ConsentScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Header
-            storeName="MayaHealth"
             eyebrow="Consent ceremony"
             onBack={() => router.back()}
           />

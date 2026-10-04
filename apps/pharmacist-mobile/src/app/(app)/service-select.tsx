@@ -4,7 +4,6 @@ import {
 } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import { Header, Screen } from "@/components/enrollment-primitives";
-import { storeConfig } from "@/config/store-config";
 import { Colors, radius } from "@/constants/theme";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -67,7 +66,6 @@ export default function ServiceSelectScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Header
-            storeName={storeConfig.storeName}
             eyebrow="Pharmacist workspace"
             onBack={() => router.back()}
           />

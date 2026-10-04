@@ -6,7 +6,6 @@ import {
   Screen,
   SecondaryButton,
 } from "@/components/enrollment-primitives";
-import { storeConfig } from "@/config/store-config";
 import { Colors, radius } from "@/constants/theme";
 import { useAuth } from "@/lib/auth-context";
 import { useRouter } from "expo-router";
@@ -29,7 +28,6 @@ export default function ProfileScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Header
-            storeName={storeConfig.storeName}
             eyebrow="Staff profile"
             onBack={() => router.back()}
           />

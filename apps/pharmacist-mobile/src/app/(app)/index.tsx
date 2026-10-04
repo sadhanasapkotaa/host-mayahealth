@@ -84,7 +84,6 @@ export default function HomeScreen() {
           <View style={styles.hero}>
             <View style={styles.topRow}>
               <Header
-                storeName="MayaHealth"
                 eyebrow="Pharmacist Workspace"
                 tone="inverse"
               />

@@ -11,7 +11,6 @@ import {
   PrimaryButton,
   Screen,
 } from "@/components/enrollment-primitives";
-import { storeConfig } from "@/config/store-config";
 import { Colors, radius } from "@/constants/theme";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
@@ -138,7 +137,6 @@ export default function HealthCheckScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Header
-            storeName={storeConfig.storeName}
             eyebrow="Pharmacist workspace"
             onBack={() => router.back()}
           />

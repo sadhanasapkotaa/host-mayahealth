@@ -7,7 +7,6 @@ import {
   PrimaryButton,
   Screen,
 } from "@/components/enrollment-primitives";
-import { storeConfig } from "@/config/store-config";
 import { Colors, Spacing } from "@/constants/theme";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -23,7 +22,6 @@ export default function AddStaffScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Header
-          storeName={storeConfig.storeName}
           eyebrow="Add staff"
           onBack={() => router.back()}
         />

@@ -7,7 +7,6 @@ import {
   PrimaryButton,
   Screen,
 } from "@/components/enrollment-primitives";
-import { storeConfig } from "@/config/store-config";
 import { Colors, Spacing } from "@/constants/theme";
 import { useAuth } from "@/lib/auth-context";
 import { useRouter } from "expo-router";
@@ -71,7 +70,6 @@ export function ChangePasswordScreen({
           showsVerticalScrollIndicator={false}
         >
           <Header
-            storeName={storeConfig.storeName}
             eyebrow="Pharmacy staff portal"
           />
 
