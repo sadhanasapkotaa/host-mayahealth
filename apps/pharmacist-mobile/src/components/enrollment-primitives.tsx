@@ -9,7 +9,7 @@ import { Image, StyleSheet, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { Colors, Fonts, Spacing, radius } from "@/constants/theme";
-import { logoMark } from "@mayahealth/brand-assets";
+import { logoHorizontalInverse } from "@mayahealth/brand-assets";
 import { useLanguage } from "@/lib/language-context";
 
 const palette = Colors.light;
@@ -57,7 +57,7 @@ export function Header({
       ]}
     >
       <Image
-        source={logoMark}
+        source={logoHorizontalInverse}
         style={styles.logo}
         resizeMode="contain"
         accessibilityLabel={t("Maya Health logo")}
@@ -262,8 +262,7 @@ const styles = StyleSheet.create({
   fullBleed: { paddingHorizontal: 0, paddingTop: 0 },
   enrollment: { flex: 1, width: "100%", maxWidth: 840, alignSelf: "center" },
   header: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "column",
     paddingVertical: Spacing.two,
   },
   pageHeader: {
@@ -293,7 +292,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     marginBottom: Spacing.two,
   },
-  logo: { width: 32, height: 32, marginRight: Spacing.two },
+  logo: { width: 175, height: 32, marginBottom: Spacing.two },
   brandText: { gap: 2 },
   storeName: {
     fontFamily: Fonts.sans,

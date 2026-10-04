@@ -1,6 +1,6 @@
 import { fontFamilies } from "@mayahealth/theme";
 import { Screen } from "@mayahealth/theme/components";
-import { logoMark } from "@mayahealth/brand-assets";
+import { logoHorizontalInverse } from "@mayahealth/brand-assets";
 import { colors, radius, spacing } from "@/constants/theme";
 import { getSession } from "@/lib/auth-storage";
 import { getHealthOverview } from "@/services/health.service";
@@ -61,27 +61,27 @@ export default function HomeScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.header}>
-            <View style={styles.headerIdentity}>
+            <View style={styles.headerTop}>
               <Image
-                source={logoMark}
-                style={styles.brandMark}
+                source={logoHorizontalInverse}
+                style={styles.brandLogo}
                 resizeMode="contain"
                 accessibilityLabel="Maya Health logo"
               />
-              <View style={styles.headerCopy}>
-                <Text style={styles.eyebrow}>Your care space</Text>
-                <Text style={styles.greeting}>Good morning, {firstName}</Text>
-                <Text style={styles.subtitle}>
-                  Your health information, thoughtfully together.
-                </Text>
-              </View>
+              <Pressable
+                style={styles.avatar}
+                onPress={() => router.push("/(app)/profile")}
+              >
+                <Text style={styles.avatarText}>{initial}</Text>
+              </Pressable>
             </View>
-            <Pressable
-              style={styles.avatar}
-              onPress={() => router.push("/(app)/profile")}
-            >
-              <Text style={styles.avatarText}>{initial}</Text>
-            </Pressable>
+            <View style={styles.headerCopy}>
+              <Text style={styles.eyebrow}>Your care space</Text>
+              <Text style={styles.greeting}>Good morning, {firstName}</Text>
+              <Text style={styles.subtitle}>
+                Your health information, thoughtfully together.
+              </Text>
+            </View>
           </View>
 
           <View style={styles.hero}>
@@ -221,9 +221,7 @@ const styles = StyleSheet.create({
     paddingBottom: 128,
   },
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: "column",
     backgroundColor: colors.navy,
     marginHorizontal: -24,
     marginTop: -12,
@@ -231,14 +229,13 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 54,
   },
-  headerIdentity: {
+  headerTop: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    flex: 1,
+    justifyContent: "space-between",
   },
-  brandMark: { width: 42, height: 42 },
-  headerCopy: { flex: 1 },
+  brandLogo: { width: 175, height: 32 },
+  headerCopy: { marginTop: 18 },
   eyebrow: {
     fontSize: 10,
     fontWeight: "700",
