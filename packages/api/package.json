@@ -6,6 +6,10 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "dependencies": {
+    "expo-constants": "~57.0.17",
+    "react-native": "0.86.3"
+  },
   "peerDependencies": {
     "@tanstack/react-query": "^5.102.8"
   }

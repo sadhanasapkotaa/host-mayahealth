@@ -1,12 +1,16 @@
 import * as FileSystem from "expo-file-system/legacy";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
-import { parseJsonResponse } from "@mayahealth/api";
+import {
+  parseJsonResponse,
+  resolveApiBaseUrl,
+} from "@mayahealth/api";
 import type { AsyncKeyValueStorage } from "@mayahealth/store";
 import type { AuthResponse, AuthTokens } from "@mayahealth/types";
 
-const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_BASE_URL || "http://localhost:3001";
+const API_BASE_URL = resolveApiBaseUrl(
+  process.env.EXPO_PUBLIC_API_BASE_URL,
+);
 const REQUEST_TIMEOUT_MS = 20_000;
 
 async function fetchWithTimeout(

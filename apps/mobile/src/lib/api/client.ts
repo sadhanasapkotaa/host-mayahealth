@@ -1,14 +1,9 @@
 import { clearSession, getSession, saveSession } from "@/lib/auth-storage";
 import type { TokenRefreshResponse } from "@/types/auth";
+import { resolveApiBaseUrl } from "@mayahealth/api";
 import axios from "axios";
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
-
-if (!API_URL) {
-  console.warn(
-    "EXPO_PUBLIC_API_URL is not configured. Add it to apps/mobile/.env",
-  );
-}
+const API_URL = resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL);
 
 export const api = axios.create({
   baseURL: API_URL,
