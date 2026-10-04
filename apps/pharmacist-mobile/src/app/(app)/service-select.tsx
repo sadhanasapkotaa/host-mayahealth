@@ -2,17 +2,24 @@ import {
   LocalizedPressable as Pressable,
   LocalizedText as Text,
 } from "@/components/localized-text";
+import { iconHeartbeat, iconPills } from "@mayahealth/brand-assets";
 import { fontFamilies } from "@mayahealth/theme";
 import { Header, Screen } from "@/components/enrollment-primitives";
 import { Colors, radius } from "@/constants/theme";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { SafeAreaView, ScrollView, StyleSheet, View } from "react-native";
+import {
+  Image,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
 
 const palette = Colors.light;
 
 type ServiceCardProps = {
-  icon: keyof typeof MaterialCommunityIcons.glyphMap;
+  icon: number;
   title: string;
   description: string;
   onPress: () => void;
@@ -27,7 +34,12 @@ function ServiceCard({ icon, title, description, onPress }: ServiceCardProps) {
       style={({ pressed }) => [styles.serviceCard, pressed && styles.pressed]}
     >
       <View style={styles.iconWrap}>
-        <MaterialCommunityIcons name={icon} size={34} color={palette.navy} />
+        <Image
+          source={icon}
+          style={styles.serviceGlyph}
+          resizeMode="contain"
+          accessible={false}
+        />
       </View>
       <View style={styles.copy}>
         <Text style={styles.serviceTitle}>{title}</Text>
@@ -75,7 +87,7 @@ export default function ServiceSelectScreen() {
           ) : null}
           <View style={styles.cards}>
             <ServiceCard
-              icon="heart-pulse"
+              icon={iconHeartbeat}
               title="Health Check"
               description="Check health and vital measurements"
               onPress={() =>
@@ -86,7 +98,7 @@ export default function ServiceSelectScreen() {
               }
             />
             <ServiceCard
-              icon="pill"
+              icon={iconPills}
               title="Buy Medication"
               description="Record a prescription and purchase"
               onPress={() =>
@@ -147,8 +159,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: palette.accentSoft,
+    backgroundColor: palette.navy,
   },
+  serviceGlyph: { width: 34, height: 34 },
   copy: { flex: 1, gap: 5 },
   serviceTitle: {
     color: palette.text,

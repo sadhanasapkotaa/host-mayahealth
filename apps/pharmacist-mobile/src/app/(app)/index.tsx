@@ -2,6 +2,7 @@ import {
   LocalizedPressable as Pressable,
   LocalizedText as Text,
 } from "@/components/localized-text";
+import { iconAppointment, iconBadge } from "@mayahealth/brand-assets";
 import { fontFamilies } from "@mayahealth/theme";
 import { Header, Screen } from "@/components/enrollment-primitives";
 import { Colors, Spacing, radius } from "@/constants/theme";
@@ -11,7 +12,7 @@ import { queryKeys } from "@mayahealth/api";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const palette = Colors.light;
@@ -28,7 +29,7 @@ function QuickAction({
   description,
   onPress,
 }: {
-  icon: keyof typeof MaterialCommunityIcons.glyphMap;
+  icon: number;
   title: string;
   description: string;
   onPress: () => void;
@@ -41,7 +42,12 @@ function QuickAction({
       style={({ pressed }) => [styles.actionCard, pressed && styles.pressed]}
     >
       <View style={styles.actionIcon}>
-        <MaterialCommunityIcons name={icon} size={28} color={palette.primary} />
+        <Image
+          source={icon}
+          style={styles.actionGlyph}
+          resizeMode="contain"
+          accessible={false}
+        />
       </View>
       <View style={styles.actionCopy}>
         <Text style={styles.actionTitle}>{title}</Text>
@@ -149,13 +155,13 @@ export default function HomeScreen() {
           <Text style={styles.sectionTitle}>Quick Actions</Text>
           <View style={styles.actionsRow}>
             <QuickAction
-              icon="account-plus-outline"
+              icon={iconAppointment}
               title="Enroll New Customer"
               description="Start the consent process"
               onPress={() => router.push("/(app)/lookup")}
             />
             <QuickAction
-              icon="cash-refund"
+              icon={iconBadge}
               title="Redeem Points"
               description="Apply eligible points to a bill"
               onPress={() => router.push("/(app)/redeem")}
@@ -388,11 +394,12 @@ const styles = StyleSheet.create({
     width: 57,
     height: 57,
     borderRadius: 17,
-    backgroundColor: palette.accentSoft,
+    backgroundColor: palette.navy,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
   },
+  actionGlyph: { width: 32, height: 32 },
   actionCopy: { flex: 1, gap: 5 },
   actionTitle: {
     color: palette.text,
