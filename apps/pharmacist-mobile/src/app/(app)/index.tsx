@@ -4,7 +4,6 @@ import {
 } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import { Header, Screen } from "@/components/enrollment-primitives";
-import { storeConfig } from "@/config/store-config";
 import { Colors, radius } from "@/constants/theme";
 import { apiClient } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
@@ -100,7 +99,6 @@ export default function HomeScreen() {
             <View style={styles.greeting}>
               <Text style={styles.greetingIntro}>Good morning,</Text>
               <Text style={styles.greetingName}>{fullName}</Text>
-              <Text style={styles.pharmacyName}>{storeConfig.storeName}</Text>
             </View>
           </View>
 
@@ -304,13 +302,6 @@ const styles = StyleSheet.create({
     fontWeight: "800",
 
     fontFamily: fontFamilies.latin.bold,
-  },
-  pharmacyName: {
-    color: palette.textOnNavy,
-    opacity: 0.76,
-    fontSize: 17,
-    marginTop: 4,
-    fontFamily: fontFamilies.latin.regular,
   },
   customerOuter: {
     backgroundColor: "transparent",
