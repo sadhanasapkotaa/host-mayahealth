@@ -31,7 +31,7 @@ API and seed scripts use `apps/api/.env`. Docker exposes MongoDB at `mongodb://1
 - Customer mobile: `EXPO_PUBLIC_API_URL`.
 - Web: `NEXT_PUBLIC_API_BASE_URL`.
 - Root env files are unnecessary. Deployments supply server settings through the deployment environment; deployment env overrides app-file values.
-- For an Android emulator, use `http://10.0.2.2:3001`. For a physical phone, use the computer's LAN address. Restart API/Metro after changing env.
+- Leave mobile API URL variables unset or blank for local development: both apps detect the Expo server host and use API port 3001. Android loopback hosts map to `10.0.2.2`; iPhone Expo Go uses the computer's LAN address. Keep the phone and computer on the same Wi-Fi and use Expo's LAN connection. Expo tunnels require an explicit reachable API URL. Restart API/Metro after changing env or Wi-Fi networks.
 - Example files contain placeholders, never live credentials.
 
 ## Local demo accounts
@@ -63,3 +63,9 @@ Optional `LOCAL_PHARMACIST_*` and `LOCAL_CUSTOMER_*` overrides belong in `apps/a
 Detailed setup: [prescription workflow](apps/pharmacist-mobile/PRESCRIPTIONS.md). Evaluation: [API eval guide](apps/api/eval/README.md).
 
 `AGENTS.md` files guide coding tools; they are not runtime dependencies. Keep the automatically managed guidance.
+
+### Shared current vitals
+
+Customer web/mobile Health Records and pharmacist customer lookup use the same `Member.currentVitals` snapshot. Visible vitals screens refresh every 15 seconds. Edits update only changed measurements; both blood pressure values must be supplied together. Direct edits do not create history or award screening points.
+
+For existing databases, run `pnpm --filter api backfill:current-vitals --dry-run`, then `pnpm --filter api backfill:current-vitals`. The backfill only initializes missing measurements from valid enrollment/screening data and can be run repeatedly. Existing medical records remain intact.

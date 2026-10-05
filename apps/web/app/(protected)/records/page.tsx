@@ -1,4 +1,5 @@
 "use client";
+import { VitalsPanel } from "@/components/vitals-panel";
 import { message as uiMessage, formatDate as localizedDate, type AppLanguage } from "@mayahealth/i18n/core";
 import { LocalizedValue, useLanguage } from "@/components/language/language-provider";
 
@@ -96,7 +97,7 @@ export default function RecordsPage() {
           <div>
             <p className="eyebrow"><LocalizedValue value="web-records:your_care_history_e1cb2f" /></p>
 
-            <h1 className="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">
+            <h1 className="mt-3 font-sans text-4xl tracking-tight sm:text-5xl">
               <LocalizedValue value="web-records:medical_records_4543b4" /></h1>
 
             <p className="mt-3 max-w-xl text-base leading-7 text-muted-foreground">
@@ -114,6 +115,8 @@ export default function RecordsPage() {
             />
           </label>
         </header>
+
+        <VitalsPanel />
 
         {/* Loading */}
         <LocalizedValue value={loading && (
@@ -138,7 +141,7 @@ export default function RecordsPage() {
           <div className="panel flex flex-col items-center px-6 py-20 text-center">
             <p className="eyebrow"><LocalizedValue value="web-records:nothing_here_yet_e89225" /></p>
 
-            <h2 className="mt-3 font-serif text-2xl">
+            <h2 className="mt-3 font-sans text-2xl">
               <LocalizedValue value="web-records:your_records_will_appear_here_76b131" /></h2>
 
             <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
@@ -282,7 +285,7 @@ export default function RecordsPage() {
 
                     <h2
                       id="record-details-title"
-                      className="mt-1 font-serif text-2xl text-foreground"
+                      className="mt-1 font-sans text-2xl text-foreground"
                     >
                       <LocalizedValue value={selectedRecord.title} />
                     </h2>
@@ -352,7 +355,7 @@ export default function RecordsPage() {
               </div>
 
               {/* Health Measurements */}
-              <LocalizedValue value={(selectedRecord.bloodPressure ||
+              <LocalizedValue value={(selectedRecord.bloodPressure || selectedRecord.systolic !== undefined ||
                 selectedRecord.pulse !== undefined ||
                 selectedRecord.randomBloodSugar !== undefined ||
                 selectedRecord.spo2 !== undefined ||
@@ -363,7 +366,7 @@ export default function RecordsPage() {
                   <dl className="mt-4 divide-y divide-border rounded-2xl border border-border">
                     <DetailRow
                       label={localize("web-records:blood_pressure_d107bf")}
-                      value={selectedRecord.bloodPressure}
+                      value={selectedRecord.systolic !== undefined && selectedRecord.diastolic !== undefined ? `${selectedRecord.systolic}/${selectedRecord.diastolic} mmHg` : selectedRecord.bloodPressure}
                     />
 
                     <DetailRow

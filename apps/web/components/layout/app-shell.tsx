@@ -2,6 +2,7 @@
 import { LocalizedValue } from "@/components/language/language-provider";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { logout } from "@/lib/api/client";
 import { getMember } from "@/lib/auth/session";
@@ -29,7 +30,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const { localize } = useLanguage();
   const path = usePathname();
   const router = useRouter();
-  const member = getMember();
+  const [member, setMember] = useState(() => getMember());
+  useEffect(() => {
+    const refresh = () => setMember(getMember());
+    window.addEventListener("maya-profile-changed", refresh);
+    window.addEventListener("maya-session-changed", refresh);
+    return () => {
+      window.removeEventListener("maya-profile-changed", refresh);
+      window.removeEventListener("maya-session-changed", refresh);
+    };
+  }, []);
   const { language, setLanguage } = useLanguage();
 
   const initials =
@@ -88,17 +98,22 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   className="profile-button relative "
-                  aria-label={localize("web-app-shell:open_profile_menu_369758")}
+                  aria-label={localize(
+                    "web-app-shell:open_profile_menu_369758",
+                  )}
                 />
               }
             >
-              <span className="avatar"><LocalizedValue value={initials} /></span>
+              <span className="avatar">
+                <LocalizedValue value={initials} />
+              </span>
             </DropdownMenuTrigger>
 
             <DropdownMenuContent align="end" className="] bg-card min-w-44">
               <DropdownMenuItem onClick={() => router.push("/profile")}>
                 <UserRound />
-                <LocalizedValue value="web-app-shell:profile_ff4fc0" /></DropdownMenuItem>
+                <LocalizedValue value="web-app-shell:profile_ff4fc0" />
+              </DropdownMenuItem>
 
               <DropdownMenuItem
                 variant="destructive"
@@ -108,7 +123,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 }}
               >
                 <LogOut />
-                <LocalizedValue value="web-app-shell:sign_out_dc1649" /></DropdownMenuItem>
+                <LocalizedValue value="web-app-shell:sign_out_dc1649" />
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -122,34 +138,42 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             SIDEBAR
         ========================== */}
         <aside className="care-sidebar hidden shrink-0 overflow-y-auto lg:block">
-          <p className="eyebrow mb-5"><LocalizedValue value="web-app-shell:your_care_space_b284a6" /></p>
+          <p className="eyebrow mb-5">
+            <LocalizedValue value="web-app-shell:your_care_space_b284a6" />
+          </p>
 
           <nav className="flex flex-col gap-1">
-            <LocalizedValue value={items.map(([slug, label]) => (
-              <Link
-                key={slug}
-                href={`/${slug}`}
-                className={`nav-item ${
-                  path.startsWith(`/${slug}`) ? "nav-item-active" : ""
-                }`}
-              >
-                <span className="nav-dot" aria-hidden="true" />
-                <LocalizedValue value={label} />
-              </Link>
-            ))} />
+            <LocalizedValue
+              value={items.map(([slug, label]) => (
+                <Link
+                  key={slug}
+                  href={`/${slug}`}
+                  className={`nav-item ${
+                    path.startsWith(`/${slug}`) ? "nav-item-active" : ""
+                  }`}
+                >
+                  <span className="nav-dot" aria-hidden="true" />
+                  <LocalizedValue value={label} />
+                </Link>
+              ))}
+            />
           </nav>
 
           <div className="support-card">
-            <p className="font-serif text-lg"><LocalizedValue value="web-app-shell:need_a_hand_864a19" /></p>
+            <p className="font-sans text-lg">
+              <LocalizedValue value="web-app-shell:need_a_hand_864a19" />
+            </p>
 
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              <LocalizedValue value="web-app-shell:our_care_team_answers_in_nepali_or_english_every_day_7am_9pm_9901f6" /></p>
+              <LocalizedValue value="web-app-shell:our_care_team_answers_in_nepali_or_english_every_day_7am_9pm_9901f6" />
+            </p>
 
             <Link
               href="/support"
               className="mt-4 inline-block text-sm font-semibold text-primary"
             >
-              <LocalizedValue value="web-app-shell:contact_support_0b1384" /></Link>
+              <LocalizedValue value="web-app-shell:contact_support_0b1384" />
+            </Link>
           </div>
         </aside>
 

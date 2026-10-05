@@ -1,4 +1,6 @@
+import { VitalsService, validateVitals } from '../identity/vitals.service.js';
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -40,10 +42,35 @@ type StaffRequest = Request & {
 @Controller('health')
 export class HealthController {
   constructor(
+    private readonly vitals: VitalsService,
     private readonly visits: VisitService,
     private readonly healthService: HealthService,
     private readonly medicationOcrService: MedicationOcrService,
   ) {}
+
+  @UseGuards(JwtAuthGuard)
+  @Get('vitals')
+  getVitals(@Req() request: AuthenticatedRequest) {
+    return this.vitals.get(request.user.memberId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('vitals')
+  updateVitals(@Req() request: AuthenticatedRequest, @Body() body: unknown) {
+    return this.vitals.update(request.user.memberId, body, 'customer');
+  }
+
+  @UseGuards(StaffJwtGuard)
+  @Get('members/:memberId/vitals')
+  getMemberVitals(@Param('memberId') id: string) {
+    return this.vitals.get(id);
+  }
+
+  @UseGuards(StaffJwtGuard)
+  @Patch('members/:memberId/vitals')
+  updateMemberVitals(@Param('memberId') id: string, @Body() body: unknown) {
+    return this.vitals.update(id, body, 'pharmacist');
+  }
 
   @UseGuards(JwtAuthGuard)
   @Get('overview')
@@ -166,7 +193,7 @@ export class HealthController {
 
   @UseGuards(StaffJwtGuard)
   @Post('screenings')
-  createScreening(
+  async createScreening(
     @Body()
     body: {
       memberId: string;
@@ -176,6 +203,7 @@ export class HealthController {
       diagnosticNotes?: string;
       prescriptionNotes?: string;
       measurements?: Record<string, string>;
+      vitals?: import('@mayahealth/types/customer').VitalsUpdate;
     },
   ) {
     const measurements = body.measurements ?? {};
@@ -190,6 +218,21 @@ export class HealthController {
       return Number.isFinite(parsed) ? parsed : undefined;
     };
 
+    const legacyVitals = Object.fromEntries(
+      ['systolic', 'diastolic', 'pulse', 'randomBloodSugar', 'spo2', 'weight']
+        .map((key) => [key, numericValue(key)])
+        .filter(([, value]) => value !== undefined),
+    );
+    if (measurements.bloodPressure && legacyVitals.systolic === undefined) {
+      const bp = measurements.bloodPressure.match(
+        /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)(?:\s*mmHg)?$/,
+      );
+      if (!bp) throw new BadRequestException('Invalid blood pressure');
+      legacyVitals.systolic = Number(bp[1]);
+      legacyVitals.diastolic = Number(bp[2]);
+    }
+    const values = validateVitals(body.vitals ?? legacyVitals);
+    await this.vitals.update(body.memberId, values, 'pharmacist');
     return this.healthService.createRecord(body.memberId, {
       title: 'Pharmacist health screening',
       type: 'health-check',
@@ -197,12 +240,7 @@ export class HealthController {
       hospitalId: body.hospitalId,
       hospitalName: body.hospitalName,
       doctorName: body.doctorName,
-      systolic: numericValue('systolic'),
-      diastolic: numericValue('diastolic'),
-      pulse: numericValue('pulse'),
-      randomBloodSugar: numericValue('randomBloodSugar'),
-      spo2: numericValue('spo2'),
-      weight: numericValue('weight'),
+      ...values,
       diagnosticNotes: body.diagnosticNotes,
       prescriptionNotes: body.prescriptionNotes,
       recordDate: new Date(),

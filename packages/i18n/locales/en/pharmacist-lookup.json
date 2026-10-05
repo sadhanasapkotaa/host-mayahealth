@@ -13,7 +13,7 @@
   "consent_is_active_you_can_add_this_visit_s_medication_97b9af": "Consent is active. You can add this visit's medication.",
   "choose_service_7d15bd": "Choose service",
   "recorded_medicines_6a27e0": "Recorded medicines",
-  "value_medications_cc11db": "{v0, plural, one {# medication} other {# medications}}",
+  "value_medications_cc11db": "{v0} medications",
   "continue_2e0262": "Continue",
   "no_active_medication_on_file_for_this_customer_10199b": "No active medication on file for this customer.",
   "record_medicines_a6cd97": "Record medicines",
@@ -22,5 +22,6 @@
   "if_the_customer_is_not_registered_yet_value_you_can_enroll_them_i_b708b2": "If the customer is not registered yet,{v0} you can enroll them in MayaHealth.",
   "enroll_new_customer_3139c8": "Enroll New Customer",
   "your_privacy_matters_e0806b": "Your privacy matters",
-  "we_only_use_this_information_to_help_youvalue_serve_the_customer__42415f": "We only use this information to help you{v0} serve the customer and keep their health records safe."
+  "we_only_use_this_information_to_help_youvalue_serve_the_customer__42415f": "We only use this information to help you{v0} serve the customer and keep their health records safe.",
+  "one_medication": "1 medication"
 }

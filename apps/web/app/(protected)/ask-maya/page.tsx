@@ -3,6 +3,7 @@ import { LocalizedValue, useLanguage } from "@/components/language/language-prov
 
 import { FormEvent, useRef, useState } from "react";
 import { api } from "@/lib/api/client";
+import { newClientId } from "@/lib/client-id";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -33,7 +34,7 @@ export default function AskMayaPage() {
     setError("");
 
     const userMessage: Message = {
-      id: crypto.randomUUID(),
+      id: newClientId(),
       role: "user",
       content: trimmedQuestion,
     };
@@ -51,7 +52,7 @@ export default function AskMayaPage() {
       });
 
       const mayaMessage: Message = {
-        id: crypto.randomUUID(),
+        id: newClientId(),
         role: "maya",
         content: response.answer,
       };

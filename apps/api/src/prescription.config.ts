@@ -44,6 +44,10 @@ export function validateEnvironment(env: Record<string, unknown>) {
       'PRESCRIPTION_MODEL_TIMEOUT_MS',
       10_000,
     ),
+    PRESCRIPTION_MEMBER_MODEL_TIMEOUT_MS: positive(
+      'PRESCRIPTION_MEMBER_MODEL_TIMEOUT_MS',
+      20_000,
+    ),
     PRESCRIPTION_DAILY_LIMIT: positive('PRESCRIPTION_DAILY_LIMIT', 450),
     PRESCRIPTION_RPM_LIMIT: positive('PRESCRIPTION_RPM_LIMIT', 10),
   };

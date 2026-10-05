@@ -1,3 +1,7 @@
+import {
+  MemberPrescriptionController,
+  MemberPrescriptionLimitGuard,
+} from './member-prescription.controller.js';
 import { VisitSchema } from './visit.schema.js';
 import { VisitService } from './visit.service.js';
 import { Module } from '@nestjs/common';
@@ -77,12 +81,17 @@ import { IdentityModule } from '../identity/identity.module.js';
     ]),
   ],
 
-  controllers: [HealthController, PrescriptionController],
+  controllers: [
+    HealthController,
+    PrescriptionController,
+    MemberPrescriptionController,
+  ],
 
   providers: [
     PrescriptionService,
     PrescriptionCatalogService,
     PrescriptionLimitGuard,
+    MemberPrescriptionLimitGuard,
     HealthService,
     VisitService,
     MedicationOcrService,

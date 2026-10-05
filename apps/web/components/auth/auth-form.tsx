@@ -1,4 +1,5 @@
 "use client";
+import { PasswordInput } from "@/components/ui/password-input";
 import { LocalizedValue, useLanguage } from "@/components/language/language-provider";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
@@ -109,7 +110,7 @@ export default function AuthForm() {
         </div>
         <div className="panel p-7 sm:p-10">
           <p className="eyebrow"><LocalizedValue value="web-auth-form:welcome_back_b80783" /></p>
-          <h1 className="mt-3 font-serif text-4xl tracking-tight"><LocalizedValue value="web-auth-form:sign_in_ada2e9" /></h1>
+          <h1 className="mt-3 font-sans text-4xl tracking-tight"><LocalizedValue value="web-auth-form:sign_in_ada2e9" /></h1>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
             <LocalizedValue value="web-auth-form:access_your_secure_health_space_a65c21" /></p>
           <form
@@ -143,9 +144,8 @@ export default function AuthForm() {
               )} />
             </label>
             <label className="flex flex-col gap-2 text-sm font-medium">
-              <LocalizedValue value="web-auth-form:password_8be3c9" /><input
+              <LocalizedValue value="web-auth-form:password_8be3c9" /><PasswordInput
                 name="password"
-                type="password"
                 className="field"
                 placeholder={localize("web-auth-form:enter_your_password_137816")}
                 autoComplete="current-password"

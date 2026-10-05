@@ -1,3 +1,4 @@
+import { VitalsPanel } from "@/components/vitals-panel";
 import { message as uiMessage } from "@mayahealth/i18n/core";
 import { LocalizedText as Text } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
@@ -14,7 +15,7 @@ import { apiClient } from "@/lib/api-client";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const palette = Colors.light;
@@ -63,7 +64,9 @@ export default function LookupScreen() {
 
   const search = async () => {
     if (digits.length < 7) {
-      setMessage("pharmacist-lookup:enter_a_valid_phone_number_to_search_12d727");
+      setMessage(
+        "pharmacist-lookup:enter_a_valid_phone_number_to_search_12d727",
+      );
       setBlocked(false);
       return;
     }
@@ -95,7 +98,9 @@ export default function LookupScreen() {
       }
     } catch (error) {
       console.error("[v0] Member lookup failed:", error);
-      setMessage("pharmacist-lookup:could_not_search_right_now_try_again_cf8b07");
+      setMessage(
+        "pharmacist-lookup:could_not_search_right_now_try_again_cf8b07",
+      );
     } finally {
       setBusy(false);
       setSearched(true);
@@ -141,14 +146,19 @@ export default function LookupScreen() {
 
   const enrollNewCustomer = async () => {
     if (digits.length < 7) {
-      setMessage("pharmacist-lookup:enter_a_valid_phone_number_to_search_12d727");
+      setMessage(
+        "pharmacist-lookup:enter_a_valid_phone_number_to_search_12d727",
+      );
       setBlocked(false);
       return;
     }
 
     if (member) {
       setMessage(
-        uiMessage("pharmacist-lookup:value_is_already_an_active_member_on_this_number_use_record_medic_690b52", { v0: member.fullName }),
+        uiMessage(
+          "pharmacist-lookup:value_is_already_an_active_member_on_this_number_use_record_medic_690b52",
+          { v0: member.fullName },
+        ),
       );
       setBlocked(true);
       return;
@@ -169,7 +179,10 @@ export default function LookupScreen() {
         if (response.member) {
           setMember(response.member);
           setMessage(
-            uiMessage("pharmacist-lookup:value_is_already_an_active_member_on_this_number_use_record_medic_690b52", { v0: response.member.fullName }),
+            uiMessage(
+              "pharmacist-lookup:value_is_already_an_active_member_on_this_number_use_record_medic_690b52",
+              { v0: response.member.fullName },
+            ),
           );
           setBlocked(true);
 
@@ -188,7 +201,9 @@ export default function LookupScreen() {
         }
       } catch (error) {
         console.error("[v0] Member lookup failed:", error);
-        setMessage("pharmacist-lookup:could_not_verify_this_number_right_now_try_again_941a2b");
+        setMessage(
+          "pharmacist-lookup:could_not_verify_this_number_right_now_try_again_941a2b",
+        );
         return;
       } finally {
         setBusy(false);
@@ -208,15 +223,25 @@ export default function LookupScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <Header
-            onBack={() => router.back()}
-          />
+          <Header onBack={() => router.back()} />
 
-          <Text style={styles.kicker}>{"pharmacist-lookup:customer_lookup_0158c4"}</Text>
+          <Text style={styles.kicker}>
+            {"pharmacist-lookup:customer_lookup_0158c4"}
+          </Text>
 
-          <Text style={styles.title}>{uiMessage("pharmacist-lookup:find_a_returningvaluecustomer_6bea59", { v0: `\n` })}</Text>
+          <Text style={styles.title}>
+            {uiMessage(
+              "pharmacist-lookup:find_a_returningvaluecustomer_6bea59",
+              { v0: `\n` },
+            )}
+          </Text>
 
-          <Text style={[styles.body, styles.pageCopy]}>{uiMessage("pharmacist-lookup:search_by_phone_number_if_they_are_alreadyvalue_enrolled_record_t_5d4686", { v0: `\n`, v1: `\n` })}</Text>
+          <Text style={[styles.body, styles.pageCopy]}>
+            {uiMessage(
+              "pharmacist-lookup:search_by_phone_number_if_they_are_alreadyvalue_enrolled_record_t_5d4686",
+              { v0: `\n`, v1: `\n` },
+            )}
+          </Text>
 
           <View style={styles.card}>
             <Field
@@ -233,7 +258,11 @@ export default function LookupScreen() {
             />
 
             <PrimaryButton
-              label={busy ? "common:searching" : "pharmacist-lookup:search_customer_da5949"}
+              label={
+                busy
+                  ? "common:searching"
+                  : "pharmacist-lookup:search_customer_da5949"
+              }
               onPress={search}
               disabled={busy}
             />
@@ -253,11 +282,17 @@ export default function LookupScreen() {
 
                 <View style={styles.chipRow}>
                   <View style={styles.chip}>
-                    <Text style={styles.chipText}>{uiMessage("pharmacist-lookup:maya_id_value_1848f8", { v0: member.mayaId })}</Text>
+                    <Text style={styles.chipText}>
+                      {uiMessage("pharmacist-lookup:maya_id_value_1848f8", {
+                        v0: member.mayaId,
+                      })}
+                    </Text>
                   </View>
 
                   <View style={styles.chipStrong}>
-                    <Text style={styles.chipStrongText}>{"pharmacist-lookup:mayahealth_member_57f6ad"}</Text>
+                    <Text style={styles.chipStrongText}>
+                      {"pharmacist-lookup:mayahealth_member_57f6ad"}
+                    </Text>
                   </View>
                 </View>
 
@@ -269,9 +304,13 @@ export default function LookupScreen() {
                   />
 
                   <Text style={styles.consentText}>
-                    {"pharmacist-lookup:consent_is_active_you_can_add_this_visit_s_medication_97b9af"}</Text>
+                    {
+                      "pharmacist-lookup:consent_is_active_you_can_add_this_visit_s_medication_97b9af"
+                    }
+                  </Text>
                 </View>
 
+                <VitalsPanel key={member._id} memberId={member._id} />
                 <PrimaryButton
                   label="pharmacist-lookup:choose_service_7d15bd"
                   onPress={continueToServiceSelection}
@@ -289,32 +328,68 @@ export default function LookupScreen() {
                       />
 
                       <Text style={styles.sectionTitle}>
-                        {"pharmacist-lookup:recorded_medicines_6a27e0"}</Text>
+                        {"pharmacist-lookup:recorded_medicines_6a27e0"}
+                      </Text>
                     </View>
 
-                    <Text style={styles.medCount}>{uiMessage("pharmacist-lookup:value_medications_cc11db", { v0: medications.length })}</Text>
+                    <Text style={styles.medCount}>
+                      {medications.length === 1
+                        ? "pharmacist-lookup:one_medication"
+                        : uiMessage(
+                            "pharmacist-lookup:value_medications_cc11db",
+                            { v0: medications.length },
+                          )}
+                    </Text>
                   </View>
 
-                  {medications.map((medication) => (
-                    <View key={medication._id} style={styles.medRow}>
-                      <View style={styles.medInfo}>
-                        <Text style={styles.medName}>{medication.name}</Text>
-
-                        <Text style={styles.medMeta}>
-                          {medication.dosage || ""}
-                        </Text>
-                      </View>
-
-                      <SecondaryButton
-                        label="pharmacist-lookup:continue_2e0262"
+                  <View style={styles.medSurface}>
+                    {medications.map((medication, index) => (
+                      <Pressable
+                        key={medication._id}
+                        accessibilityRole="button"
                         onPress={() => continueMedication(medication)}
-                      />
-                    </View>
-                  ))}
+                        style={({ pressed }) => [
+                          styles.medRow,
+                          index > 0 && styles.medDivider,
+                          pressed && styles.medPressed,
+                        ]}
+                      >
+                        <View style={styles.medInfo}>
+                          <Text style={styles.medName}>{medication.name}</Text>
+                          {medication.dosage ||
+                          medication.form ||
+                          medication.frequency ? (
+                            <Text style={styles.medMeta}>
+                              {[
+                                medication.dosage,
+                                medication.form,
+                                medication.frequency,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </Text>
+                          ) : null}
+                        </View>
+                        <View style={styles.medAction}>
+                          <Text style={styles.medActionText}>
+                            {"pharmacist-lookup:continue_2e0262"}
+                          </Text>
+                          <MaterialCommunityIcons
+                            name="chevron-right"
+                            size={20}
+                            color={palette.text}
+                          />
+                        </View>
+                      </Pressable>
+                    ))}
+                  </View>
                 </View>
               ) : (
                 <Notice tone="neutral">
-                  {"pharmacist-lookup:no_active_medication_on_file_for_this_customer_10199b"}</Notice>
+                  {
+                    "pharmacist-lookup:no_active_medication_on_file_for_this_customer_10199b"
+                  }
+                </Notice>
               )}
 
               <SecondaryButton
@@ -326,7 +401,10 @@ export default function LookupScreen() {
 
           {searched && !member && !busy ? (
             <Notice tone="neutral">
-              {"pharmacist-lookup:no_enrolled_customer_found_for_this_number_enroll_them_below_c1cd47"}</Notice>
+              {
+                "pharmacist-lookup:no_enrolled_customer_found_for_this_number_enroll_them_below_c1cd47"
+              }
+            </Notice>
           ) : null}
 
           {!member && !blocked ? (
@@ -337,9 +415,16 @@ export default function LookupScreen() {
                 color={palette.accent}
               />
 
-              <Text style={styles.enrollTitle}>{"pharmacist-lookup:new_customer_153e80"}</Text>
+              <Text style={styles.enrollTitle}>
+                {"pharmacist-lookup:new_customer_153e80"}
+              </Text>
 
-              <Text style={styles.enrollBody}>{uiMessage("pharmacist-lookup:if_the_customer_is_not_registered_yet_value_you_can_enroll_them_i_b708b2", { v0: `\n` })}</Text>
+              <Text style={styles.enrollBody}>
+                {uiMessage(
+                  "pharmacist-lookup:if_the_customer_is_not_registered_yet_value_you_can_enroll_them_i_b708b2",
+                  { v0: `\n` },
+                )}
+              </Text>
 
               <PrimaryButton
                 label="pharmacist-lookup:enroll_new_customer_3139c8"
@@ -356,9 +441,16 @@ export default function LookupScreen() {
             />
 
             <View style={styles.privacyCopy}>
-              <Text style={styles.privacyTitle}>{"pharmacist-lookup:your_privacy_matters_e0806b"}</Text>
+              <Text style={styles.privacyTitle}>
+                {"pharmacist-lookup:your_privacy_matters_e0806b"}
+              </Text>
 
-              <Text style={styles.privacyBody}>{uiMessage("pharmacist-lookup:we_only_use_this_information_to_help_youvalue_serve_the_customer__42415f", { v0: `\n` })}</Text>
+              <Text style={styles.privacyBody}>
+                {uiMessage(
+                  "pharmacist-lookup:we_only_use_this_information_to_help_youvalue_serve_the_customer__42415f",
+                  { v0: `\n` },
+                )}
+              </Text>
             </View>
           </View>
         </ScrollView>
@@ -566,6 +658,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 8,
   },
 
   sectionLabel: {
@@ -590,15 +684,45 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.latin.bold,
   },
 
+  medSurface: {
+    borderWidth: 1,
+    borderColor: palette.border,
+    borderRadius: radius.md,
+    backgroundColor: palette.background,
+    overflow: "hidden",
+  },
+
   medRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    borderWidth: 1,
-    borderColor: palette.border,
-    borderRadius: 17,
-    padding: 16,
-    backgroundColor: palette.background,
+    gap: 12,
+    minHeight: 56,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+
+  medDivider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: palette.border,
+  },
+
+  medPressed: {
+    backgroundColor: palette.surface,
+  },
+
+  medAction: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    maxWidth: "40%",
+    flexShrink: 1,
+  },
+
+  medActionText: {
+    color: palette.text,
+    fontSize: 13,
+    fontFamily: fontFamilies.latin.bold,
+    flexShrink: 1,
   },
 
   medInfo: {

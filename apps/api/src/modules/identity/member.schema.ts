@@ -50,6 +50,9 @@ export class Member {
   @Prop({ default: false })
   phoneVerified: boolean;
 
+  @Prop({ type: Object, default: {} })
+  currentVitals?: import('@mayahealth/types/customer').CurrentVitals;
+
   @Prop({ type: Object })
   enrollmentVitals?: {
     systolic?: number;
@@ -123,6 +126,9 @@ export class Member {
 
   @Prop({ trim: true })
   phone?: string;
+
+  @Prop({ trim: true })
+  address?: string;
 
   @Prop({ type: Date })
   dateOfBirth?: Date;

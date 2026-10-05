@@ -66,6 +66,7 @@ export function ChangePasswordScreen({
     <Screen>
       <SafeAreaView style={styles.safe}>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
         >

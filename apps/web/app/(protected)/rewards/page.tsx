@@ -80,7 +80,7 @@ export default function RewardPage() {
     <main className="flex flex-col gap-8">
       <section>
         <p className="eyebrow"><LocalizedValue value="web-rewards:maya_rewards_173b58" /></p>
-        <h1 className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">
+        <h1 className="mt-2 font-sans text-3xl tracking-tight sm:text-4xl">
           <LocalizedValue value="web-rewards:your_healthy_actions_add_up_c6c80c" /></h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
           <LocalizedValue value="web-rewards:earn_loyalty_points_for_staying_engaged_with_your_care_journey_su_379be9" /></p>

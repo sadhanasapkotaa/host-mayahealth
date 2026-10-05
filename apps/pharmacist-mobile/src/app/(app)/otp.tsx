@@ -11,7 +11,8 @@ import { Colors, Spacing } from "@/constants/theme";
 import { demoSkipOtp } from "@/lib/demo-mode";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { SafeAreaView, ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const palette = Colors.light;
 
@@ -53,12 +54,19 @@ export default function OtpScreen() {
         >
           <Header onBack={() => router.back()} />
 
-          <Text style={styles.kicker}>{"pharmacist-otp:otp_verification_8a3557"}</Text>
+          <Text style={styles.kicker}>
+            {"pharmacist-otp:otp_verification_8a3557"}
+          </Text>
 
-          <Text style={styles.title}>{"pharmacist-otp:confirm_their_phone_number_c682e7"}</Text>
+          <Text style={styles.title}>
+            {"pharmacist-otp:confirm_their_phone_number_c682e7"}
+          </Text>
 
           <Text style={styles.body}>
-            {"pharmacist-otp:sms_verification_is_not_connected_yet_no_code_has_been_sent_90e9b8"}</Text>
+            {
+              "pharmacist-otp:sms_verification_is_not_connected_yet_no_code_has_been_sent_90e9b8"
+            }
+          </Text>
 
           <Field
             label="pharmacist-otp:verification_code_80f2f2"

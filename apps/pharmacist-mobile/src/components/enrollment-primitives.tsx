@@ -5,7 +5,7 @@ import {
   LocalizedTextInput as TextInput,
 } from "@/components/localized-text";
 import { fontFamilies, withAlpha } from "@mayahealth/theme";
-import type { ComponentProps, ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
@@ -57,7 +57,9 @@ export function Header({
         source={logoHorizontalInverse}
         style={styles.logo}
         resizeMode="contain"
-        accessibilityLabel={t("pharmacist-enrollment-primitives:maya_health_logo_defa9f")}
+        accessibilityLabel={t(
+          "pharmacist-enrollment-primitives:maya_health_logo_defa9f",
+        )}
       />
     </View>
   );
@@ -87,7 +89,9 @@ export function BackButton({ onPress }: { onPress: () => void }) {
         size={19}
         color={palette.accent}
       />
-      <Text style={styles.backButtonLabel}>{"pharmacist-enrollment-primitives:back_b52b36"}</Text>
+      <Text style={styles.backButtonLabel}>
+        {"pharmacist-enrollment-primitives:back_b52b36"}
+      </Text>
     </Pressable>
   );
 }
@@ -171,6 +175,7 @@ export function Field({
   compact?: boolean;
 }) {
   const { t } = useLanguage();
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const input = (
     <TextInput
       accessibilityLabel={t(label)}
@@ -180,8 +185,14 @@ export function Field({
       placeholderTextColor={palette.textSecondary}
       keyboardType={keyboardType}
       maxLength={maxLength}
-      secureTextEntry={secureTextEntry}
-      style={[styles.input, compact && { minWidth: 0, width: "100%" }, leadingIcon && styles.inputBare]}
+      secureTextEntry={secureTextEntry && !passwordVisible}
+      autoCapitalize={secureTextEntry ? "none" : undefined}
+      autoCorrect={secureTextEntry ? false : undefined}
+      style={[
+        styles.input,
+        compact && { minWidth: 0, width: "100%" },
+        (leadingIcon || secureTextEntry) && styles.inputBare,
+      ]}
     />
   );
 
@@ -193,14 +204,40 @@ export function Field({
         {label}
       </Text>
 
-      {leadingIcon ? (
+      {leadingIcon || secureTextEntry ? (
         <View style={styles.inputShell}>
-          <MaterialCommunityIcons
-            name={leadingIcon}
-            size={22}
-            color={palette.textSecondary}
-          />
+          {leadingIcon ? (
+            <MaterialCommunityIcons
+              name={leadingIcon}
+              size={22}
+              color={palette.textSecondary}
+            />
+          ) : null}
           {input}
+          {secureTextEntry ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                passwordVisible
+                  ? "common:hide_password"
+                  : "common:show_password"
+              }
+              accessibilityState={{ selected: passwordVisible }}
+              onPress={() => setPasswordVisible((visible) => !visible)}
+              style={{
+                minWidth: 44,
+                minHeight: 44,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <MaterialCommunityIcons
+                name={passwordVisible ? "eye-off-outline" : "eye-outline"}
+                size={22}
+                color={palette.textSecondary}
+              />
+            </Pressable>
+          ) : null}
         </View>
       ) : (
         input
@@ -241,7 +278,14 @@ export function Notice({
 export function Progress({ step }: { step: number }) {
   const { t } = useLanguage();
   return (
-    <View accessibilityLabel={t(uiMessage("pharmacist-enrollment-primitives:step_value_of_4_37ed14", { v0: step }))} style={styles.progress}>
+    <View
+      accessibilityLabel={t(
+        uiMessage("pharmacist-enrollment-primitives:step_value_of_4_37ed14", {
+          v0: step,
+        }),
+      )}
+      style={styles.progress}
+    >
       <View style={[styles.progressFill, { width: `${step * 25}%` }]} />
     </View>
   );
@@ -251,7 +295,7 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: palette.header,
-    paddingHorizontal: Spacing.four,
+    paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.three,
   },
   fullBleed: { paddingHorizontal: 0, paddingTop: 0 },

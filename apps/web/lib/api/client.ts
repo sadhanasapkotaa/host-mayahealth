@@ -140,6 +140,7 @@ export async function apiUpload<T>(
   path: string,
   formData: FormData,
   retry = true,
+  signal?: AbortSignal,
 ): Promise<T> {
   const headers = new Headers();
 
@@ -156,13 +157,14 @@ export async function apiUpload<T>(
     method: "POST",
     headers,
     body: formData,
+    signal,
   });
 
   if (response.status === 401 && retry) {
     const refreshed = await refresh();
 
     if (refreshed) {
-      return apiUpload<T>(path, formData, false);
+      return apiUpload<T>(path, formData, false, signal);
     }
 
     forceLogout();

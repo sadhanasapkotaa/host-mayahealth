@@ -14,9 +14,17 @@ const allowedOrigins = new Set([
 ]);
 
 export function configureApp(app: INestApplication) {
+  const configuredOrigins = new Set([
+    ...allowedOrigins,
+    ...(process.env.CORS_ORIGINS ?? '')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  ]);
+
   app.enableCors({
     origin: (origin: string, callback: (arg0: Error | null, arg1: boolean | undefined) => void) => {
-      if (!origin || allowedOrigins.has(origin)) {
+      if (!origin || configuredOrigins.has(origin)) {
         callback(null, true);
       } else {
         callback(new Error(`Origin not allowed: ${origin}`), false);

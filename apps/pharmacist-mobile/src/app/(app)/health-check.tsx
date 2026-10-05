@@ -1,3 +1,4 @@
+import { VitalsPanel } from "@/components/vitals-panel";
 import {
   LocalizedPressable as Pressable,
   LocalizedText as Text,
@@ -14,13 +15,8 @@ import {
 import { Colors, radius } from "@/constants/theme";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import {
-  Modal,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Modal, ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 const palette = Colors.light;
 
@@ -54,7 +50,6 @@ export default function HealthCheckScreen() {
   const [spo2, setSpo2] = useState("");
   const [weight, setWeight] = useState("");
   const [diagnosticNotes, setDiagnosticNotes] = useState("");
-  const [prescriptionNotes, setPrescriptionNotes] = useState("");
   const [showHospitals, setShowHospitals] = useState(false);
   const [error, setError] = useState("");
 
@@ -70,11 +65,29 @@ export default function HealthCheckScreen() {
     }
 
     if (
-      ![systolic, diastolic, pulse, sugar, spo2, weight].every((value) =>
+      ![systolic, diastolic, pulse, sugar, spo2, weight].some((value) =>
         value.trim(),
       )
     ) {
-      setError("pharmacist-health-check:complete_all_screening_measurements_before_continuing_d4978b");
+      setError("common:invalid_vitals");
+      return;
+    }
+
+    if (Boolean(systolic.trim()) !== Boolean(diastolic.trim())) {
+      setError("common:invalid_vitals");
+      return;
+    }
+
+    const entered = [systolic, diastolic, pulse, sugar, spo2, weight].filter(
+      (value) => value.trim(),
+    );
+    if (
+      entered.some(
+        (value) => !Number.isFinite(Number(value)) || Number(value) <= 0,
+      ) ||
+      (spo2.trim() && Number(spo2) > 100)
+    ) {
+      setError("common:invalid_vitals");
       return;
     }
 
@@ -92,7 +105,6 @@ export default function HealthCheckScreen() {
         spo2,
         weight,
         diagnosticNotes,
-        prescriptionNotes,
       },
     });
   };
@@ -101,52 +113,71 @@ export default function HealthCheckScreen() {
     <Screen>
       <SafeAreaView style={styles.safe}>
         <Modal visible={showHospitals} transparent animationType="fade">
-          <Pressable
-            style={styles.modalBackdrop}
-            onPress={() => setShowHospitals(false)}
-          >
-            <Pressable
-              style={styles.modalCard}
-              onPress={(event) => event.stopPropagation()}
-            >
-              <Text style={styles.modalTitle}>{"pharmacist-health-check:select_hospital_77d65e"}</Text>
-              {hospitals.map((option) => (
-                <Pressable
-                  key={option.id}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: hospital?.id === option.id }}
-                  style={styles.hospitalOption}
-                  onPress={() => {
-                    setHospital(option);
-                    setShowHospitals(false);
-                    setError("");
-                  }}
+          <SafeAreaProvider>
+            <SafeAreaView style={styles.modalSafe}>
+              <Pressable
+                style={styles.modalBackdrop}
+                onPress={() => setShowHospitals(false)}
+              >
+                <ScrollView
+                  style={styles.modalCard}
+                  contentContainerStyle={{ gap: 8 }}
+                  keyboardShouldPersistTaps="handled"
                 >
-                  <Text style={styles.radio}>
-                    {hospital?.id === option.id ? "●" : "○"}
-                  </Text>
-                  <Text style={styles.optionLabel}>{option.name}</Text>
-                </Pressable>
-              ))}
-            </Pressable>
-          </Pressable>
+                  <Pressable onPress={(event) => event.stopPropagation()}>
+                    <Text style={styles.modalTitle}>
+                      {"pharmacist-health-check:select_hospital_77d65e"}
+                    </Text>
+                    {hospitals.map((option) => (
+                      <Pressable
+                        key={option.id}
+                        accessibilityRole="radio"
+                        accessibilityState={{
+                          selected: hospital?.id === option.id,
+                        }}
+                        style={styles.hospitalOption}
+                        onPress={() => {
+                          setHospital(option);
+                          setShowHospitals(false);
+                          setError("");
+                        }}
+                      >
+                        <Text style={styles.radio}>
+                          {hospital?.id === option.id ? "●" : "○"}
+                        </Text>
+                        <Text style={styles.optionLabel}>{option.name}</Text>
+                      </Pressable>
+                    ))}
+                  </Pressable>
+                </ScrollView>
+              </Pressable>
+            </SafeAreaView>
+          </SafeAreaProvider>
         </Modal>
 
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <Header
-            onBack={() => router.back()}
-          />
-          <Text style={styles.kicker}>{"pharmacist-health-check:health_check_649a44"}</Text>
+          <Header onBack={() => router.back()} />
+          {params.memberId ? <VitalsPanel memberId={params.memberId} /> : null}
+          <Text>{"common:measurement_reference"}</Text>
+          <Text style={styles.kicker}>
+            {"pharmacist-health-check:health_check_649a44"}
+          </Text>
           <Text style={styles.title}>
-            {"pharmacist-health-check:complete_today_s_basic_screening_1e65d5"}</Text>
+            {"pharmacist-health-check:complete_today_s_basic_screening_1e65d5"}
+          </Text>
           <Text style={styles.body}>
-            {"pharmacist-health-check:record_the_customer_s_measurements_before_starting_the_purchase_0ff0a8"}</Text>
+            {
+              "pharmacist-health-check:record_the_customer_s_measurements_before_starting_the_purchase_0ff0a8"
+            }
+          </Text>
 
           <View style={styles.card}>
-            <Text style={styles.sectionLabel}>{"pharmacist-health-check:hospital_doctor_ad3e58"}</Text>
+            <Text style={styles.sectionLabel}>
+              {"pharmacist-health-check:hospital_doctor_ad3e58"}
+            </Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="pharmacist-health-check:select_hospital_7cb146"
@@ -154,14 +185,17 @@ export default function HealthCheckScreen() {
               onPress={() => setShowHospitals(true)}
             >
               <View>
-                <Text style={styles.fieldLabel}>{"pharmacist-health-check:hospital_dbb927"}</Text>
+                <Text style={styles.fieldLabel}>
+                  {"pharmacist-health-check:hospital_dbb927"}
+                </Text>
                 <Text
                   style={[
                     styles.selectorValue,
                     !hospital && styles.placeholder,
                   ]}
                 >
-                  {hospital?.name ?? "pharmacist-health-check:select_hospital_7cb146"}
+                  {hospital?.name ??
+                    "pharmacist-health-check:select_hospital_7cb146"}
                 </Text>
               </View>
               <Text style={styles.chevron}>⌄</Text>
@@ -176,8 +210,12 @@ export default function HealthCheckScreen() {
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.sectionLabel}>{"pharmacist-health-check:basic_screening_82acbc"}</Text>
-            <Text style={styles.sectionTitle}>{"pharmacist-health-check:blood_pressure_d107bf"}</Text>
+            <Text style={styles.sectionLabel}>
+              {"pharmacist-health-check:basic_screening_82acbc"}
+            </Text>
+            <Text style={styles.sectionTitle}>
+              {"pharmacist-health-check:blood_pressure_d107bf"}
+            </Text>
             <View style={styles.row}>
               <Field
                 label="pharmacist-health-check:systolic_9b2c3e"
@@ -233,22 +271,14 @@ export default function HealthCheckScreen() {
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.sectionLabel}>{"pharmacist-health-check:diagnostic_notes_e62701"}</Text>
+            <Text style={styles.sectionLabel}>
+              {"pharmacist-health-check:diagnostic_notes_e62701"}
+            </Text>
             <NotesField
               label="pharmacist-health-check:diagnostic_clinical_notes_e9a5da"
               value={diagnosticNotes}
               onChangeText={setDiagnosticNotes}
               placeholder="pharmacist-health-check:enter_doctor_s_observations_symptoms_diagnosis_or_recommendations_4d5c77"
-            />
-          </View>
-
-          <View style={styles.card}>
-            <Text style={styles.sectionLabel}>{"pharmacist-health-check:prescription_1d1837"}</Text>
-            <NotesField
-              label="pharmacist-health-check:prescription_medication_notes_0c15fb"
-              value={prescriptionNotes}
-              onChangeText={setPrescriptionNotes}
-              placeholder="pharmacist-health-check:enter_prescribed_medicines_dosage_frequency_and_instructions_43d022"
             />
           </View>
 
@@ -385,13 +415,15 @@ const styles = StyleSheet.create({
 
     fontFamily: fontFamilies.latin.regular,
   },
+  modalSafe: { flex: 1, backgroundColor: palette.overlay },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: palette.overlay,
     justifyContent: "center",
     padding: 24,
   },
   modalCard: {
+    maxHeight: "100%",
+    flexGrow: 0,
     width: "100%",
     maxWidth: 520,
     alignSelf: "center",

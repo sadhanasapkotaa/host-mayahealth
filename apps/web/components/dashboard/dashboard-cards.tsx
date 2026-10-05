@@ -24,7 +24,7 @@ export function DashboardCards({
         <div className="card-heading">
           <div>
             <p className="eyebrow"><LocalizedValue value="web-dashboard-cards:medication_36da83" /></p>
-            <h2 id="taking-now-title" className="font-serif text-2xl">
+            <h2 id="taking-now-title" className="font-sans text-2xl">
               <LocalizedValue value="web-dashboard-cards:taking_now_fdfb4a" /></h2>
           </div>
           <Link
@@ -66,7 +66,7 @@ export function DashboardCards({
       <section className="panel loyalty-card" aria-labelledby="loyalty-title">
         <div className="loyalty-top">
           <p className="eyebrow"><LocalizedValue value="web-dashboard-cards:loyalty_e2b312" /></p>
-          <h2 id="loyalty-title" className="mt-2 font-serif text-2xl">
+          <h2 id="loyalty-title" className="mt-2 font-sans text-2xl">
             <LocalizedValue value="web-dashboard-cards:silver_member_1e459d" /></h2>
         </div>
         <div className="loyalty-body">
@@ -79,7 +79,7 @@ export function DashboardCards({
       </section>
       <section className="panel family-card" aria-labelledby="family-title">
         <p className="eyebrow"><LocalizedValue value="web-dashboard-cards:family_4efb6c" /></p>
-        <h2 id="family-title" className="mt-2 font-serif text-2xl"><LocalizedValue value={uiMessage("web-dashboard-cards:value_linked_membervalue_22ca78", { count: family.length })} /></h2>
+        <h2 id="family-title" className="mt-2 font-sans text-2xl"><LocalizedValue value={uiMessage("web-dashboard-cards:value_linked_membervalue_22ca78", { count: family.length })} /></h2>
         <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
           <LocalizedValue value={family.length
             ? uiMessage("web-dashboard-cards:linked_value_abb6e7", { v0: family.map((member) => member.fullName).join(", ") })

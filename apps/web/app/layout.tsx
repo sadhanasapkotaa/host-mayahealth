@@ -56,9 +56,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang={language}
-      className={`${gilroy.variable} ${devanagari.variable} h-full bg-background antialiased`}
+      className={`${gilroy.className} ${gilroy.variable} ${devanagari.variable} h-full bg-background antialiased`}
     >
-      <body className="min-h-full flex flex-col"><LanguageProvider initialLanguage={language} hasSavedChoice={isLanguage(saved)}>{children}</LanguageProvider></body>
+      <body className="min-h-full flex flex-col font-sans"><LanguageProvider initialLanguage={language} hasSavedChoice={isLanguage(saved)}>{children}</LanguageProvider></body>
     </html>
   );
 }

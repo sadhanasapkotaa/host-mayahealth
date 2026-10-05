@@ -8,11 +8,14 @@ import { useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
-ScrollView,
+  ScrollView,
   StyleSheet,
   View,
 } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import {
   LocalizedText as Text,
   LocalizedTextInput as TextInput,
@@ -42,14 +45,16 @@ export default function MayaScreen() {
       const answer = await askMaya(question);
       setMessages((current) => [...current, { role: "maya", text: answer }]);
     } catch {
-      setError("mobile-maya:maya_is_unavailable_right_now_please_try_again_5a04bd");
+      setError(
+        "mobile-maya:maya_is_unavailable_right_now_please_try_again_5a04bd",
+      );
     } finally {
       setLoading(false);
     }
   }
   return (
     <Screen fullBleed>
-      <SafeAreaView style={styles.safe} edges={["top"]}>
+      <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
         <KeyboardAvoidingView
           style={styles.screen}
           behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -61,19 +66,33 @@ export default function MayaScreen() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            <Text style={styles.eyebrow}>{"mobile-maya:your_health_companion_e8b886"}</Text>
+            <Text style={styles.eyebrow}>
+              {"mobile-maya:your_health_companion_e8b886"}
+            </Text>
             <Text style={styles.title}>{"mobile-maya:ask_maya_0c5fdc"}</Text>
             <Text style={styles.subtitle}>
-              {"mobile-maya:thoughtful_guidance_for_the_questions_that_matter_to_you_98d794"}</Text>
+              {
+                "mobile-maya:thoughtful_guidance_for_the_questions_that_matter_to_you_98d794"
+              }
+            </Text>
             {!messages.length ? (
               <>
                 <View style={styles.hero}>
-                  <Text style={styles.badge}>{"mobile-maya:maya_here_to_help_813c62"}</Text>
-                  <Text style={styles.heroTitle}>{"mobile-maya:what_s_on_your_mind_1a5ba3"}</Text>
+                  <Text style={styles.badge}>
+                    {"mobile-maya:maya_here_to_help_813c62"}
+                  </Text>
+                  <Text style={styles.heroTitle}>
+                    {"mobile-maya:what_s_on_your_mind_1a5ba3"}
+                  </Text>
                   <Text style={styles.heroText}>
-                    {"mobile-maya:ask_about_symptoms_medicines_healthy_habits_or_simply_learn_more__300080"}</Text>
+                    {
+                      "mobile-maya:ask_about_symptoms_medicines_healthy_habits_or_simply_learn_more__300080"
+                    }
+                  </Text>
                 </View>
-                <Text style={styles.sectionTitle}>{"mobile-maya:you_could_ask_e7ad95"}</Text>
+                <Text style={styles.sectionTitle}>
+                  {"mobile-maya:you_could_ask_e7ad95"}
+                </Text>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
@@ -104,7 +123,9 @@ export default function MayaScreen() {
                     key={`${item.role}-${index}`}
                     style={[
                       styles.bubble,
-                      item.role === "user" ? styles.userBubble : styles.mayaBubble,
+                      item.role === "user"
+                        ? styles.userBubble
+                        : styles.mayaBubble,
                     ]}
                   >
                     <Text
@@ -126,10 +147,14 @@ export default function MayaScreen() {
                   </View>
                 ))
               ) : (
-                <Text style={styles.empty}>{"mobile-maya:maya_is_ready_whenever_you_are_80fc7c"}</Text>
+                <Text style={styles.empty}>
+                  {"mobile-maya:maya_is_ready_whenever_you_are_80fc7c"}
+                </Text>
               )}
               {loading ? (
-                <Text style={styles.loading}>{"mobile-maya:maya_is_thinking_cda330"}</Text>
+                <Text style={styles.loading}>
+                  {"mobile-maya:maya_is_thinking_cda330"}
+                </Text>
               ) : null}
               {error ? <Text style={styles.error}>{error}</Text> : null}
             </View>
@@ -158,7 +183,10 @@ export default function MayaScreen() {
               </Pressable>
             </View>
             <Text style={styles.disclaimer}>
-              {"mobile-maya:maya_provides_general_health_information_and_is_not_a_substitute__65c9a7"}</Text>
+              {
+                "mobile-maya:maya_provides_general_health_information_and_is_not_a_substitute__65c9a7"
+              }
+            </Text>
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>

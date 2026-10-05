@@ -24,15 +24,19 @@ type StaffRequest = Request & { user: PrescriptionActor };
 @Injectable()
 export class PrescriptionLimitGuard implements CanActivate {
   constructor(private readonly prescriptions: PrescriptionService) {}
+  protected actor(req: Request): PrescriptionActor {
+    return (req as StaffRequest).user;
+  }
   async canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest<StaffRequest>();
     const res = context.switchToHttp().getResponse<Response>();
-    const lease = await this.prescriptions.reserve(req.user);
+    const actor = this.actor(req);
+    const lease = await this.prescriptions.reserve(actor);
     let released = false;
     const release = () => {
       if (!released) {
         released = true;
-        void this.prescriptions.release(req.user, lease).catch(() => undefined);
+        void this.prescriptions.release(actor, lease).catch(() => undefined);
       }
     };
     res.once('finish', release);

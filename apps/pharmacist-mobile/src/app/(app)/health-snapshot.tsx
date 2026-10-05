@@ -12,20 +12,25 @@ import { Colors, radius } from "@/constants/theme";
 import { apiClient } from "@/lib/api-client";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import {
-  Modal,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Modal, ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 const palette = Colors.light;
 
 const measurements = [
-  ["pharmacist-health-snapshot:blood_pressure_a8127d", "systolic", "diastolic", "mmHg"],
+  [
+    "pharmacist-health-snapshot:blood_pressure_a8127d",
+    "systolic",
+    "diastolic",
+    "mmHg",
+  ],
   ["Pulse", "pulse", "", "bpm"],
-  ["pharmacist-health-snapshot:random_blood_sugar_a436b8", "sugar", "", "mg/dL"],
+  [
+    "pharmacist-health-snapshot:random_blood_sugar_a436b8",
+    "sugar",
+    "",
+    "mg/dL",
+  ],
   ["SpO2", "spo2", "", "%"],
   ["Weight", "weight", "", "kg"],
 ] as const;
@@ -39,7 +44,9 @@ export default function HealthSnapshotScreen() {
 
   const continueToPurchase = async () => {
     if (!params.memberId) {
-      setError("pharmacist-health-snapshot:a_verified_customer_is_required_to_save_a_health_screening_22b356");
+      setError(
+        "pharmacist-health-snapshot:a_verified_customer_is_required_to_save_a_health_screening_22b356",
+      );
       return;
     }
 
@@ -55,14 +62,11 @@ export default function HealthSnapshotScreen() {
           hospitalName: params.hospitalName,
           doctorName: params.doctorName,
           diagnosticNotes: params.diagnosticNotes,
-          prescriptionNotes: params.prescriptionNotes,
-          measurements: {
-            bloodPressure: `${params.systolic}/${params.diastolic} mmHg`,
-            pulse: `${params.pulse} bpm`,
-            randomBloodSugar: `${params.sugar} mg/dL`,
-            spo2: `${params.spo2}%`,
-            weight: `${params.weight} kg`,
-          },
+          vitals: Object.fromEntries([
+            ["systolic", params.systolic], ["diastolic", params.diastolic],
+            ["pulse", params.pulse], ["randomBloodSugar", params.sugar],
+            ["spo2", params.spo2], ["weight", params.weight],
+          ].filter(([, value]) => value?.trim()).map(([key, value]) => [key, Number(value)])),
         }),
       });
 
@@ -73,7 +77,9 @@ export default function HealthSnapshotScreen() {
       }
     } catch (requestError) {
       console.error("[v0] Failed to save screening:", requestError);
-      setError("pharmacist-health-snapshot:could_not_save_this_screening_try_again_e7a329");
+      setError(
+        "pharmacist-health-snapshot:could_not_save_this_screening_try_again_e7a329",
+      );
     } finally {
       setBusy(false);
     }
@@ -83,31 +89,42 @@ export default function HealthSnapshotScreen() {
     <Screen>
       <SafeAreaView style={styles.safe}>
         <Modal visible={showCompletion} transparent animationType="fade">
-          <View style={styles.modalBackdrop}>
-            <View style={styles.modalCard}>
-              <Text style={styles.modalTitle}>{"pharmacist-health-snapshot:health_check_complete_b12f94"}</Text>
-              <Text style={styles.modalBody}>
-                {"pharmacist-health-snapshot:the_health_check_has_been_recorded_successfully_n_nwould_you_like_c1aecf"}</Text>
-              <PrimaryButton
-                label="pharmacist-health-snapshot:record_medicines_a6cd97"
-                onPress={() =>
-                  router.replace({
-                    pathname: "/(app)/purchase",
-                    params: {
-                      customerType: params.customerType ?? "existing",
-                      memberId: params.memberId,
-                      customerName: params.customerName ?? "",
-                      healthCheck: "recorded",
-                    },
-                  })
-                }
-              />
-              <SecondaryButton
-                label="pharmacist-health-snapshot:skip_go_home_d59cb2"
-                onPress={() => router.replace("/")}
-              />
-            </View>
-          </View>
+          <SafeAreaProvider>
+            <SafeAreaView style={styles.modalBackdrop}>
+              <ScrollView
+                style={styles.modalCard}
+                contentContainerStyle={{ gap: 16 }}
+                keyboardShouldPersistTaps="handled"
+              >
+                <Text style={styles.modalTitle}>
+                  {"pharmacist-health-snapshot:health_check_complete_b12f94"}
+                </Text>
+                <Text style={styles.modalBody}>
+                  {
+                    "pharmacist-health-snapshot:the_health_check_has_been_recorded_successfully_n_nwould_you_like_c1aecf"
+                  }
+                </Text>
+                <PrimaryButton
+                  label="pharmacist-health-snapshot:record_medicines_a6cd97"
+                  onPress={() =>
+                    router.replace({
+                      pathname: "/(app)/purchase",
+                      params: {
+                        customerType: params.customerType ?? "existing",
+                        memberId: params.memberId,
+                        customerName: params.customerName ?? "",
+                        healthCheck: "recorded",
+                      },
+                    })
+                  }
+                />
+                <SecondaryButton
+                  label="pharmacist-health-snapshot:skip_go_home_d59cb2"
+                  onPress={() => router.replace("/")}
+                />
+              </ScrollView>
+            </SafeAreaView>
+          </SafeAreaProvider>
         </Modal>
         <ScrollView
           contentContainerStyle={styles.content}
@@ -115,12 +132,19 @@ export default function HealthSnapshotScreen() {
         >
           <Header onBack={() => router.back()} />
 
-          <Text style={styles.kicker}>{"pharmacist-health-snapshot:health_snapshot_6ef23e"}</Text>
+          <Text style={styles.kicker}>
+            {"pharmacist-health-snapshot:health_snapshot_6ef23e"}
+          </Text>
 
-          <Text style={styles.title}>{"pharmacist-health-snapshot:today_s_measurements_8b7185"}</Text>
+          <Text style={styles.title}>
+            {"pharmacist-health-snapshot:today_s_measurements_8b7185"}
+          </Text>
 
           <Text style={styles.body}>
-            {"pharmacist-health-snapshot:review_the_screening_values_with_the_customer_before_continuing_9a1228"}</Text>
+            {
+              "pharmacist-health-snapshot:review_the_screening_values_with_the_customer_before_continuing_9a1228"
+            }
+          </Text>
 
           <View style={styles.card}>
             {measurements.map(([label, first, second, unit]) => (
@@ -129,7 +153,11 @@ export default function HealthSnapshotScreen() {
 
                 <Text style={styles.value}>
                   {params[first]}
-                  {second ? uiMessage("pharmacist-health-snapshot:value_c0ba24", { v0: params[second] }) : ""}{" "}
+                  {second
+                    ? uiMessage("pharmacist-health-snapshot:value_c0ba24", {
+                        v0: params[second],
+                      })
+                    : ""}{" "}
                   <Text style={styles.unit}>{unit}</Text>
                 </Text>
               </View>
@@ -137,12 +165,19 @@ export default function HealthSnapshotScreen() {
           </View>
 
           <Notice tone="success">
-            {"pharmacist-health-snapshot:these_are_screening_measurements_not_a_diagnosis_53869f"}</Notice>
+            {
+              "pharmacist-health-snapshot:these_are_screening_measurements_not_a_diagnosis_53869f"
+            }
+          </Notice>
 
           {error ? <Notice>{error}</Notice> : null}
 
           <PrimaryButton
-            label={busy ? "pharmacist-health-snapshot:saving_screening_cf5391" : "pharmacist-health-snapshot:continue_to_record_medicines_bc1db3"}
+            label={
+              busy
+                ? "pharmacist-health-snapshot:saving_screening_cf5391"
+                : "pharmacist-health-snapshot:continue_to_record_medicines_bc1db3"
+            }
             onPress={continueToPurchase}
             disabled={busy}
           />
@@ -196,6 +231,8 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   modalCard: {
+    maxHeight: "100%",
+    flexGrow: 0,
     width: "100%",
     maxWidth: 520,
     borderRadius: radius.card,

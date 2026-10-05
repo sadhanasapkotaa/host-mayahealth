@@ -80,7 +80,7 @@ export default function SupportPage() {
     <main className="flex flex-col gap-8">
       <section>
         <p className="eyebrow"><LocalizedValue value="web-support:maya_support_295535" /></p>
-        <h1 className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">
+        <h1 className="mt-2 font-sans text-3xl tracking-tight sm:text-4xl">
           <LocalizedValue value="web-support:we_re_here_to_help_7a4e46" /></h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
           <LocalizedValue value="web-support:ask_a_question_report_a_problem_or_get_help_with_your_maya_care_s_b7d38d" /></p>

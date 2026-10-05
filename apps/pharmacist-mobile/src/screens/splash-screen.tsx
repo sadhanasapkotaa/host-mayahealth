@@ -1,3 +1,7 @@
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { LocalizedText as Text } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import { useLanguage } from "@/lib/language-context";
@@ -6,9 +10,10 @@ import { Colors } from "@/constants/theme";
 import { logoHorizontal } from "@mayahealth/brand-assets";
 
 export default function SplashScreen() {
+  const insets = useSafeAreaInsets();
   const { t } = useLanguage();
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <View style={styles.logoContainer}>
         <Image
           source={logoHorizontal}
@@ -16,18 +21,24 @@ export default function SplashScreen() {
           resizeMode="contain"
           accessibilityLabel={t("Maya Pharmacy")}
         />
-        <Text style={styles.subtitle}>{"pharmacist-splash-screen:pharmacist_869aa5"}</Text>
+        <Text style={styles.subtitle}>
+          {"pharmacist-splash-screen:pharmacist_869aa5"}
+        </Text>
       </View>
 
-      <View style={styles.loadingContainer}>
+      <View style={[styles.loadingContainer, { bottom: 120 + insets.bottom }]}>
         <ActivityIndicator size="large" color={Colors.light.gold} />
-        <Text style={styles.loadingText}>{"pharmacist-splash-screen:loading_b04ba4"}</Text>
+        <Text style={styles.loadingText}>
+          {"pharmacist-splash-screen:loading_b04ba4"}
+        </Text>
       </View>
 
-      <View style={styles.footer}>
-        <Text style={styles.footerText}>{"pharmacist-splash-screen:secure_pharmacy_management_9bcaf5"}</Text>
+      <View style={[styles.footer, { bottom: 40 + insets.bottom }]}>
+        <Text style={styles.footerText}>
+          {"pharmacist-splash-screen:secure_pharmacy_management_9bcaf5"}
+        </Text>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 

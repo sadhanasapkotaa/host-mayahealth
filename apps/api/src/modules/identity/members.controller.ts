@@ -20,6 +20,7 @@ import { ChangePasswordDto } from '../auth/dto/change-password.dto.js';
 
 import { MembersService } from './members.service.js';
 import { DemoEnrollmentDto } from './demo-enrollment.dto.js';
+import { CreateFamilyMemberDto } from './create-family-member.dto.js';
 
 interface AuthenticatedRequest extends Request {
   user: {
@@ -50,14 +51,7 @@ export class MembersController {
   @Post('family')
   createFamilyMember(
     @Req() request: AuthenticatedRequest,
-    @Body()
-    body: {
-      fullName: string;
-      email: string;
-      relationship: string;
-      phone?: string;
-      dateOfBirth?: string;
-    },
+    @Body() body: CreateFamilyMemberDto,
   ) {
     return this.membersService.createFamilyMember(request.user.memberId, body);
   }
@@ -74,10 +68,7 @@ export class MembersController {
   @UseGuards(JwtAuthGuard)
   @Get('me')
   getMe(@Req() request: AuthenticatedRequest) {
-    return {
-      memberId: request.user.memberId,
-      mayaId: request.user.mayaId,
-    };
+    return this.membersService.getProfile(request.user.memberId);
   }
 
   @UseGuards(JwtAuthGuard)

@@ -1,5 +1,6 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
+  "ui": "tui",
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
@@ -7,6 +8,7 @@
       "env": [
         "NODE_ENV",
         "PORT",
+        "CORS_ORIGINS",
         "MONGODB_URI",
         "JWT_*",
         "GROQ_API_KEY",
@@ -22,6 +24,7 @@
       "passThroughEnv": [
         "NODE_ENV",
         "PORT",
+        "CORS_ORIGINS",
         "MONGODB_URI",
         "JWT_*",
         "GROQ_API_KEY",

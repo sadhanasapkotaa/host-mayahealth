@@ -14,7 +14,9 @@
     "./visit": {
       "types": "./src/visit.d.ts",
       "default": "./src/visit.js"
-    }
+    },
+    "./family": "./src/family.ts",
+    "./medication": "./src/medication.ts"
   },
   "dependencies": {
     "zod": "4.6.5"

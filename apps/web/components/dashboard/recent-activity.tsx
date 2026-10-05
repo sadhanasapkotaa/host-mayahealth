@@ -24,7 +24,7 @@ export function RecentActivity({
       <div className="card-heading">
         <div>
           <p className="eyebrow"><LocalizedValue value="web-recent-activity:your_care_history_e1cb2f" /></p>
-          <h2 id="recent-activity-title" className="font-serif text-2xl">
+          <h2 id="recent-activity-title" className="font-sans text-2xl">
             <LocalizedValue value="web-recent-activity:recent_visits_d94207" /></h2>
         </div>
         <Link href="/records" className="text-sm font-semibold text-primary">

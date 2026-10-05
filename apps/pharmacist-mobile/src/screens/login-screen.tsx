@@ -1,3 +1,4 @@
+import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
 import { LocalizedText as Text } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import { ApiResponseError } from "@mayahealth/api";
@@ -77,58 +78,76 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
   return (
     <Screen>
       <SafeAreaView style={styles.safe}>
-        <View style={styles.container}>
-          <LanguageToggle />
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+        >
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={styles.container}
+            keyboardShouldPersistTaps="handled"
+          >
+            <LanguageToggle />
 
-          <View style={styles.content}>
-            <Image
-              source={whiteLogo}
-              style={styles.logo}
-              resizeMode="contain"
-              accessibilityLabel="pharmacist-login-screen:maya_pharmacy_remembers_you_521db6"
-            />
-            <Text style={styles.title}>{"pharmacist-login-screen:serve_members_faster_95cd6f"}</Text>
-            <Text style={styles.body}>
-              {"pharmacist-login-screen:sign_in_to_look_up_a_customer_enroll_a_new_member_and_record_toda_e20544"}</Text>
-
-            <View style={styles.form}>
-              <Field
-                label="pharmacist-login-screen:staff_id_e46c7e"
-                value={staffId}
-                onChangeText={(v) => {
-                  setStaffId(v);
-                  setError("");
-                }}
-                placeholder="pharmacist-login-screen:enter_staff_id_92e945"
+            <View style={styles.content}>
+              <Image
+                source={whiteLogo}
+                style={styles.logo}
+                resizeMode="contain"
+                accessibilityLabel="pharmacist-login-screen:maya_pharmacy_remembers_you_521db6"
               />
+              <Text style={styles.title}>
+                {"pharmacist-login-screen:serve_members_faster_95cd6f"}
+              </Text>
+              <Text style={styles.body}>
+                {
+                  "pharmacist-login-screen:sign_in_to_look_up_a_customer_enroll_a_new_member_and_record_toda_e20544"
+                }
+              </Text>
 
-              <Field
-                label="pharmacist-login-screen:password_8be3c9"
-                value={password}
-                onChangeText={(v) => {
-                  setPassword(v);
-                  setError("");
-                }}
-                placeholder="pharmacist-login-screen:enter_password_21ae00"
-                secureTextEntry
-              />
+              <View style={styles.form}>
+                <Field
+                  label="pharmacist-login-screen:staff_id_e46c7e"
+                  value={staffId}
+                  onChangeText={(v) => {
+                    setStaffId(v);
+                    setError("");
+                  }}
+                  placeholder="pharmacist-login-screen:enter_staff_id_92e945"
+                />
 
-              {auth.sessionExpiredMessage && (
-                <Notice tone="error">{auth.sessionExpiredMessage}</Notice>
-              )}
+                <Field
+                  label="pharmacist-login-screen:password_8be3c9"
+                  value={password}
+                  onChangeText={(v) => {
+                    setPassword(v);
+                    setError("");
+                  }}
+                  placeholder="pharmacist-login-screen:enter_password_21ae00"
+                  secureTextEntry
+                />
 
-              {error && !auth.sessionExpiredMessage ? (
-                <Notice tone="error">{error}</Notice>
-              ) : null}
+                {auth.sessionExpiredMessage && (
+                  <Notice tone="error">{auth.sessionExpiredMessage}</Notice>
+                )}
 
-              <PrimaryButton
-                label={loading ? "pharmacist-login-screen:signing_in_6ca891" : "pharmacist-login-screen:sign_in_to_pharmacy_952e5c"}
-                onPress={handleLogin}
-                disabled={loading}
-              />
+                {error && !auth.sessionExpiredMessage ? (
+                  <Notice tone="error">{error}</Notice>
+                ) : null}
+
+                <PrimaryButton
+                  label={
+                    loading
+                      ? "pharmacist-login-screen:signing_in_6ca891"
+                      : "pharmacist-login-screen:sign_in_to_pharmacy_952e5c"
+                  }
+                  onPress={handleLogin}
+                  disabled={loading}
+                />
+              </View>
             </View>
-          </View>
-        </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Screen>
   );
@@ -137,7 +156,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   container: {
-    flex: 1,
+    flexGrow: 1,
     paddingBottom: Spacing.five,
   },
   logo: {

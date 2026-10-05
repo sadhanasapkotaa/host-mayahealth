@@ -52,7 +52,7 @@ export default function DashboardPage() {
       <div className="dashboard-intro flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="eyebrow"><LocalizedValue value="web-dashboard:wednesday_september_4_2026_f12e8a" /></p>
-          <h1 className="mt-3 font-serif text-5xl tracking-tight text-balance"><LocalizedValue value={uiMessage("web-dashboard:good_morning_value_5da530", { v0: firstName })} /></h1>
+          <h1 className="mt-3 font-sans text-5xl tracking-tight text-balance"><LocalizedValue value={uiMessage("web-dashboard:good_morning_value_5da530", { v0: firstName })} /></h1>
           <p className="mt-3 max-w-xl text-base leading-7 text-muted-foreground">
             <LocalizedValue value="web-dashboard:your_mayahealth_thoughtfully_organized_in_one_secure_place_71db70" /></p>
         </div>

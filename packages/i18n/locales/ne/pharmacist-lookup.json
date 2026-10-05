@@ -13,7 +13,7 @@
   "consent_is_active_you_can_add_this_visit_s_medication_97b9af": "सहमति सक्रिय छ। यस भ्रमणको औषधि थप्न सक्नुहुन्छ।",
   "choose_service_7d15bd": "सेवा छान्नुहोस्",
   "recorded_medicines_6a27e0": "अभिलेख गरिएका औषधि",
-  "value_medications_cc11db": "{v0, plural, one {# औषधि} other {# औषधिहरू}}",
+  "value_medications_cc11db": "{v0} औषधिहरू",
   "continue_2e0262": "अगाडि बढ्नुहोस्",
   "no_active_medication_on_file_for_this_customer_10199b": "यस ग्राहकका लागि सक्रिय औषधि रेकर्ड छैन।",
   "record_medicines_a6cd97": "औषधि अभिलेख गर्नुहोस्",
@@ -22,5 +22,6 @@
   "if_the_customer_is_not_registered_yet_value_you_can_enroll_them_i_b708b2": "ग्राहक दर्ता नभएको भए,{v0} MayaHealth मा दर्ता गर्न सक्नुहुन्छ।",
   "enroll_new_customer_3139c8": "नयाँ ग्राहक दर्ता",
   "your_privacy_matters_e0806b": "तपाईंको गोपनीयता महत्त्वपूर्ण छ",
-  "we_only_use_this_information_to_help_youvalue_serve_the_customer__42415f": "हामी यो जानकारी ग्राहकलाई{v0} सेवा दिन र स्वास्थ्य अभिलेख सुरक्षित राख्न मात्र प्रयोग गर्छौँ।"
+  "we_only_use_this_information_to_help_youvalue_serve_the_customer__42415f": "हामी यो जानकारी ग्राहकलाई{v0} सेवा दिन र स्वास्थ्य अभिलेख सुरक्षित राख्न मात्र प्रयोग गर्छौँ।",
+  "one_medication": "1 औषधि"
 }

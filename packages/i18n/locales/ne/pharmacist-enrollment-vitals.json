@@ -6,7 +6,6 @@
   "enter_the_customer_s_name_b359a7": "ग्राहकको नाम लेख्नुहोस्।",
   "enter_a_valid_10_digit_mobile_number_ad201a": "१० अङ्कको मान्य मोबाइल नम्बर लेख्नुहोस्।",
   "enter_both_blood_pressure_readings_or_leave_both_blank_d05ebb": "रक्तचापका दुवै मापन लेख्नुहोस् वा दुवै खाली छोड्नुहोस्।",
-  "oxygen_saturation_must_be_between_0_and_100_46f191": "अक्सिजनको मात्रा 0 देखि 100% बीचमा हुनुपर्छ।",
   "readings_must_be_positive_numbers_leave_unmeasured_readings_blank_573348": "मापन धनात्मक सङ्ख्यामा हुनुपर्छ। मापन नगरिएका विवरण खाली छोड्नुहोस्।",
   "could_not_save_enrollment_try_again_a7f163": "दर्ता सुरक्षित गर्न सकिएन। फेरि प्रयास गर्नुहोस्।",
   "value_value_536703": "{v0}, {v1}",

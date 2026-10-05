@@ -2,14 +2,20 @@
 import { message as uiMessage, formatDate as localizedDate, type AppLanguage } from "@mayahealth/i18n/core";
 import { LocalizedValue, useLanguage } from "@/components/language/language-provider";
 
-import { ChangeEvent, useEffect, useState } from "react";
+import { ChangeEvent, useEffect, useRef, useState } from "react";
 import { api, apiUpload } from "@/lib/api/client";
 import type { Medication } from "@/types";
+import { preparePrescriptionImage, extractionDrafts, extractionError, newExtractionId, type MemberExtractionResponse } from "@/lib/prescription-upload";
+import { nextDose, validMedicineSchedule } from "@mayahealth/types/medication";
 import { Trash2 } from "lucide-react";
 
 type OcrMedication = {
   name: string;
   dosage?: string;
+  dose?: string;
+  duration?: string;
+  startDate?: string;
+  endDate?: string;
   form?: string;
   frequency?: string;
   times?: string[];
@@ -22,14 +28,14 @@ type OcrMedication = {
   notes?: string;
 };
 
-type OcrResult = {
-  medications: OcrMedication[];
-};
-
 type DraftMedication = {
   localId: string;
   name: string;
   dosage: string;
+  dose: string;
+  duration: string;
+  startDate: string;
+  endDate: string;
   form: string;
   frequency: string;
   times: string;
@@ -54,6 +60,10 @@ function toDraft(medication: OcrMedication): DraftMedication {
     localId: createDraftId(),
     name: medication.name ?? "",
     dosage: medication.dosage ?? "",
+    dose: medication.dose ?? "",
+    duration: medication.duration ?? "",
+    startDate: medication.startDate?.slice(0, 10) ?? "",
+    endDate: medication.endDate?.slice(0, 10) ?? "",
     form: medication.form ?? "",
     frequency: medication.frequency ?? "",
     times: medication.times?.join(", ") ?? "",
@@ -64,7 +74,7 @@ function toDraft(medication: OcrMedication): DraftMedication {
       medication.refillsRemaining !== undefined
         ? String(medication.refillsRemaining)
         : "",
-    refillDate: medication.refillDate ?? "",
+    refillDate: medication.refillDate?.slice(0, 10) ?? "",
     prescriber: medication.prescriber ?? "",
     pharmacy: medication.pharmacy ?? "",
     notes: medication.notes ?? "",
@@ -76,6 +86,10 @@ function emptyDraft(): DraftMedication {
     localId: createDraftId(),
     name: "",
     dosage: "",
+    dose: "",
+    duration: "",
+    startDate: "",
+    endDate: "",
     form: "",
     frequency: "",
     times: "",
@@ -90,24 +104,29 @@ function emptyDraft(): DraftMedication {
 }
 
 function draftToPayload(draft: DraftMedication): Record<string, unknown> {
+  if (!validMedicineSchedule(draft)) throw new Error("common:invalid_schedule");
   return {
     name: draft.name.trim(),
-    dosage: draft.dosage.trim() || undefined,
-    form: draft.form.trim() || undefined,
-    frequency: draft.frequency.trim() || undefined,
+    dosage: draft.dosage.trim(),
+    dose: draft.dose.trim(),
+    duration: draft.duration.trim(),
+    startDate: draft.startDate.trim() || null,
+    endDate: draft.endDate.trim() || null,
+    form: draft.form.trim(),
+    frequency: draft.frequency.trim(),
     times: draft.times
       .split(",")
       .map((value) => value.trim())
       .filter(Boolean),
-    instructions: draft.instructions.trim() || undefined,
-    quantity: draft.quantity.trim() ? Number(draft.quantity) : undefined,
+    instructions: draft.instructions.trim(),
+    quantity: draft.quantity.trim() ? Number(draft.quantity) : null,
     refillsRemaining: draft.refillsRemaining.trim()
       ? Number(draft.refillsRemaining)
-      : undefined,
-    refillDate: draft.refillDate.trim() || undefined,
-    prescriber: draft.prescriber.trim() || undefined,
-    pharmacy: draft.pharmacy.trim() || undefined,
-    notes: draft.notes.trim() || undefined,
+      : null,
+    refillDate: draft.refillDate.trim() || null,
+    prescriber: draft.prescriber.trim(),
+    pharmacy: draft.pharmacy.trim(),
+    notes: draft.notes.trim(),
   };
 }
 
@@ -122,6 +141,11 @@ function formatRefill(value: string | undefined, language: AppLanguage) {
 
 export default function Medications() {
   const { localize, language } = useLanguage();
+  const [scheduleNow, setScheduleNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setScheduleNow(new Date()), 60000);
+    return () => clearInterval(timer);
+  }, []);
   const [medications, setMedications] = useState<Medication[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -131,6 +155,12 @@ export default function Medications() {
   const [previewUrl, setPreviewUrl] = useState("");
 
   const [ocrLoading, setOcrLoading] = useState(false);
+  const [syntheticConfirmed, setSyntheticConfirmed] = useState(false);
+  const [extractionWarning, setExtractionWarning] = useState(false);
+  const extracting = useRef(false);
+  const extractionController = useRef<AbortController | null>(null);
+  useEffect(() => () => extractionController.current?.abort(), []);
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
   const [drafts, setDrafts] = useState<DraftMedication[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -165,6 +195,9 @@ export default function Medications() {
     if (!file) return;
 
     setError("");
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setSyntheticConfirmed(false);
+    setExtractionWarning(false);
     setSelectedFile(file);
 
     const url = URL.createObjectURL(file);
@@ -176,13 +209,16 @@ export default function Medications() {
       URL.revokeObjectURL(previewUrl);
     }
 
+    setSyntheticConfirmed(false);
     setSelectedFile(null);
     setPreviewUrl("");
   }
 
   function closeUpload() {
+    if (extracting.current) return;
     removeSelectedFile();
     setDrafts([]);
+    setExtractionWarning(false);
     setShowUpload(false);
     setIsEditing(false);
     setEditingMedication(null);
@@ -190,6 +226,11 @@ export default function Medications() {
   }
 
   async function continueToOcr() {
+    if (extracting.current) return;
+    if (!syntheticConfirmed) {
+      setError("web-medications:synthetic_required");
+      return;
+    }
     if (!selectedFile) {
       setError("web-medications:please_upload_a_medication_prescription_first_b3807a");
       return;
@@ -197,33 +238,39 @@ export default function Medications() {
 
     setError("");
     setOcrLoading(true);
+    extracting.current = true;
+    const controller = new AbortController();
+    extractionController.current = controller;
+    const deadline = setTimeout(() => controller.abort(), 30_000);
 
     try {
       const formData = new FormData();
-      formData.append("file", selectedFile);
+      formData.append("file", await preparePrescriptionImage(selectedFile));
+      formData.append("clientRequestId", newExtractionId());
+      formData.append("sampleKind", "synthetic");
+      if (controller.signal.aborted) throw new Error("web-medications:extraction_failed");
 
-      const result = await apiUpload<OcrResult>(
-        "/health/medications/ocr",
-        formData,
+      const response = await apiUpload<MemberExtractionResponse>(
+        "/health/member-prescriptions/extract", formData, true, controller.signal,
       );
+      const medications = extractionDrafts(response.result);
+      setExtractionWarning(medications.some((medication) => medication.needsReview));
 
-      if (!result.medications.length) {
+      if (!medications.length) {
         setError(
           "web-medications:we_couldn_t_detect_any_medications_in_that_image_you_can_add_one__fb3d94",
         );
         setDrafts([emptyDraft()]);
       } else {
-        setDrafts(result.medications.map(toDraft));
+        setDrafts(medications.map(toDraft));
       }
 
-      removeSelectedFile();
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "web-medications:we_couldn_t_read_that_prescription_please_try_again_with_a_cleare_60ab04",
-      );
+      setError(extractionError(err));
     } finally {
+      clearTimeout(deadline);
+      extracting.current = false;
+      extractionController.current = null;
       setOcrLoading(false);
     }
   }
@@ -262,20 +309,23 @@ export default function Medications() {
     setSaving(true);
 
     try {
+      const payloads = drafts.map(draftToPayload);
       await Promise.all(
-        drafts.map((draft) =>
+        payloads.map((payload) =>
           api<Medication>("/health/medications", {
             method: "POST",
-            body: JSON.stringify(draftToPayload(draft)),
+            body: JSON.stringify(payload),
           }),
         ),
       );
 
+      removeSelectedFile();
+      setExtractionWarning(false);
       setDrafts([]);
       setShowUpload(false);
       await loadMedications();
-    } catch {
-      setError("web-medications:we_couldn_t_save_one_or_more_medications_please_try_again_dcb4f9");
+    } catch (error) {
+      setError(error instanceof Error && error.message === "common:invalid_schedule" ? error.message : "web-medications:we_couldn_t_save_one_or_more_medications_please_try_again_dcb4f9");
     } finally {
       setSaving(false);
     }
@@ -304,27 +354,7 @@ export default function Medications() {
   // Edit functions
   function startEditing(medication: Medication) {
     setEditingMedication(medication);
-    setEditDraft({
-      localId: createDraftId(),
-      name: medication.name || "",
-      dosage: medication.dosage || "",
-      form: medication.form || "",
-      frequency: medication.frequency || "",
-      times: medication.times?.join(", ") || "",
-      instructions: medication.instructions || "",
-      quantity:
-        medication.quantity !== undefined ? String(medication.quantity) : "",
-      refillsRemaining:
-        medication.refillsRemaining !== undefined
-          ? String(medication.refillsRemaining)
-          : "",
-      refillDate: medication.refillDate
-        ? new Date(medication.refillDate).toISOString().split("T")[0]
-        : "",
-      prescriber: medication.prescriber || "",
-      pharmacy: medication.pharmacy || "",
-      notes: medication.notes || "",
-    });
+    setEditDraft(toDraft(medication));
     setIsEditing(true);
     setShowUpload(true);
   }
@@ -360,8 +390,8 @@ export default function Medications() {
 
       // Show page loader and fetch fresh data
       await loadMedications();
-    } catch {
-      setError("web-medications:we_couldn_t_update_the_medication_please_try_again_18778c");
+    } catch (error) {
+      setError(error instanceof Error && error.message === "common:invalid_schedule" ? error.message : "web-medications:we_couldn_t_update_the_medication_please_try_again_18778c");
     } finally {
       setSaving(false);
     }
@@ -392,7 +422,7 @@ export default function Medications() {
         <div>
           <p className="eyebrow"><LocalizedValue value="web-medications:your_daily_care_f45258" /></p>
 
-          <h1 className="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">
+          <h1 className="mt-3 font-sans text-4xl tracking-tight sm:text-5xl">
             <LocalizedValue value="web-medications:medications_d917c7" /></h1>
 
           <p className="mt-3 max-w-xl text-base leading-7 text-muted-foreground">
@@ -403,6 +433,7 @@ export default function Medications() {
         <LocalizedValue value={!isEditing && (
           <button
             type="button"
+            disabled={ocrLoading}
             onClick={() => {
               if (showUpload) {
                 closeUpload();
@@ -437,7 +468,7 @@ export default function Medications() {
               <div>
                 <p className="eyebrow"><LocalizedValue value="web-medications:edit_medication_ad548a" /></p>
 
-                <h2 className="mt-2 font-serif text-2xl"><LocalizedValue value={uiMessage("web-medications:update_value_7762b4", { v0: editingMedication?.name })} /></h2>
+                <h2 className="mt-2 font-sans text-2xl"><LocalizedValue value={uiMessage("web-medications:update_value_7762b4", { v0: editingMedication?.name })} /></h2>
 
                 <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
                   <LocalizedValue value="web-medications:make_changes_to_the_medication_details_below_789723" /></p>
@@ -455,7 +486,7 @@ export default function Medications() {
                 </label>
 
                 <label className="flex flex-col gap-1.5 text-sm">
-                  <LocalizedValue value="web-medications:dosage_fbd71c" /><input
+                  <LocalizedValue value="common:strength" /><input
                     value={editDraft.dosage}
                     onChange={(event) =>
                       updateEditDraft("dosage", event.target.value)
@@ -475,6 +506,26 @@ export default function Medications() {
                 </label>
 
                 <label className="flex flex-col gap-1.5 text-sm">
+                    <LocalizedValue value="common:dose" /><input  value={editDraft.dose}
+                      onChange={(event) => updateEditDraft("dose", event.target.value)}
+                      className="rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+                  </label>
+                  <label className="flex flex-col gap-1.5 text-sm">
+                    <LocalizedValue value="common:duration" /><input  value={editDraft.duration}
+                      onChange={(event) => updateEditDraft("duration", event.target.value)}
+                      className="rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+                  </label>
+                  <label className="flex flex-col gap-1.5 text-sm">
+                    <LocalizedValue value="common:startDate" /><input type="date" value={editDraft.startDate}
+                      onChange={(event) => updateEditDraft("startDate", event.target.value)}
+                      className="rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+                  </label>
+                  <label className="flex flex-col gap-1.5 text-sm">
+                    <LocalizedValue value="common:endDate" /><input type="date" value={editDraft.endDate}
+                      onChange={(event) => updateEditDraft("endDate", event.target.value)}
+                      className="rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+                  </label>
+                  <label className="flex flex-col gap-1.5 text-sm">
                   <LocalizedValue value="web-medications:frequency_89836a" /><input
                     value={editDraft.frequency}
                     onChange={(event) =>
@@ -485,7 +536,7 @@ export default function Medications() {
                 </label>
 
                 <label className="flex flex-col gap-1.5 text-sm sm:col-span-2">
-                  <LocalizedValue value="web-medications:times_comma_separated_e_g_08_00_20_00_1f00c5" /><input
+                  <LocalizedValue value="common:dose_times" /><input
                     value={editDraft.times}
                     onChange={(event) =>
                       updateEditDraft("times", event.target.value)
@@ -591,13 +642,16 @@ export default function Medications() {
               <div>
                 <p className="eyebrow"><LocalizedValue value="web-medications:prescription_upload_45bc53" /></p>
 
-                <h2 className="mt-2 font-serif text-2xl">
+                <h2 className="mt-2 font-sans text-2xl">
                   <LocalizedValue value="web-medications:upload_your_medication_e6dac2" /></h2>
 
                 <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
                   <LocalizedValue value="web-medications:upload_a_clear_photo_of_your_prescription_well_detect_the_medicat_dc8ae8" /></p>
               </div>
 
+              <button type="button" disabled={ocrLoading} onClick={() => { removeSelectedFile(); setError(""); setExtractionWarning(false); setDrafts([emptyDraft()]); }} className="self-start rounded-full border border-border px-5 py-3 text-sm font-semibold disabled:opacity-50">
+                <LocalizedValue value="web-medications:enter_manually" />
+              </button>
               <LocalizedValue value={!selectedFile ? (
                 <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-secondary/30 px-6 py-12 text-center transition hover:bg-secondary/50">
                   <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-secondary text-2xl">
@@ -659,6 +713,10 @@ export default function Medications() {
                       <LocalizedValue value="web-medications:remove_e96390" /></button>
                   </div>
 
+                  <label className="flex items-start gap-3 text-sm">
+                    <input type="checkbox" checked={syntheticConfirmed} disabled={ocrLoading} onChange={(event) => setSyntheticConfirmed(event.target.checked)} className="mt-1" />
+                    <LocalizedValue value="web-medications:synthetic_confirmation" />
+                  </label>
                   <div className="flex justify-end gap-3 border-t border-border pt-5">
                     <button
                       type="button"
@@ -671,7 +729,7 @@ export default function Medications() {
                     <button
                       type="button"
                       onClick={continueToOcr}
-                      disabled={ocrLoading}
+                      disabled={ocrLoading || !syntheticConfirmed}
                       className="rounded-full bg-action px-5 py-3 text-sm font-semibold text-action-foreground transition hover:opacity-90 disabled:opacity-50"
                     >
                       <LocalizedValue value={ocrLoading ? "common:analyzing" : "common:continue"} />
@@ -686,13 +744,18 @@ export default function Medications() {
               <div>
                 <p className="eyebrow"><LocalizedValue value="web-medications:review_and_confirm_6bc7ea" /></p>
 
-                <h2 className="mt-2 font-serif text-2xl">
+                <h2 className="mt-2 font-sans text-2xl">
                   <LocalizedValue value="web-medications:check_the_detected_medications_e5a209" /></h2>
 
                 <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
                   <LocalizedValue value="web-medications:fix_anything_that_looks_wrong_then_save_a61674" /></p>
               </div>
 
+              {previewUrl ? <details className="rounded-xl border border-border p-3">
+                <summary className="cursor-pointer text-sm font-semibold"><LocalizedValue value="web-medications:view_prescription" /></summary>
+                <img src={previewUrl} alt={localize("web-medications:uploaded_prescription_preview_7614a4")} className="mt-3 max-h-96 w-full object-contain" />
+              </details> : null}
+              {extractionWarning ? <p role="status" className="rounded-xl border border-border p-3 text-sm"><LocalizedValue value="web-medications:extraction_review_warning" /></p> : null}
               <div className="flex flex-col gap-5">
                 <LocalizedValue value={drafts.map((draft, index) => (
                   <div
@@ -726,7 +789,7 @@ export default function Medications() {
                       </label>
 
                       <label className="flex flex-col gap-1.5 text-sm">
-                        <LocalizedValue value="web-medications:dosage_fbd71c" /><input
+                        <LocalizedValue value="common:strength" /><input
                           value={draft.dosage}
                           onChange={(event) =>
                             updateDraft(
@@ -754,6 +817,26 @@ export default function Medications() {
                       </label>
 
                       <label className="flex flex-col gap-1.5 text-sm">
+                    <LocalizedValue value="common:dose" /><input  value={draft.dose}
+                      onChange={(event) => updateDraft(draft.localId, "dose", event.target.value)}
+                      className="rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+                  </label>
+                  <label className="flex flex-col gap-1.5 text-sm">
+                    <LocalizedValue value="common:duration" /><input  value={draft.duration}
+                      onChange={(event) => updateDraft(draft.localId, "duration", event.target.value)}
+                      className="rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+                  </label>
+                  <label className="flex flex-col gap-1.5 text-sm">
+                    <LocalizedValue value="common:startDate" /><input type="date" value={draft.startDate}
+                      onChange={(event) => updateDraft(draft.localId, "startDate", event.target.value)}
+                      className="rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+                  </label>
+                  <label className="flex flex-col gap-1.5 text-sm">
+                    <LocalizedValue value="common:endDate" /><input type="date" value={draft.endDate}
+                      onChange={(event) => updateDraft(draft.localId, "endDate", event.target.value)}
+                      className="rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+                  </label>
+                  <label className="flex flex-col gap-1.5 text-sm">
                         <LocalizedValue value="web-medications:frequency_89836a" /><input
                           value={draft.frequency}
                           onChange={(event) =>
@@ -768,7 +851,7 @@ export default function Medications() {
                       </label>
 
                       <label className="flex flex-col gap-1.5 text-sm sm:col-span-2">
-                        <LocalizedValue value="web-medications:times_comma_separated_e_g_08_00_20_00_1f00c5" /><input
+                        <LocalizedValue value="common:dose_times" /><input
                           value={draft.times}
                           onChange={(event) =>
                             updateDraft(
@@ -930,7 +1013,7 @@ export default function Medications() {
         <section className="panel flex flex-col items-center px-6 py-20 text-center">
           <p className="eyebrow"><LocalizedValue value="web-medications:nothing_here_yet_e89225" /></p>
 
-          <h2 className="mt-3 font-serif text-2xl">
+          <h2 className="mt-3 font-sans text-2xl">
             <LocalizedValue value="web-medications:upload_your_first_prescription_cd43f2" /></h2>
 
           <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
@@ -950,7 +1033,7 @@ export default function Medications() {
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="truncate font-serif text-2xl">
+                    <h2 className="truncate font-sans text-2xl">
                       <LocalizedValue value={medication.name} />
                     </h2>
 
@@ -960,7 +1043,7 @@ export default function Medications() {
                   </div>
 
                   <p className="mt-2 text-sm text-muted-foreground">
-                    <LocalizedValue value={[medication.dosage, medication.form, medication.frequency]
+                    <LocalizedValue value={[medication.dosage, medication.form, medication.dose, medication.frequency, medication.duration]
                       .filter(Boolean)
                       .join(" · ") || "web-medications:no_dose_details_added_53bdd1"} />
                   </p>
@@ -993,7 +1076,7 @@ export default function Medications() {
                   <p className="eyebrow"><LocalizedValue value="web-medications:next_dose_940b2d" /></p>
 
                   <p className="mt-2 text-lg font-semibold">
-                    <LocalizedValue value={medication.times?.join(" · ") || "web-medications:not_set_93039e"} />
+                    <LocalizedValue value={nextDose(medication, scheduleNow) ? localizedDate(nextDose(medication, scheduleNow)!.toISOString(), language, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kathmandu" }) : "web-medications:not_set_93039e"} />
                   </p>
                 </div>
 

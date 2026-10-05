@@ -5,6 +5,15 @@ export type PurchaseDocument = HydratedDocument<Purchase>;
 
 @Schema({ _id: false })
 export class PurchaseItem {
+  @Prop({ type: [String] }) times?: string[];
+  @Prop() instructions?: string;
+  @Prop() refillDate?: string;
+  @Prop() startDate?: string;
+  @Prop() endDate?: string;
+  @Prop() prescriber?: string;
+  @Prop() pharmacy?: string;
+  @Prop() notes?: string;
+  @Prop({ min: 0 }) refillsRemaining?: number;
   @Prop() frequency?: string;
   @Prop() dose?: string;
   @Prop() duration?: string;

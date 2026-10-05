@@ -2,7 +2,16 @@ export type Member = {
   mayaId: string;
   fullName: string;
   email: string;
+  phone?: string;
+  phoneNumber?: string;
+  dateOfBirth?: string | null;
+  dob?: string | null;
+  age?: number | null;
+  address?: string;
   preferredLanguage?: string;
+  bloodGroup?: string;
+  allergies?: Array<{ type: "medication" | "food" | "other"; value: string }>;
+  avatarUrl?: string;
 };
 
 export type Session = {
@@ -34,6 +43,9 @@ export type HealthOverview = {
   medicines: number;
   allergies: number;
   recentActivity: HealthRecord[];
+  rewardPoints?: number;
+  family?: import("./family.js").FamilyMember[];
+  medications?: Medication[];
 };
 
 export type HealthRecord = {
@@ -43,6 +55,17 @@ export type HealthRecord = {
   notes?: string;
   recordDate?: string;
   createdAt?: string;
+  hospitalId?: string;
+  hospitalName?: string;
+  doctorName?: string;
+  systolic?: number;
+  diastolic?: number;
+  pulse?: number;
+  randomBloodSugar?: number;
+  spo2?: number;
+  weight?: number;
+  diagnosticNotes?: string;
+  prescriptionNotes?: string;
 };
 
 export type Rewards = {
@@ -62,6 +85,19 @@ export type Medication = {
   _id?: string;
   name: string;
   dosage?: string;
+  dose?: string;
+  duration?: string;
+  startDate?: string;
+  endDate?: string;
+  form?: string;
+  frequency?: string;
+  times?: string[];
+  instructions?: string;
+  quantity?: number;
+  refillsRemaining?: number;
+  prescriber?: string;
+  pharmacy?: string;
+  notes?: string;
   status?: string;
   refillDate?: string;
 };
@@ -76,8 +112,13 @@ export type MemberIdentity = {
 };
 
 export type ProfileUpdate = {
+  dateOfBirth?: string | null;
+  phone?: string;
+  address?: string;
   fullName?: string;
   preferredLanguage?: string;
+  bloodGroup?: string;
+  allergies?: Member["allergies"];
 };
 
 export type RecordPayload = {
@@ -85,4 +126,23 @@ export type RecordPayload = {
   type?: string;
   notes?: string;
   recordDate?: string;
+};
+
+export const VITAL_KEYS = [
+  "systolic",
+  "diastolic",
+  "pulse",
+  "randomBloodSugar",
+  "spo2",
+  "weight",
+] as const;
+export type VitalKey = (typeof VITAL_KEYS)[number];
+export type VitalsUpdate = Partial<Record<VitalKey, number>>;
+export type CurrentVitals = VitalsUpdate & {
+  metadata?: Partial<
+    Record<
+      VitalKey,
+      { updatedAt: string; source: "customer" | "pharmacist" | "legacy" }
+    >
+  >;
 };

@@ -1,6 +1,9 @@
+import { memberProfile, todayInNepal } from './member-profile.js';
+import { vitalSnapshot, validateVitals } from './vitals.service.js';
 import {
   BadRequestException,
   ConflictException,
+  GoneException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -8,11 +11,10 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { DemoEnrollmentDto } from './demo-enrollment.dto.js';
 import { generateMayaId } from './mayaid.util.js';
-import {
-  isValidNepaliMobile,
-  normalizePhone,
-} from '../../common/phone.util.js';
-import { createHash, randomBytes } from 'crypto';
+import { normalizePhone } from '../../common/phone.util.js';
+import { randomBytes } from 'crypto';
+import type { FamilyMember } from '@mayahealth/types/family';
+import { CreateFamilyMemberDto } from './create-family-member.dto.js';
 
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -43,7 +45,7 @@ export class MembersService {
     )
       throw new NotFoundException('Demo enrollment unavailable');
     const phone = normalizePhone(input.phone);
-    if (!isValidNepaliMobile(phone) || !input.fullName.trim() || !input.vitals)
+    if (!/^\d{10}$/.test(phone) || !input.fullName.trim() || !input.vitals)
       throw new BadRequestException(
         'Name, valid phone and vitals object required',
       );
@@ -54,6 +56,7 @@ export class MembersService {
       throw new BadRequestException(
         'Enter both blood pressure readings or leave both blank',
       );
+    if (Object.keys(input.vitals).length) validateVitals(input.vitals);
     const response = (member: MemberDocument) => ({
       memberId: String(member._id),
       mayaId: member.mayaId,
@@ -84,7 +87,7 @@ export class MembersService {
         enrollmentPharmacyId: actor.pharmacyId,
         enrollmentStaffId: actor.staffId,
         consentAcceptedAt: new Date(),
-        enrollmentVitals: { ...input.vitals, measuredAt: new Date() },
+        currentVitals: vitalSnapshot(input.vitals, 'pharmacist'),
       });
       return response(member);
     } catch (error) {
@@ -101,11 +104,45 @@ export class MembersService {
     }
   }
 
+  async getProfile(memberId: string) {
+    const member = await this.memberModel.findById(memberId);
+    if (!member) throw new NotFoundException('Member not found');
+    return memberProfile(member);
+  }
+
   async updateProfile(memberId: string, updateProfileDto: UpdateProfileDto) {
     const update: Record<string, unknown> = {};
+    if (updateProfileDto.dateOfBirth !== undefined) {
+      if (updateProfileDto.dateOfBirth === null) update.dateOfBirth = null;
+      else {
+        const value = updateProfileDto.dateOfBirth;
+        const date = new Date(`${value}T00:00:00.000Z`);
+        if (
+          !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+          !Number.isFinite(date.getTime()) ||
+          date.toISOString().slice(0, 10) !== value ||
+          value > todayInNepal()
+        )
+          throw new BadRequestException(
+            'Enter a valid date of birth that is not in the future',
+          );
+        update.dateOfBirth = date;
+      }
+    }
+    if (updateProfileDto.phone !== undefined) {
+      const phone = updateProfileDto.phone.trim()
+        ? normalizePhone(updateProfileDto.phone)
+        : '';
+      if (phone && !/^\d{10}$/.test(phone))
+        throw new BadRequestException('Enter a valid 10 digit contact phone');
+      update.phone = phone;
+    }
+    if (updateProfileDto.address !== undefined)
+      update.address = updateProfileDto.address.trim();
 
     if (updateProfileDto.fullName !== undefined) {
       update.fullName = updateProfileDto.fullName.trim();
+      if (!update.fullName) throw new BadRequestException('Name is required');
     }
 
     if (updateProfileDto.preferredLanguage !== undefined) {
@@ -152,15 +189,7 @@ export class MembersService {
       );
     }
 
-    return {
-      mayaId: member.mayaId,
-      fullName: member.fullName,
-      email: member.email,
-      preferredLanguage: member.preferredLanguage,
-      bloodGroup: member.bloodGroup,
-      allergies: member.allergies,
-      avatarUrl: member.avatarUrl,
-    };
+    return memberProfile(member);
   }
 
   async changePassword(memberId: string, changePasswordDto: ChangePasswordDto) {
@@ -196,58 +225,65 @@ export class MembersService {
     };
   }
 
-  async getFamily(memberId: string) {
-    return this.memberModel
+  private familyProfile(member: MemberDocument): FamilyMember {
+    return {
+      _id: String(member._id),
+      mayaId: member.mayaId,
+      fullName: member.fullName,
+      relationship: member.relationship,
+      ...(member.email ? { email: member.email } : {}),
+      ...(member.phone ? { phone: member.phone } : {}),
+      ...(member.dateOfBirth
+        ? { dateOfBirth: member.dateOfBirth.toISOString() }
+        : {}),
+      familyStatus: member.familyStatus,
+    };
+  }
+
+  async getFamily(memberId: string): Promise<FamilyMember[]> {
+    const members = await this.memberModel
       .find({ primaryMemberId: memberId })
-      .select('-passwordHash -invitationTokenHash')
-      .sort({ familyStatus: 1, fullName: 1 })
-      .lean();
+      .select(
+        '_id mayaId fullName relationship email phone dateOfBirth familyStatus',
+      )
+      .sort({ fullName: 1 });
+    return members.map((member) => this.familyProfile(member));
   }
 
   async createFamilyMember(
     memberId: string,
-    data: {
-      fullName: string;
-      email: string;
-      relationship: string;
-      phone?: string;
-      dateOfBirth?: string;
-    },
-  ) {
-    const email = data.email.trim().toLowerCase();
-    const exists = await this.memberModel.exists({ email });
-    if (exists)
+    data: CreateFamilyMemberDto,
+  ): Promise<FamilyMember> {
+    const email = data.email?.trim().toLowerCase();
+    if (email && (await this.memberModel.exists({ email })))
       throw new ConflictException('An account with this email already exists');
 
-    const inviteToken = randomBytes(32).toString('hex');
-    const member = await this.memberModel.create({
-      mayaId: `MY-${randomBytes(4).toString('hex').toUpperCase()}`,
-      fullName: data.fullName.trim(),
-      email,
-      passwordHash: await bcrypt.hash(randomBytes(24).toString('hex'), 12),
-      primaryMemberId: memberId,
-      relationship: data.relationship.trim(),
-      phone: data.phone?.trim(),
-      dateOfBirth: data.dateOfBirth ? new Date(data.dateOfBirth) : undefined,
-      familyStatus: 'pending',
-      isActive: false,
-      invitationTokenHash: createHash('sha256')
-        .update(inviteToken)
-        .digest('hex'),
-      invitationExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-    });
-
+    let member: MemberDocument;
+    try {
+      member = await this.memberModel.create({
+        mayaId: generateMayaId(),
+        fullName: data.fullName.trim(),
+        ...(email ? { email } : {}),
+        passwordHash: await bcrypt.hash(randomBytes(32).toString('hex'), 12),
+        primaryMemberId: memberId,
+        relationship: data.relationship.trim(),
+        ...(data.phone ? { phone: normalizePhone(data.phone) } : {}),
+        ...(data.dateOfBirth
+          ? { dateOfBirth: new Date(data.dateOfBirth) }
+          : {}),
+        familyStatus: 'active',
+        isActive: false,
+        phoneVerified: false,
+      });
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000)
+        throw new ConflictException(
+          'A family profile with these details already exists',
+        );
+      throw error;
+    }
     await this.rewardsService.award(memberId, 'family', `family:${member._id}`);
-
-    return {
-      id: member._id,
-      mayaId: member.mayaId,
-      fullName: member.fullName,
-      email: member.email,
-      relationship: member.relationship,
-      familyStatus: member.familyStatus,
-      inviteToken,
-    };
+    return this.familyProfile(member);
   }
 
   async resendFamilyInvite(memberId: string, familyMemberId: string) {
@@ -256,13 +292,9 @@ export class MembersService {
       primaryMemberId: memberId,
     });
     if (!member) throw new NotFoundException('Family member not found');
-    const inviteToken = randomBytes(32).toString('hex');
-    member.invitationTokenHash = createHash('sha256')
-      .update(inviteToken)
-      .digest('hex');
-    member.invitationExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    await member.save();
-    return { mayaId: member.mayaId, email: member.email, inviteToken };
+    throw new GoneException(
+      'Family profiles do not support invitations or login',
+    );
   }
 
   async deactivateAccount(memberId: string) {

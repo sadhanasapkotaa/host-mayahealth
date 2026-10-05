@@ -13,7 +13,9 @@ const locale = createLanguageUtils("mayaAppLanguage", {
     const session = await getSession();
     if (!session) return;
     const member = await updateProfile({ preferredLanguage });
-    await saveSession({ ...session, member });
+    const latest = await getSession();
+    if (latest) await saveSession({ ...latest, member });
+    customerSessionStore.getState().setUser(member);
   },
   subscribe: listener => customerSessionStore.subscribe((state, previous) => {
     if (state.user?.mayaId !== previous.user?.mayaId) listener();

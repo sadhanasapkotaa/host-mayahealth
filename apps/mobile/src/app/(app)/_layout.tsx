@@ -1,3 +1,4 @@
+import { useLanguage } from "@/lib/language-context";
 import { semanticColors } from "@mayahealth/theme/tokens";
 import { fontFamilies } from "@mayahealth/theme";
 import { Ionicons } from "@expo/vector-icons";
@@ -8,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "@/constants/theme";
 
 export default function AppLayout() {
+  const { t } = useLanguage();
   const bottomInset = useSafeAreaInsets().bottom;
 
   return (
@@ -59,10 +61,14 @@ export default function AppLayout() {
         },
       }}
     >
+      <Tabs.Screen name="family" options={{ href: null }} />
+      <Tabs.Screen name="activities" options={{ href: null }} />
+      <Tabs.Screen name="profile" options={{ href: null }} />
+
       <Tabs.Screen
         name="index"
         options={{
-          title: "mobile-app:home_70f8bb",
+          title: t("common:overview"),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? "home" : "home-outline"}
@@ -74,9 +80,9 @@ export default function AppLayout() {
       />
 
       <Tabs.Screen
-        name="activities"
+        name="records"
         options={{
-          title: "mobile-app:activities_e58f7f",
+          title: t("common:health_records"),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? "checkmark-circle" : "checkmark-circle-outline"}
@@ -88,9 +94,19 @@ export default function AppLayout() {
       />
 
       <Tabs.Screen
+        name="medications"
+        options={{
+          title: t("common:medications"),
+          tabBarIcon: ({ color }) => (
+            <Ionicons name="medical-outline" size={22} color={color} />
+          ),
+        }}
+      />
+
+      <Tabs.Screen
         name="maya"
         options={{
-          title: "Maya",
+          title: t("common:ask_maya"),
           // The sparkles glyph always sits inside the gold pill (goldSoft when
           // idle, gold when focused), never on the navy bar -- so it must NOT
           // inherit tabBarInactiveTintColor (cream), which is only legible on
@@ -105,15 +121,11 @@ export default function AppLayout() {
       />
 
       <Tabs.Screen
-        name="profile"
+        name="more"
         options={{
-          title: "mobile-app:profile_ff4fc0",
+          title: t("common:more"),
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons
-              name={focused ? "person" : "person-outline"}
-              size={22}
-              color={color}
-            />
+            <Ionicons name="ellipsis-horizontal" size={22} color={color} />
           ),
         }}
       />

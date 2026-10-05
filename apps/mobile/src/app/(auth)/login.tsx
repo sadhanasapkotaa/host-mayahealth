@@ -1,12 +1,14 @@
+import { translateText } from "@/lib/language-context";
 import { errorKey } from "@mayahealth/i18n/core";
 import { LocalizedPressable as Pressable } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
   Image,
   KeyboardAvoidingView,
   Platform,
-ScrollView,
+  ScrollView,
   StyleSheet,
   View,
 } from "react-native";
@@ -29,6 +31,7 @@ const palette = Colors.light;
 export default function LoginScreen() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -78,14 +81,19 @@ export default function LoginScreen() {
                 source={whiteLogo}
                 style={styles.logo}
                 resizeMode="contain"
-                accessibilityLabel="mobile-login:maya_pharmacy_remembers_you_521db6"
+                accessibilityLabel={translateText("mobile-login:maya_pharmacy_remembers_you_521db6")}
               />
               <Text style={styles.title}>{"mobile-login:sign_in_ada2e9"}</Text>
               <Text style={styles.description}>
-                {"mobile-login:use_your_phone_number_and_password_to_continue_944aaf"}</Text>
+                {
+                  "mobile-login:use_your_phone_number_and_password_to_continue_944aaf"
+                }
+              </Text>
 
               <View style={styles.form}>
-                <Text style={styles.label}>{"mobile-login:phone_number_8961d3"}</Text>
+                <Text style={styles.label}>
+                  {"mobile-login:phone_number_8961d3"}
+                </Text>
                 <TextInput
                   value={phoneNumber}
                   onChangeText={(value) => {
@@ -104,24 +112,54 @@ export default function LoginScreen() {
                   accessibilityLabel="mobile-login:phone_number_8961d3"
                 />
 
-                <Text style={styles.label}>{"mobile-login:password_8be3c9"}</Text>
-                <TextInput
-                  value={password}
-                  onChangeText={(value) => {
-                    setPassword(value);
-                    setError("");
-                  }}
-                  placeholder="mobile-login:enter_your_password_137816"
-                  placeholderTextColor={palette.textSecondary}
-                  secureTextEntry
-                  autoCapitalize="none"
-                  autoComplete="password"
-                  textContentType="password"
-                  style={styles.input}
-                  returnKeyType="done"
-                  onSubmitEditing={submit}
-                  accessibilityLabel="mobile-login:password_8be3c9"
-                />
+                <Text style={styles.label}>
+                  {"mobile-login:password_8be3c9"}
+                </Text>
+                <View style={{ position: "relative" }}>
+                  <TextInput
+                    value={password}
+                    onChangeText={(value) => {
+                      setPassword(value);
+                      setError("");
+                    }}
+                    placeholder="mobile-login:enter_your_password_137816"
+                    placeholderTextColor={palette.textSecondary}
+                    secureTextEntry={!passwordVisible}
+                    autoCorrect={false}
+                    autoCapitalize="none"
+                    autoComplete="password"
+                    textContentType="password"
+                    style={[styles.input, { paddingRight: 54 }]}
+                    returnKeyType="done"
+                    onSubmitEditing={submit}
+                    accessibilityLabel="mobile-login:password_8be3c9"
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      passwordVisible
+                        ? "common:hide_password"
+                        : "common:show_password"
+                    }
+                    accessibilityState={{ selected: passwordVisible }}
+                    onPress={() => setPasswordVisible((visible) => !visible)}
+                    style={{
+                      position: "absolute",
+                      right: 4,
+                      top: 0,
+                      bottom: 0,
+                      minWidth: 44,
+                      justifyContent: "center",
+                      alignItems: "center",
+                    }}
+                  >
+                    <MaterialCommunityIcons
+                      name={passwordVisible ? "eye-off-outline" : "eye-outline"}
+                      size={22}
+                      color={palette.textSecondary}
+                    />
+                  </Pressable>
+                </View>
 
                 {error ? (
                   <View style={styles.notice}>
@@ -140,7 +178,9 @@ export default function LoginScreen() {
                   accessibilityRole="button"
                 >
                   <Text style={styles.buttonText}>
-                    {loading ? "mobile-login:signing_in_c66b2a" : "mobile-login:sign_in_ada2e9"}
+                    {loading
+                      ? "mobile-login:signing_in_c66b2a"
+                      : "mobile-login:sign_in_ada2e9"}
                   </Text>
                 </Pressable>
               </View>

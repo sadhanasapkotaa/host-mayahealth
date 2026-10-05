@@ -1,4 +1,9 @@
 import {
+  medicineFields,
+  supplementalFields,
+  validateMedicineDetails,
+} from './medicine-details.js';
+import {
   BadRequestException,
   ConflictException,
   Injectable,
@@ -82,6 +87,9 @@ export class VisitService {
           typeof item.name !== 'string' ||
           !item.name.trim() ||
           item.prescriptionLineId ||
+          (item.refillsRemaining !== undefined &&
+            (!Number.isSafeInteger(item.refillsRemaining) ||
+              item.refillsRemaining < 0)) ||
           (item.quantity !== undefined &&
             (!Number.isSafeInteger(item.quantity) || item.quantity < 1))
         )
@@ -96,8 +104,11 @@ export class VisitService {
           if (item[field] !== undefined && typeof item[field] !== 'string')
             throw new BadRequestException('INVALID_MEDICINE');
       }
+      if (!dto.items.length && !dto.extractionReview)
+        throw new BadRequestException('AT_LEAST_ONE_MEDICINE_REQUIRED');
       const prepared = await this.prescriptions.prepareVisit(actor, dto);
       const manualItems = dto.items.map((item) => ({
+        ...validateMedicineDetails(item),
         medicationId: item.medicationId,
         name: item.name.trim(),
         dosage: item.dosage,
@@ -106,8 +117,36 @@ export class VisitService {
         frequency: item.frequency,
         duration: item.duration,
         quantity: item.quantity,
+        refillsRemaining: item.refillsRemaining,
       }));
-      const included: VisitItem[] = [...manualItems, ...prepared.items];
+      const extras = dto.medicineDetails ?? {};
+      if (!extras || typeof extras !== 'object' || Array.isArray(extras))
+        throw new BadRequestException('INVALID_MEDICINE');
+      const lineIds = new Set(
+        prepared.items.map((item) => item.prescriptionLineId),
+      );
+      for (const [lineId, details] of Object.entries(extras)) {
+        if (
+          !lineIds.has(lineId) ||
+          !details ||
+          typeof details !== 'object' ||
+          Object.keys(details).some(
+            (key) => !supplementalFields.includes(key as any),
+          )
+        )
+          throw new BadRequestException('INVALID_MEDICINE');
+        validateMedicineDetails(details, supplementalFields);
+      }
+      const included: VisitItem[] = [
+        ...manualItems,
+        ...prepared.items.map((item) => ({
+          ...item,
+          ...validateMedicineDetails(
+            extras[item.prescriptionLineId!] ?? {},
+            supplementalFields,
+          ),
+        })),
+      ];
       if (!included.length)
         throw new BadRequestException('AT_LEAST_ONE_MEDICINE_REQUIRED');
       const items = [];
@@ -172,7 +211,24 @@ export class VisitService {
       );
     if (!visit.complete) {
       for (const item of visit.items) {
-        if (!item.create) continue;
+        if (!item.create) {
+          const details = Object.fromEntries(
+            medicineFields
+              .filter((field) => field !== 'status')
+              .filter((field) => item[field] !== undefined)
+              .map((field) => [field, item[field]]),
+          );
+          if (Object.keys(details).length) {
+            await this.medicines.updateOne(
+              {
+                _id: item.medicationId,
+                memberId: new Types.ObjectId(visit.memberId),
+              },
+              { $set: details },
+            );
+          }
+          continue;
+        }
         const {
           medicationId,
           create: _create,
@@ -187,7 +243,7 @@ export class VisitService {
                 Object.entries(medicine).filter(([, value]) => value != null),
               ),
               memberId: new Types.ObjectId(visit.memberId),
-              times: [],
+              times: item.times ?? [],
               status: 'active',
             },
           },

@@ -1,3 +1,4 @@
+import { SafeAreaView } from "react-native-safe-area-context";
 import { LocalizedText as Text } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import { Header, Screen } from "@/components/enrollment-primitives";
@@ -8,21 +9,28 @@ export default function StaffListScreen() {
   const router = useRouter();
   return (
     <Screen>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <Header
-          onBack={() => router.back()}
-        />
-        <Text style={styles.title}>{"pharmacist-staff-list:pharmacy_staff_3cf94d"}</Text>
-        <Text style={styles.body}>
-          {"pharmacist-staff-list:everyone_added_to_this_pharmacy_appears_here_956427"}</Text>
-        <View style={styles.card}>
-          <Text style={styles.name}>Test Admin</Text>
-          <Text style={styles.meta}>{"pharmacist-staff-list:administrator_active_4cca50"}</Text>
-        </View>
-      </ScrollView>
+      <SafeAreaView style={{ flex: 1 }}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <Header onBack={() => router.back()} />
+          <Text style={styles.title}>
+            {"pharmacist-staff-list:pharmacy_staff_3cf94d"}
+          </Text>
+          <Text style={styles.body}>
+            {
+              "pharmacist-staff-list:everyone_added_to_this_pharmacy_appears_here_956427"
+            }
+          </Text>
+          <View style={styles.card}>
+            <Text style={styles.name}>Test Admin</Text>
+            <Text style={styles.meta}>
+              {"pharmacist-staff-list:administrator_active_4cca50"}
+            </Text>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
     </Screen>
   );
 }

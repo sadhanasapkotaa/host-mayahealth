@@ -1,3 +1,6 @@
+import { customerSessionStore } from "@/lib/session-store";
+import { queryClient } from "@/lib/query-client";
+import { router } from "expo-router";
 import { clearSession, getSession, saveSession } from "@/lib/auth-storage";
 import type { TokenRefreshResponse } from "@/types/auth";
 import { resolveApiBaseUrl } from "@mayahealth/api";
@@ -39,8 +42,10 @@ async function refreshAccessToken() {
     },
   );
 
+  const latest = await getSession();
+  if (!latest) return null;
   await saveSession({
-    ...session,
+    ...latest,
     accessToken: response.data.accessToken,
     refreshToken: response.data.refreshToken,
   });
@@ -67,15 +72,16 @@ api.interceptors.response.use(
     try {
       const token = await refreshPromise;
 
-      if (!token) {
-        return Promise.reject(error);
-      }
+      if (!token) throw error;
 
       request.headers.Authorization = `Bearer ${token}`;
 
       return api(request);
     } catch (refreshError) {
       await clearSession();
+      customerSessionStore.getState().clear();
+      queryClient.clear();
+      router.replace("/(auth)/login");
       return Promise.reject(refreshError);
     }
   },

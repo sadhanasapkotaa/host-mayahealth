@@ -10,8 +10,6 @@
   "show_my_id_f84559": "Show my ID",
   "hide_id_784d5e": "Hide ID",
   "show_id_81aa1c": "Show ID",
-  "show_my_qr_code_76a0bb": "Show my QR code",
-  "show_qr_cfbac6": "Show QR",
   "your_health_overview_83d8e8": "Your health overview",
   "records_e51c55": "Records",
   "medicines_3e833b": "Medicines",
@@ -20,11 +18,5 @@
   "value_records_26f499": "{v0, plural, one {# record} other {# records}}",
   "health_record_a9637a": "Health record",
   "your_recent_health_activity_will_appear_here_d9b8e7": "Your recent health activity will appear here.",
-  "mayahealth_386a94": "MAYAHEALTH",
-  "your_care_qr_b35ff9": "Your care QR",
-  "close_qr_code_ca65be": "Close QR code",
-  "show_this_code_to_securely_identify_your_mayahealth_profile_ddc970": "Show this code to securely identify your MayaHealth profile.",
-  "home_70f8bb": "Home",
-  "activities_e58f7f": "Activities",
-  "profile_ff4fc0": "Profile"
+  "show_this_code_to_securely_identify_your_mayahealth_profile_ddc970": "Show this code to securely identify your MayaHealth profile."
 }

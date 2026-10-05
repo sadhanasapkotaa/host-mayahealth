@@ -18,7 +18,7 @@ export class EnrollmentVitalsDto {
   @IsOptional() @IsNumber() @Min(0.01) pulse?: number;
   @IsOptional() @IsNumber() @Min(0.01) randomBloodSugar?: number;
   @IsOptional() @IsNumber() @Min(0.01) weight?: number;
-  @IsOptional() @IsNumber() @Min(0) @Max(100) spo2?: number;
+  @IsOptional() @IsNumber() @Min(0.01) @Max(100) spo2?: number;
 }
 
 export class DemoEnrollmentDto {

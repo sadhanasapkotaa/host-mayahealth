@@ -22,8 +22,7 @@
   --color-ring: var(--ring);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
-  --font-sans: var(--font-gilroy, Arial, Helvetica, sans-serif);
-  --font-serif: var(--font-gilroy, Georgia, serif);
+  --font-sans: var(--font-gilroy), var(--font-devanagari), Arial, Helvetica, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -34,7 +33,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-gilroy, Arial, Helvetica, sans-serif);
+  font-family: var(--font-gilroy), var(--font-devanagari), Arial, Helvetica, sans-serif;
 }
 
 .field {
@@ -260,7 +259,7 @@ body {
   border-radius: 999px;
   background: var(--primary);
   color: var(--background);
-  font-family: var(--font-gilroy, Georgia, serif);
+  font-family: var(--font-gilroy), var(--font-devanagari), Arial, Helvetica, sans-serif;
   font-size: 2.2rem;
   box-shadow: 0 0 0 1rem var(--accent);
 }
@@ -616,7 +615,8 @@ body {
   position: relative;
   width: 360px;
   max-width: 100%;
-  overflow: hidden;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--card);
@@ -942,7 +942,7 @@ body {
 .support-card .text-muted-foreground { color: var(--brand-muted); }
 .support-card .text-primary { color: var(--brand-foreground); }
 .hero-card, .loyalty-top { background: var(--brand); color: var(--brand-foreground); }
-.hero-card .eyebrow, .hero-card .text-foreground\/70 { color: var(--brand-muted); }
+.hero-card .eyebrow, .hero-card .text-foreground\/70, .loyalty-top .eyebrow { color: var(--brand-muted); }
 .hero-card h2 { color: var(--brand-foreground); }
 .hero-card a { color: var(--brand-foreground); }
 .hero-card .orbit-ring { border-color: var(--brand-border); }
@@ -956,7 +956,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--ring); outline-
 * { scrollbar-color: var(--border) var(--background); }
 
 html[lang="ne"] body {
-  font-family: var(--font-devanagari), var(--font-sans), sans-serif;
   line-height: 1.65;
 }
 
@@ -969,5 +968,3 @@ html[lang="ne"] :is(button, th, label) {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-
-html[lang="ne"] .font-serif { font-family: var(--font-devanagari), var(--font-gilroy), sans-serif; }

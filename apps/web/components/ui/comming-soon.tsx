@@ -62,7 +62,7 @@ export function ComingSoon({
 
         {/* Content */}
         <div className="mt-7 max-w-xl">
-          <h2 className="font-serif text-2xl tracking-tight sm:text-3xl">
+          <h2 className="font-sans text-2xl tracking-tight sm:text-3xl">
             <LocalizedValue value={title} />
           </h2>
 

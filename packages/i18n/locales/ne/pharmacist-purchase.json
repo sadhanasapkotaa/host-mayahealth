@@ -11,8 +11,8 @@
   "done_e9b450": "पूरा भयो",
   "add_medicine_manually_512162": "औषधि आफैँ थप्नुहोस्",
   "medicine_name_c5a5b8": "औषधिको नाम",
-  "strength_as_written_da8ac2": "लेखिएअनुसारको स्ट्रेन्थ",
-  "form_as_written_8cf0e2": "लेखिएअनुसारको औषधिको रूप",
+  "strength_as_written_da8ac2": "औषधिको शक्ति (वैकल्पिक)",
+  "form_as_written_8cf0e2": "औषधिको प्रकार (वैकल्पिक)",
   "add_medicine_220411": "औषधि थप्नुहोस्",
   "recorded_medicines_6a27e0": "अभिलेख गरिएका औषधि",
   "include_value_a3e790": "{v0} समावेश गर्नुहोस्",
@@ -23,5 +23,8 @@
   "confirmed_medicines_bc7bed": "पुष्टि गरिएका औषधि",
   "total_price_npr_a80160": "कुल मूल्य (NPR)",
   "save_visit_088088": "भेट सुरक्षित गर्नुहोस्",
-  "back_to_medicines_d9e040": "औषधिमा फर्कनुहोस्"
+  "back_to_medicines_d9e040": "औषधिमा फर्कनुहोस्",
+  "refill_count": "बाँकी रिफिल संख्या: {v0}",
+  "strength_example": "जस्तै: ५०० mg वा ५ mg/५ mL",
+  "medicine_type_example": "जस्तै: चक्की, क्याप्सुल, सिरप वा क्रिम"
 }

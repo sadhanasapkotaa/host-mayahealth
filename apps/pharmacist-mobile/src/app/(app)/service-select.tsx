@@ -8,7 +8,8 @@ import { Header, Notice, Screen } from "@/components/enrollment-primitives";
 import { Colors, radius } from "@/constants/theme";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { SafeAreaView, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const palette = Colors.light;
 
@@ -67,13 +68,25 @@ export default function ServiceSelectScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Header onBack={() => router.back()} />
-          <Text style={styles.kicker}>{"pharmacist-service-select:customer_visit_01bf2d"}</Text>
-          <Text style={styles.title}>{"pharmacist-service-select:what_would_you_like_to_do_7b5260"}</Text>
+          <Text style={styles.kicker}>
+            {"pharmacist-service-select:customer_visit_01bf2d"}
+          </Text>
+          <Text style={styles.title}>
+            {"pharmacist-service-select:what_would_you_like_to_do_7b5260"}
+          </Text>
           {params.customerType === "demo" && (
-            <Notice>{"pharmacist-service-select:demo_enrollment_phone_number_not_verified_b8b736"}</Notice>
+            <Notice>
+              {
+                "pharmacist-service-select:demo_enrollment_phone_number_not_verified_b8b736"
+              }
+            </Notice>
           )}
           {params.customerName ? (
-            <Text style={styles.customer}>{uiMessage("pharmacist-service-select:for_value_5f94c8", { v0: params.customerName })}</Text>
+            <Text style={styles.customer}>
+              {uiMessage("pharmacist-service-select:for_value_5f94c8", {
+                v0: params.customerName,
+              })}
+            </Text>
           ) : null}
           <View style={styles.cards}>
             <ServiceCard

@@ -55,10 +55,10 @@ export class PrescriptionService {
   private get key(): string {
     return this.config.getOrThrow<string>('PRESCRIPTION_AUDIT_KEY');
   }
-  protected createClient() {
+  protected createClient(timeoutMs = 10_000) {
     return new GoogleGenAI({
       apiKey: this.config.getOrThrow<string>('GEMINI_API_KEY'),
-      httpOptions: { retryOptions: { attempts: 1 }, timeout: 10_000 },
+      httpOptions: { retryOptions: { attempts: 1 }, timeout: timeoutMs },
     });
   }
 
@@ -122,6 +122,7 @@ export class PrescriptionService {
     body: { clientRequestId?: string; sampleKind?: string },
     signal: AbortSignal,
     emit: (event: ExtractionEvent) => void,
+    modelTimeoutMs?: number,
   ): Promise<ExtractionResult> {
     if (!body.clientRequestId || !/^[0-9a-f-]{36}$/i.test(body.clientRequestId))
       throw new BadRequestException('INVALID_REQUEST_ID');
@@ -190,10 +191,16 @@ export class PrescriptionService {
     if (signal.aborted) controller.abort();
     const deadline = setTimeout(
       abort,
-      this.config.get<number>('PRESCRIPTION_MODEL_TIMEOUT_MS') ?? 10_000,
+      modelTimeoutMs ??
+        this.config.get<number>('PRESCRIPTION_MODEL_TIMEOUT_MS') ??
+        10_000,
     );
     try {
-      const ai = this.createClient();
+      const ai = this.createClient(
+        modelTimeoutMs ??
+          this.config.get<number>('PRESCRIPTION_MODEL_TIMEOUT_MS') ??
+          10_000,
+      );
       const stream = await ai.models.generateContentStream({
         model,
         contents: [

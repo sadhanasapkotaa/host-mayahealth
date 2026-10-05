@@ -1,3 +1,7 @@
+import {
+  SafeAreaProvider,
+  initialWindowMetrics,
+} from "react-native-safe-area-context";
 import "@/global.css";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -62,9 +66,11 @@ export default function RootLayout() {
   }, [fontsLoaded, fontError]);
 
   return (
-    <LanguageProvider>
-      <RootContent fontsReady={fontsLoaded || !!fontError} />
-    </LanguageProvider>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <LanguageProvider>
+        <RootContent fontsReady={fontsLoaded || !!fontError} />
+      </LanguageProvider>
+    </SafeAreaProvider>
   );
 }
 

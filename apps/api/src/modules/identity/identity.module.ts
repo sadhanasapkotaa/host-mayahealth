@@ -1,3 +1,4 @@
+import { VitalsService } from './vitals.service.js';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { PassportModule } from '@nestjs/passport';
@@ -22,17 +23,10 @@ import { RewardsModule } from '../rewards/reward.module.js';
     ]),
   ],
 
-  controllers: [
-    MembersController,
-  ],
+  controllers: [MembersController],
 
-  providers: [
-    MembersService,
-  ],
+  providers: [MembersService, VitalsService],
 
-  exports: [
-    MongooseModule,
-    MembersService,
-  ],
+  exports: [MongooseModule, MembersService, VitalsService],
 })
 export class IdentityModule {}

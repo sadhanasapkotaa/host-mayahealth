@@ -6,7 +6,6 @@
   "enter_the_customer_s_name_b359a7": "Enter the customer's name.",
   "enter_a_valid_10_digit_mobile_number_ad201a": "Enter a valid 10-digit mobile number.",
   "enter_both_blood_pressure_readings_or_leave_both_blank_d05ebb": "Enter both blood pressure readings or leave both blank.",
-  "oxygen_saturation_must_be_between_0_and_100_46f191": "Oxygen saturation must be between 0 and 100%.",
   "readings_must_be_positive_numbers_leave_unmeasured_readings_blank_573348": "Readings must be positive numbers. Leave unmeasured readings blank.",
   "could_not_save_enrollment_try_again_a7f163": "Could not save enrollment. Try again.",
   "value_value_536703": "{v0}, {v1}",

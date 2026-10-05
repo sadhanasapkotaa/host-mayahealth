@@ -1,3 +1,4 @@
+import { memberProfile } from '../identity/member-profile.js';
 import {
   ConflictException,
   Injectable,
@@ -101,12 +102,7 @@ export class AuthService {
       accessToken,
       refreshToken: refreshToken.token,
 
-      member: {
-        mayaId: member.mayaId,
-        fullName: member.fullName,
-        phoneNumber: member.phone_number,
-        preferredLanguage: member.preferredLanguage,
-      },
+      member: memberProfile(member),
     };
   }
 

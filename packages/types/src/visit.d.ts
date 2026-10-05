@@ -1,5 +1,16 @@
 import type { PrescriptionReview } from "./prescription.js";
-export type VisitItem = {
+export type MedicineDetails = {
+  times?: string[];
+  instructions?: string;
+  refillDate?: string;
+  startDate?: string;
+  endDate?: string;
+  prescriber?: string;
+  pharmacy?: string;
+  notes?: string;
+  refillsRemaining?: number;
+};
+export type VisitItem = MedicineDetails & {
   medicationId?: string;
   name: string;
   dosage?: string;
@@ -8,6 +19,7 @@ export type VisitItem = {
   frequency?: string;
   duration?: string;
   quantity?: number;
+  refillsRemaining?: number;
   prescriptionLineId?: string;
 };
 export type CreateVisit = {
@@ -15,6 +27,7 @@ export type CreateVisit = {
   memberId: string;
   totalPrice: number;
   extractionReview?: PrescriptionReview;
+  medicineDetails?: Record<string, MedicineDetails>;
   items: VisitItem[];
   manualReason?: string;
 };

@@ -11,8 +11,8 @@
   "done_e9b450": "Done",
   "add_medicine_manually_512162": "Add medicine manually",
   "medicine_name_c5a5b8": "Medicine name",
-  "strength_as_written_da8ac2": "Strength as written",
-  "form_as_written_8cf0e2": "Form as written",
+  "strength_as_written_da8ac2": "Strength (optional)",
+  "form_as_written_8cf0e2": "Medicine type (optional)",
   "add_medicine_220411": "Add medicine",
   "recorded_medicines_6a27e0": "Recorded medicines",
   "include_value_a3e790": "Include {v0}",
@@ -23,5 +23,8 @@
   "confirmed_medicines_bc7bed": "Confirmed medicines",
   "total_price_npr_a80160": "Total price (NPR)",
   "save_visit_088088": "Save visit",
-  "back_to_medicines_d9e040": "Back to medicines"
+  "back_to_medicines_d9e040": "Back to medicines",
+  "refill_count": "Refills remaining: {v0}",
+  "strength_example": "e.g. 500 mg or 5 mg/5 mL",
+  "medicine_type_example": "e.g. tablet, capsule, syrup or cream"
 }

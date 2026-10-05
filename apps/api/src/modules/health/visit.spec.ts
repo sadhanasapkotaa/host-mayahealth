@@ -1,3 +1,4 @@
+import { VitalsService } from '../identity/vitals.service.js';
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
@@ -239,6 +240,112 @@ local('standalone MongoDB synthetic visit demo', () => {
     });
     expect(await medicines.countDocuments({ memberId: member._id })).toBe(3);
   });
+  it('persists medication instructions and refills for new and continued medicines', async () => {
+    const member = await customer();
+    const details = {
+      dose: '1 tablet',
+      frequency: 'twice daily',
+      duration: '7 days',
+      refillsRemaining: 2,
+      times: ['08:00', '20:00'],
+      instructions: 'After food',
+      refillDate: '2026-10-20',
+      startDate: '2026-10-05',
+      endDate: '2026-10-19',
+      prescriber: 'Synthetic Doctor',
+      pharmacy: 'Synthetic Pharmacy',
+      notes: 'Synthetic notes',
+    };
+    await service.save(actor, {
+      clientVisitId: randomUUID(),
+      memberId: String(member._id),
+      totalPrice: 0,
+      items: [{ name: 'Synthetic instructions', ...details }],
+    });
+    const medicine = await medicines.findOne({ memberId: member._id }).lean();
+    const { refillDate, startDate, endDate, ...textDetails } = details;
+    expect(medicine).toMatchObject(textDetails);
+    expect(medicine.refillDate.toISOString().slice(0, 10)).toBe(refillDate);
+    expect(medicine.startDate.toISOString().slice(0, 10)).toBe(startDate);
+    expect(medicine.endDate.toISOString().slice(0, 10)).toBe(endDate);
+    const purchase = await purchases
+      .findOne({ memberId: String(member._id) })
+      .lean();
+    expect(purchase.items[0]).toMatchObject(details);
+    const updated = {
+      name: 'Synthetic updated medicine',
+      quantity: 7,
+      dose: '2 tablets',
+      frequency: 'once daily',
+      duration: '14 days',
+      refillsRemaining: 0,
+      times: ['09:00'],
+      instructions: 'With water',
+      notes: '',
+    };
+    await service.save(actor, {
+      clientVisitId: randomUUID(),
+      memberId: String(member._id),
+      totalPrice: 0,
+      items: [
+        { medicationId: String(medicine._id), ...updated },
+      ],
+    });
+    expect(await medicines.findById(medicine._id).lean()).toMatchObject(
+      updated,
+    );
+    expect(await medicines.countDocuments({ memberId: member._id })).toBe(1);
+    for (const refillsRemaining of [-1, 1.5]) {
+      await expect(
+        service.save(actor, {
+          clientVisitId: randomUUID(),
+          memberId: String(member._id),
+          totalPrice: 0,
+          items: [{ name: 'Invalid refill', refillsRemaining }],
+        }),
+      ).rejects.toThrow('INVALID_MEDICINE');
+    }
+  });
+  it('saves supplemental schedule details for reviewed lines without bypassing the prescription review', async () => {
+    const member = await customer();
+    const dto = await reviewed(String(member._id), [
+      'Synthetic scheduled extraction',
+    ]);
+    const lineId = dto.extractionReview!.lines[0].lineId;
+    dto.medicineDetails = {
+      [lineId]: {
+        times: ['20:00', '08:00'],
+        instructions: 'After food',
+        refillDate: '2026-10-20',
+        refillsRemaining: 1,
+      },
+    };
+    await service.save(actor, dto);
+    const medicine = await medicines.findOne({ memberId: member._id }).lean();
+    expect(medicine.times).toEqual(['08:00', '20:00']);
+    expect(medicine.instructions).toBe('After food');
+    const purchase = await purchases
+      .findOne({ memberId: String(member._id) })
+      .lean();
+    expect(purchase.items[0]).toMatchObject({
+      times: ['08:00', '20:00'],
+      refillDate: '2026-10-20',
+    });
+    const other = await reviewed(String(member._id), [
+      'Synthetic invalid schedule',
+    ]);
+    other.medicineDetails = {
+      [other.extractionReview!.lines[0].lineId]: { times: ['99:99'] },
+    };
+    await expect(service.save(actor, other)).rejects.toThrow(
+      'INVALID_DOSE_TIMES',
+    );
+    expect(await medicines.countDocuments({ memberId: member._id })).toBe(1);
+    other.medicineDetails = { unknown: { times: ['08:00'] } };
+    await expect(service.save(actor, other)).rejects.toThrow(
+      'INVALID_MEDICINE',
+    );
+  });
   it('reuses only an unambiguous exact match and rejects changed retry payloads', async () => {
     const member = await customer();
     const medicine = await medicines.create({
@@ -271,6 +378,7 @@ local('standalone MongoDB synthetic visit demo', () => {
     Module({
       controllers: [HealthController],
       providers: [
+        { provide: VitalsService, useValue: {} },
         { provide: VisitService, useValue: service },
         { provide: HealthService, useValue: {} },
         { provide: MedicationOcrService, useValue: {} },

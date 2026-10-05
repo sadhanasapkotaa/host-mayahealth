@@ -1,4 +1,5 @@
 "use client";
+import { PasswordInput } from "@/components/ui/password-input";
 import { LocalizedValue, useLanguage } from "@/components/language/language-provider";
 
 import { useState } from "react";
@@ -248,10 +249,9 @@ export default function SettingsPage() {
               >
                 <LocalizedValue value="web-settings:current_password_19dff4" /></label>
 
-              <input
-                id="currentPassword"
+              <PasswordInput id="currentPassword"
                 name="currentPassword"
-                type="password"
+
                 required
                 autoComplete="current-password"
                 className="field mt-2 w-full"
@@ -266,10 +266,9 @@ export default function SettingsPage() {
               >
                 <LocalizedValue value="web-settings:new_password_d850ee" /></label>
 
-              <input
-                id="newPassword"
+              <PasswordInput id="newPassword"
                 name="newPassword"
-                type="password"
+
                 minLength={8}
                 required
                 autoComplete="new-password"

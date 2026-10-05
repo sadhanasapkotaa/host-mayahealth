@@ -71,7 +71,7 @@ export default function EnrollmentVitalsScreen() {
       setError("pharmacist-enrollment-vitals:enter_the_customer_s_name_b359a7");
       return;
     }
-    if (!/^9\d{9}$/.test(phone.replace(/\D/g, ""))) {
+    if (!/^\d{10}$/.test(phone.replace(/\D/g, ""))) {
       setError("pharmacist-enrollment-vitals:enter_a_valid_10_digit_mobile_number_ad201a");
       return;
     }
@@ -87,11 +87,11 @@ export default function EnrollmentVitalsScreen() {
       if (
         !/^\d+(?:\.\d+)?$/.test(text) ||
         !Number.isFinite(number) ||
-        (key === "spo2" ? number < 0 || number > 100 : number <= 0)
+        (key === "spo2" ? number <= 0 || number > 100 : number <= 0)
       ) {
         setError(
           key === "spo2"
-            ? "pharmacist-enrollment-vitals:oxygen_saturation_must_be_between_0_and_100_46f191"
+            ? "common:invalid_vitals"
             : "pharmacist-enrollment-vitals:readings_must_be_positive_numbers_leave_unmeasured_readings_blank_573348",
         );
         return;

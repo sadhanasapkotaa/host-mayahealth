@@ -11,7 +11,8 @@ import { Colors, radius } from "@/constants/theme";
 import { demoSkipOtp } from "@/lib/demo-mode";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { SafeAreaView, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const palette = Colors.light;
 
@@ -37,11 +38,23 @@ export default function ConsentScreen() {
               size={21}
               color={palette.header}
             />
-            <Text style={styles.customerPillText}>{"pharmacist-consent:customer_view_6bb2c3"}</Text>
+            <Text style={styles.customerPillText}>
+              {"pharmacist-consent:customer_view_6bb2c3"}
+            </Text>
           </View>
-          <Text style={styles.title}>{uiMessage("pharmacist-consent:your_health_information_valuein_one_place_92f063", { v0: `\n` })}</Text>
+          <Text style={styles.title}>
+            {uiMessage(
+              "pharmacist-consent:your_health_information_valuein_one_place_92f063",
+              { v0: `\n` },
+            )}
+          </Text>
 
-          <Text style={styles.body}>{uiMessage("pharmacist-consent:mayahealth_helps_you_keep_track_of_yourvaluehealth_records_and_me_c76864", { v0: `\n` })}</Text>
+          <Text style={styles.body}>
+            {uiMessage(
+              "pharmacist-consent:mayahealth_helps_you_keep_track_of_yourvaluehealth_records_and_me_c76864",
+              { v0: `\n` },
+            )}
+          </Text>
 
           <View style={styles.benefits}>
             <Benefit
@@ -71,7 +84,9 @@ export default function ConsentScreen() {
 
           <View style={styles.divider} />
 
-          <Text style={styles.question}>{"pharmacist-consent:would_you_like_to_continue_9dd087"}</Text>
+          <Text style={styles.question}>
+            {"pharmacist-consent:would_you_like_to_continue_9dd087"}
+          </Text>
 
           <PrimaryButton
             label="pharmacist-consent:yes_i_agree_1bb521"

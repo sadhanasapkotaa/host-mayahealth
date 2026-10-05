@@ -1,3 +1,4 @@
+import { validateMedicineDetails } from './medicine-details.js';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -260,6 +261,8 @@ export class HealthService {
   }
 
   async createMedication(memberId: string, data: Record<string, unknown>) {
+    data = validateMedicineDetails(data);
+    if (!data.name) throw new BadRequestException("MEDICINE_NAME_REQUIRED");
     const medicine = await this.medicineModel.create({
       ...data,
       memberId,
@@ -285,13 +288,13 @@ export class HealthService {
     id: string,
     data: Record<string, unknown>,
   ) {
-    const updates = { ...data };
+    const updates = validateMedicineDetails(data);
     for (const key of ['refillDate', 'startDate', 'endDate']) {
       if (updates[key]) updates[key] = new Date(String(updates[key]));
     }
 
     return this.medicineModel
-      .findOneAndUpdate({ _id: id, memberId }, updates, { new: true })
+      .findOneAndUpdate({ _id: id, memberId }, updates, { new: true, runValidators: true })
       .select('-memberId')
       .lean();
   }

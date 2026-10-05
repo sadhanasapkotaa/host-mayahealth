@@ -2,6 +2,6 @@
   "could_not_load_customer_record_55e836": "Could not load customer record.",
   "recorded_medicines_6a27e0": "Recorded medicines",
   "purchase_history_575453": "Purchase history",
-  "value_quantity_value_f5ecf0": "{v0} ? Quantity {v1}",
+  "value_quantity_value_f5ecf0": "{v0} · Quantity {v1}",
   "record_medicines_a6cd97": "Record medicines"
 }

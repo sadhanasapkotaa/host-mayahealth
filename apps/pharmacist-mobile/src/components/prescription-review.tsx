@@ -1,15 +1,20 @@
-import { LocalizedText as Text, LocalizedTextInput as TextInput, LocalizedPressable as Pressable } from "@/components/localized-text";
+import {
+  LocalizedText as Text,
+  LocalizedTextInput as TextInput,
+  LocalizedPressable as Pressable,
+} from "@/components/localized-text";
 import { message as uiMessage } from "@mayahealth/i18n/core";
+import { useLanguage } from "@/lib/language-context";
 import { reviewColors } from "@mayahealth/theme/tokens";
 import { useEffect, useRef, useState } from "react";
 import {
   Image,
   KeyboardAvoidingView,
-Modal,
+  Modal,
   Platform,
   ScrollView,
   StyleSheet,
-View,
+  View,
   useWindowDimensions,
 } from "react-native";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
@@ -33,9 +38,13 @@ import { apiClient } from "@/lib/api-client";
 import { randomUUID } from "expo-crypto";
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import { launchImageLibraryAsync } from "expo-image-picker";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
-const fieldLabels = { patient: "common:patient", doctor: "common:doctor", date: "common:date" } as const;
+const fieldLabels = {
+  patient: "common:patient",
+  doctor: "common:doctor",
+  date: "common:date",
+} as const;
 
 type Row = {
   line: ExtractedLine;
@@ -63,8 +72,8 @@ const labels: Record<keyof Drug, string> = {
 };
 
 export function PrescriptionReviewPanel({ onChange, disabled }: Props) {
+  const { t } = useLanguage();
   const { width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
   const [captureOpen, setCaptureOpen] = useState(false);
   const [moreFields, setMoreFields] = useState(false);
   const [rejecting, setRejecting] = useState(false);
@@ -244,7 +253,9 @@ export function PrescriptionReviewPanel({ onChange, disabled }: Props) {
         });
         files.current.push(...(result.scannedImages ?? []));
         if ((result.scannedImages?.length ?? 0) > 1)
-          throw new Error("pharmacist-prescription-review:scan_one_prescription_page_at_a_time_883606");
+          throw new Error(
+            "pharmacist-prescription-review:scan_one_prescription_page_at_a_time_883606",
+          );
         source = result.scannedImages?.[0];
       }
       if (!source || current.signal.aborted) return;
@@ -286,7 +297,9 @@ export function PrescriptionReviewPanel({ onChange, disabled }: Props) {
       files.current.push(output.uri);
       setUri(output.uri);
       setStatus(performance.now() >= fallbackAt ? "late" : "streaming");
-      setMessage("pharmacist-prescription-review:reading_prescription_every_line_needs_your_review_6e48c0");
+      setMessage(
+        "pharmacist-prescription-review:reading_prescription_every_line_needs_your_review_6e48c0",
+      );
       deadline = setTimeout(() => current.abort(), 20_000);
       await streamPrescription(
         output.uri,
@@ -332,7 +345,10 @@ export function PrescriptionReviewPanel({ onChange, disabled }: Props) {
             );
             setStatus("complete");
             setMessage(
-              uiMessage("pharmacist-prescription-review:reading_finished_value_medicine_lines_extracted_compare_the_count_15fa8e", { v0: event.result.lines.length }),
+              uiMessage(
+                "pharmacist-prescription-review:reading_finished_value_medicine_lines_extracted_compare_the_count_15fa8e",
+                { v0: event.result.lines.length },
+              ),
             );
           }
         },
@@ -401,7 +417,8 @@ export function PrescriptionReviewPanel({ onChange, disabled }: Props) {
   const isRed = (row: Row) =>
     row.line.flags.some((flag) => ["controlled", "implausible"].includes(flag));
   const validValue = (value: Drug) => Boolean(value.n?.trim());
-  const displayed = (value: string | null) => value?.trim() || "pharmacist-prescription-review:not_extracted_e43fb8";
+  const displayed = (value: string | null) =>
+    value?.trim() || "pharmacist-prescription-review:not_extracted_e43fb8";
   const strengthLabel = (value: string) =>
     value.replace(/(\d)\s*(mg|mcg|g|mL)\b/gi, "$1 $2");
   function openEditor(row: Row, verify = false) {
@@ -465,17 +482,30 @@ export function PrescriptionReviewPanel({ onChange, disabled }: Props) {
   }
   const warnings: Record<string, string> = {
     "no-match": "pharmacist-prescription-review:check_medicine_name_cf293d",
-    "ambiguous-match": "pharmacist-prescription-review:check_medicine_name_cf293d",
-    "strength-form-conflict": "pharmacist-prescription-review:check_strength_or_form_093af6",
+    "ambiguous-match":
+      "pharmacist-prescription-review:check_medicine_name_cf293d",
+    "strength-form-conflict":
+      "pharmacist-prescription-review:check_strength_or_form_093af6",
     controlled: "pharmacist-prescription-review:controlled_medicine_29c198",
     implausible: "pharmacist-prescription-review:check_dose_or_quantity_8706c1",
   };
   return (
     <View style={styles.panel}>
       <View style={styles.heading}>
-        <Text style={styles.title}>{"pharmacist-prescription-review:prescription_c0b3a9"}</Text>
+        <Text style={styles.title}>
+          {"pharmacist-prescription-review:prescription_c0b3a9"}
+        </Text>
         {uri && (
-          <Text accessibilityLiveRegion="polite" style={styles.progress}>{uiMessage("pharmacist-prescription-review:value_of_value_reviewed_value_eff59e", { v0: reviewed, v1: rows.length, v2: active ? "common:stillReading" : "" })}</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.progress}>
+            {uiMessage(
+              "pharmacist-prescription-review:value_of_value_reviewed_value_eff59e",
+              {
+                v0: reviewed,
+                v1: rows.length,
+                v2: active ? "common:stillReading" : "",
+              },
+            )}
+          </Text>
         )}
       </View>
       {status === "failed" ? (
@@ -485,17 +515,26 @@ export function PrescriptionReviewPanel({ onChange, disabled }: Props) {
           {active
             ? "pharmacist-prescription-review:reading_prescription_you_can_edit_medicines_as_they_arrive_fcbb37"
             : status === "complete"
-              ? uiMessage("pharmacist-prescription-review:value_medicine_lines_extracted_compare_with_the_photo_9f58c0", { v0: rows.length })
+              ? uiMessage(
+                  "pharmacist-prescription-review:value_medicine_lines_extracted_compare_with_the_photo_9f58c0",
+                  { v0: rows.length },
+                )
               : message}
         </Text>
       ) : (
         <Text style={styles.message}>
-          {"pharmacist-prescription-review:upload_or_scan_one_synthetic_prescription_ae0bad"}</Text>
+          {
+            "pharmacist-prescription-review:upload_or_scan_one_synthetic_prescription_ae0bad"
+          }
+        </Text>
       )}
       {(!uri || captureOpen) && (
         <View style={styles.capture}>
           <Text style={styles.message}>
-            {"pharmacist-prescription-review:synthetic_samples_only_no_real_patient_prescriptions_c9831a"}</Text>
+            {
+              "pharmacist-prescription-review:synthetic_samples_only_no_real_patient_prescriptions_c9831a"
+            }
+          </Text>
           <SecondaryButton
             disabled={active || selecting || disabled}
             label={
@@ -506,7 +545,11 @@ export function PrescriptionReviewPanel({ onChange, disabled }: Props) {
             onPress={() => setConsent((value) => !value)}
           />
           <PrimaryButton
-            label={selecting ? "pharmacist-prescription-review:opening_image_7b6b67" : "pharmacist-prescription-review:upload_prescription_image_0d1679"}
+            label={
+              selecting
+                ? "pharmacist-prescription-review:opening_image_7b6b67"
+                : "pharmacist-prescription-review:upload_prescription_image_0d1679"
+            }
             disabled={!consent || active || selecting || disabled}
             onPress={() => readPrescription("library")}
           />
@@ -563,16 +606,27 @@ export function PrescriptionReviewPanel({ onChange, disabled }: Props) {
             <Text style={styles.message}>
               {Object.entries(header)
                 .filter(([, value]) => value)
-                .map(
-                  ([name, value]) =>
-                    uiMessage("pharmacist-prescription-review:valuevalue_value_691f21", { v0: fieldLabels[name as keyof typeof fieldLabels], v1: "", v2: value }),
+                .map(([name, value]) =>
+                  t(
+                    uiMessage(
+                      "pharmacist-prescription-review:valuevalue_value_691f21",
+                      {
+                        v0: fieldLabels[name as keyof typeof fieldLabels],
+                        v1: "",
+                        v2: value,
+                      },
+                    ),
+                  ),
                 )
                 .join("; ")}
             </Text>
           )}
           {rows.length > 0 && (
             <Text style={styles.note}>
-              {"pharmacist-prescription-review:verify_against_the_photo_dose_safety_not_assessed_af97a4"}</Text>
+              {
+                "pharmacist-prescription-review:verify_against_the_photo_dose_safety_not_assessed_af97a4"
+              }
+            </Text>
           )}
           {rows.map((row, index) => {
             const red = isRed(row);
@@ -599,23 +653,46 @@ export function PrescriptionReviewPanel({ onChange, disabled }: Props) {
                       {strengthLabel(row.value.s)}
                     </Text>
                   ) : (
-                    <Text style={styles.note}>{"pharmacist-prescription-review:dose_strength_not_written_83e272"}</Text>
+                    <Text style={styles.note}>
+                      {
+                        "pharmacist-prescription-review:dose_strength_not_written_83e272"
+                      }
+                    </Text>
                   )}
                 </View>
                 <View style={styles.details}>
                   {row.value.d && (
-                    <Text style={styles.detail}>{uiMessage("pharmacist-prescription-review:dose_value_b25afe", { v0: row.value.d })}</Text>
+                    <Text style={styles.detail}>
+                      {uiMessage(
+                        "pharmacist-prescription-review:dose_value_b25afe",
+                        { v0: row.value.d },
+                      )}
+                    </Text>
                   )}
                   {row.value.fr && (
-                    <Text style={styles.detail}>{uiMessage("pharmacist-prescription-review:when_value_038b44", { v0: row.value.fr })}</Text>
+                    <Text style={styles.detail}>
+                      {uiMessage(
+                        "pharmacist-prescription-review:when_value_038b44",
+                        { v0: row.value.fr },
+                      )}
+                    </Text>
                   )}
                 </View>
                 {expandedLines.has(row.line.lineId) && (
                   <Text style={styles.note}>
-                    {!row.value.d ? "pharmacist-prescription-review:dose_not_extracted_c5d000" : ""}
-                    {!row.value.fr ? "pharmacist-prescription-review:frequency_not_extracted_ced945" : ""}
-                    {!row.value.du ? "pharmacist-prescription-review:duration_not_extracted_47a474" : ""}
-                    {!row.value.f ? "pharmacist-prescription-review:form_not_extracted_3f4744" : ""}
+                    {[
+                      !row.value.d &&
+                        "pharmacist-prescription-review:dose_not_extracted_c5d000",
+                      !row.value.fr &&
+                        "pharmacist-prescription-review:frequency_not_extracted_ced945",
+                      !row.value.du &&
+                        "pharmacist-prescription-review:duration_not_extracted_47a474",
+                      !row.value.f &&
+                        "pharmacist-prescription-review:form_not_extracted_3f4744",
+                    ]
+                      .filter((label): label is string => Boolean(label))
+                      .map(t)
+                      .join(" ")}
                   </Text>
                 )}
                 {warningLabels.map((label) => (
@@ -631,22 +708,42 @@ export function PrescriptionReviewPanel({ onChange, disabled }: Props) {
                 ))}
                 {!row.value.n?.trim() && (
                   <Text style={styles.amberText}>
-                    {"pharmacist-prescription-review:medicine_name_required_open_edit_to_enter_it_b1bb38"}</Text>
+                    {
+                      "pharmacist-prescription-review:medicine_name_required_open_edit_to_enter_it_b1bb38"
+                    }
+                  </Text>
                 )}
                 {row.value.q && (
-                  <Text style={styles.note}>{uiMessage("pharmacist-prescription-review:written_quantity_value_5f4542", { v0: row.value.q })}</Text>
+                  <Text style={styles.note}>
+                    {uiMessage(
+                      "pharmacist-prescription-review:written_quantity_value_5f4542",
+                      { v0: row.value.q },
+                    )}
+                  </Text>
                 )}
                 <View style={styles.actions}>
                   <View style={styles.rowLinks}>
                     <Action
-                      label={`Edit${row.disposition === "rejected" ? "common:rejection" : ""}`}
-                      accessibilityLabel={uiMessage("pharmacist-prescription-review:edit_medicine_value_384669", { v0: index + 1 })}
+                      label={
+                        t(
+                          "pharmacist-prescription-review:edit_medicine_e53dda",
+                        ) +
+                        (row.disposition === "rejected"
+                          ? t("common:rejection")
+                          : "")
+                      }
+                      accessibilityLabel={uiMessage(
+                        "pharmacist-prescription-review:edit_medicine_value_384669",
+                        { v0: index + 1 },
+                      )}
                       disabled={disabled}
                       onPress={() => openEditor(row)}
                     />
                     <Action
                       label={
-                        expandedLines.has(row.line.lineId) ? "common:less" : "common:details"
+                        expandedLines.has(row.line.lineId)
+                          ? "common:less"
+                          : "common:details"
                       }
                       onPress={() =>
                         setExpandedLines((previous) => {
@@ -662,8 +759,15 @@ export function PrescriptionReviewPanel({ onChange, disabled }: Props) {
                   {!row.disposition && (
                     <Action
                       primary
-                      label={red ? "pharmacist-prescription-review:verify_and_confirm_f22131" : "common:confirm"}
-                      accessibilityLabel={uiMessage("pharmacist-prescription-review:confirm_medicine_value_98a985", { v0: index + 1 })}
+                      label={
+                        red
+                          ? "pharmacist-prescription-review:verify_and_confirm_f22131"
+                          : "common:confirm"
+                      }
+                      accessibilityLabel={uiMessage(
+                        "pharmacist-prescription-review:confirm_medicine_value_98a985",
+                        { v0: index + 1 },
+                      )}
                       disabled={disabled || !validValue(row.value)}
                       onPress={() => confirm(row)}
                     />
@@ -674,7 +778,10 @@ export function PrescriptionReviewPanel({ onChange, disabled }: Props) {
           })}
           {status === "complete" && rows.length === 0 && (
             <Notice>
-              {"pharmacist-prescription-review:no_medicines_extracted_replace_the_image_or_enter_manually_e54cb3"}</Notice>
+              {
+                "pharmacist-prescription-review:no_medicines_extracted_replace_the_image_or_enter_manually_e54cb3"
+              }
+            </Notice>
           )}
         </View>
       </View>
@@ -687,7 +794,11 @@ export function PrescriptionReviewPanel({ onChange, disabled }: Props) {
       )}
       {manualOpen && (
         <View style={styles.capture}>
-          <Text style={styles.label}>{"pharmacist-prescription-review:reason_to_switch_to_manual_entry_4bdba0"}</Text>
+          <Text style={styles.label}>
+            {
+              "pharmacist-prescription-review:reason_to_switch_to_manual_entry_4bdba0"
+            }
+          </Text>
           <TextInput
             style={styles.input}
             value={manualReason}
@@ -717,221 +828,263 @@ export function PrescriptionReviewPanel({ onChange, disabled }: Props) {
         animationType="slide"
         onRequestClose={() => (zoom ? setZoom(false) : setEditor(null))}
       >
-        {zoom ? (
-          <View
-            style={[
-              styles.viewer,
-              { paddingTop: insets.top, paddingBottom: insets.bottom },
-            ]}
-          >
-            <View style={styles.actions}>
-              <Action
-                label="pharmacist-prescription-review:zoom_in_4fc05f"
-                onPress={() => setZoomScale((value) => Math.min(5, value + 1))}
-              />
-              <Action
-                label="pharmacist-prescription-review:zoom_out_a4ae4b"
-                onPress={() => setZoomScale((value) => Math.max(1, value - 1))}
-              />
-              <Action label="pharmacist-prescription-review:close_photo_c8a290" onPress={() => setZoom(false)} />
-            </View>
-            <ScrollView horizontal>
-              <ScrollView>
-                <Image
-                  source={{ uri }}
-                  style={{ width: width * zoomScale, height: 800 * zoomScale }}
-                  resizeMode="contain"
+        <SafeAreaProvider>
+          {zoom ? (
+            <SafeAreaView style={styles.viewer}>
+              <View style={styles.actions}>
+                <Action
+                  label="pharmacist-prescription-review:zoom_in_4fc05f"
+                  onPress={() =>
+                    setZoomScale((value) => Math.min(5, value + 1))
+                  }
                 />
-              </ScrollView>
-            </ScrollView>
-          </View>
-        ) : (
-          <KeyboardAvoidingView
-            style={styles.backdrop}
-            behavior={Platform.OS === "ios" ? "padding" : "height"}
-          >
-            <View
-              style={[
-                styles.sheet,
-                { paddingBottom: Math.max(16, insets.bottom) },
-              ]}
-            >
-              <View style={styles.heading}>
-                <Text style={styles.title}>
-                  {editor?.verify ? "pharmacist-prescription-review:verify_medicine_81af31" : "pharmacist-prescription-review:edit_medicine_e53dda"}
-                </Text>
-                <Action label="pharmacist-prescription-review:cancel_77dfd2" onPress={() => setEditor(null)} />
+                <Action
+                  label="pharmacist-prescription-review:zoom_out_a4ae4b"
+                  onPress={() =>
+                    setZoomScale((value) => Math.max(1, value - 1))
+                  }
+                />
+                <Action
+                  label="pharmacist-prescription-review:close_photo_c8a290"
+                  onPress={() => setZoom(false)}
+                />
               </View>
-              <ScrollView
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={styles.editorContent}
+              <ScrollView horizontal>
+                <ScrollView>
+                  <Image
+                    source={{ uri }}
+                    style={{
+                      width: width * zoomScale,
+                      height: 800 * zoomScale,
+                    }}
+                    resizeMode="contain"
+                  />
+                </ScrollView>
+              </ScrollView>
+            </SafeAreaView>
+          ) : (
+            <SafeAreaView style={styles.backdrop}>
+              <KeyboardAvoidingView
+                style={{ flex: 1, justifyContent: "flex-end" }}
+                behavior={Platform.OS === "ios" ? "padding" : "height"}
               >
-                {editor && editingRow && (
-                  <>
+                <View style={styles.sheet}>
+                  <View style={styles.heading}>
+                    <Text style={styles.title}>
+                      {editor?.verify
+                        ? "pharmacist-prescription-review:verify_medicine_81af31"
+                        : "pharmacist-prescription-review:edit_medicine_e53dda"}
+                    </Text>
                     <Action
-                      label="pharmacist-prescription-review:view_prescription_photo_c27742"
-                      onPress={() => {
-                        setZoomScale(1);
-                        setZoom(true);
-                      }}
+                      label="pharmacist-prescription-review:cancel_77dfd2"
+                      onPress={() => setEditor(null)}
                     />
-                    {isRed(editingRow) && (
-                      <Notice tone="error">{uiMessage("pharmacist-prescription-review:value_manual_verification_required_1fa420", { v0: editingRow.line.flags
-                          .filter(
-                            (flag) =>
-                              flag === "controlled" || flag === "implausible",
-                          )
-                          .map((flag) => warnings[flag])
-                          .join(". ") })}</Notice>
-                    )}
-                    <Text style={styles.note}>
-                      {"pharmacist-prescription-review:copy_only_what_is_written_leave_missing_instructions_blank_f87c95"}</Text>
-                    {(moreFields
-                      ? fields
-                      : (["n", editor.amountField, "fr"] as const)
-                    ).map((field) => (
-                      <View key={field} style={styles.field}>
-                        {field === "d" && (
-                          <Text style={styles.groupTitle}>{"pharmacist-prescription-review:instructions_ed58f2"}</Text>
+                  </View>
+                  <ScrollView
+                    keyboardShouldPersistTaps="handled"
+                    contentContainerStyle={styles.editorContent}
+                  >
+                    {editor && editingRow && (
+                      <>
+                        <Action
+                          label="pharmacist-prescription-review:view_prescription_photo_c27742"
+                          onPress={() => {
+                            setZoomScale(1);
+                            setZoom(true);
+                          }}
+                        />
+                        {isRed(editingRow) && (
+                          <Notice tone="error">
+                            {uiMessage(
+                              "pharmacist-prescription-review:value_manual_verification_required_1fa420",
+                              {
+                                v0: editingRow.line.flags
+                                  .filter(
+                                    (flag) =>
+                                      flag === "controlled" ||
+                                      flag === "implausible",
+                                  )
+                                  .map((flag) => t(warnings[flag]))
+                                  .join(". "),
+                              },
+                            )}
+                          </Notice>
                         )}
-                        <Text style={styles.label}>{labels[field]}</Text>
-                        <TextInput
-                          accessibilityLabel={labels[field]}
-                          value={editor.value[field] ?? ""}
-                          placeholder="pharmacist-prescription-review:not_extracted_e43fb8"
-                          editable={!disabled}
-                          keyboardType={
-                            field === "q" ? "number-pad" : "default"
+                        <Text style={styles.note}>
+                          {
+                            "pharmacist-prescription-review:copy_only_what_is_written_leave_missing_instructions_blank_f87c95"
                           }
-                          style={styles.input}
-                          onChangeText={(value) =>
-                            setEditor((current) =>
-                              current
-                                ? {
-                                    ...current,
-                                    safetyAcknowledged: false,
-                                    value: {
-                                      ...current.value,
-                                      [field]: value.trim() ? value : null,
-                                    },
-                                  }
-                                : current,
+                        </Text>
+                        {(moreFields
+                          ? fields
+                          : (["n", editor.amountField, "fr"] as const)
+                        ).map((field) => (
+                          <View key={field} style={styles.field}>
+                            {field === "d" && (
+                              <Text style={styles.groupTitle}>
+                                {
+                                  "pharmacist-prescription-review:instructions_ed58f2"
+                                }
+                              </Text>
+                            )}
+                            <Text style={styles.label}>{labels[field]}</Text>
+                            <TextInput
+                              accessibilityLabel={labels[field]}
+                              value={editor.value[field] ?? ""}
+                              placeholder="pharmacist-prescription-review:not_extracted_e43fb8"
+                              editable={!disabled}
+                              keyboardType={
+                                field === "q" ? "number-pad" : "default"
+                              }
+                              style={styles.input}
+                              onChangeText={(value) =>
+                                setEditor((current) =>
+                                  current
+                                    ? {
+                                        ...current,
+                                        safetyAcknowledged: false,
+                                        value: {
+                                          ...current.value,
+                                          [field]: value.trim() ? value : null,
+                                        },
+                                      }
+                                    : current,
+                                )
+                              }
+                            />
+                          </View>
+                        ))}
+                        <Action
+                          label={
+                            moreFields
+                              ? "pharmacist-prescription-review:fewer_fields_f0774a"
+                              : "pharmacist-prescription-review:more_details_473710"
+                          }
+                          onPress={() => setMoreFields((value) => !value)}
+                        />
+                        {editingRow.line.candidates.length > 0 && (
+                          <Text style={styles.groupTitle}>
+                            {
+                              "pharmacist-prescription-review:catalog_matches_641ad4"
+                            }
+                          </Text>
+                        )}
+                        {editingRow.line.candidates.map((candidate) => (
+                          <Action
+                            key={candidate.id}
+                            label={uiMessage(
+                              "pharmacist-prescription-review:use_valuevalue_ff2519",
+                              {
+                                v0: candidate.name,
+                                v1: candidate.controlled
+                                  ? "common:controlled"
+                                  : "",
+                              },
+                            )}
+                            disabled={disabled}
+                            onPress={() =>
+                              setEditor((current) =>
+                                current
+                                  ? {
+                                      ...current,
+                                      safetyAcknowledged: false,
+                                      value: {
+                                        ...current.value,
+                                        n: candidate.name,
+                                      },
+                                    }
+                                  : current,
+                              )
+                            }
+                          />
+                        ))}
+                        {(isRed(editingRow) || rejecting) && (
+                          <>
+                            <Text style={styles.label}>
+                              {isRed(editingRow)
+                                ? "pharmacist-prescription-review:verification_or_rejection_reason_7a2163"
+                                : "pharmacist-prescription-review:rejection_reason_only_if_rejecting_0b8062"}
+                            </Text>
+                            <TextInput
+                              accessibilityLabel="pharmacist-prescription-review:verification_or_rejection_reason_7a2163"
+                              style={styles.input}
+                              value={editor.reason}
+                              editable={!disabled}
+                              onChangeText={(reason) =>
+                                setEditor((current) =>
+                                  current ? { ...current, reason } : current,
+                                )
+                              }
+                            />
+                          </>
+                        )}
+                        {isRed(editingRow) && (
+                          <SecondaryButton
+                            label={
+                              editor.safetyAcknowledged
+                                ? "pharmacist-prescription-review:safety_check_acknowledged_0e366e"
+                                : "pharmacist-prescription-review:i_manually_verified_the_safety_warning_4eb0e8"
+                            }
+                            disabled={disabled}
+                            onPress={() =>
+                              setEditor((current) =>
+                                current
+                                  ? {
+                                      ...current,
+                                      safetyAcknowledged:
+                                        !current.safetyAcknowledged,
+                                    }
+                                  : current,
+                              )
+                            }
+                          />
+                        )}
+                        <PrimaryButton
+                          label={
+                            editor.verify && !editorChanged
+                              ? "pharmacist-prescription-review:confirm_medicine_9d0f66"
+                              : "pharmacist-prescription-review:save_edits_9de3d5"
+                          }
+                          disabled={
+                            disabled ||
+                            (editor.verify &&
+                              !editorChanged &&
+                              (!validValue(editor.value) ||
+                                (isRed(editingRow) &&
+                                  (!editor.safetyAcknowledged ||
+                                    !editor.reason.trim()))))
+                          }
+                          onPress={() =>
+                            commitEditor(
+                              editor.verify && !editorChanged
+                                ? "confirmed"
+                                : undefined,
                             )
                           }
                         />
-                      </View>
-                    ))}
-                    <Action
-                      label={moreFields ? "pharmacist-prescription-review:fewer_fields_f0774a" : "pharmacist-prescription-review:more_details_473710"}
-                      onPress={() => setMoreFields((value) => !value)}
-                    />
-                    {editingRow.line.candidates.length > 0 && (
-                      <Text style={styles.groupTitle}>{"pharmacist-prescription-review:catalog_matches_641ad4"}</Text>
-                    )}
-                    {editingRow.line.candidates.map((candidate) => (
-                      <Action
-                        key={candidate.id}
-                        label={uiMessage("pharmacist-prescription-review:use_valuevalue_ff2519", { v0: candidate.name, v1: candidate.controlled ? "common:controlled" : "" })}
-                        disabled={disabled}
-                        onPress={() =>
-                          setEditor((current) =>
-                            current
-                              ? {
-                                  ...current,
-                                  safetyAcknowledged: false,
-                                  value: {
-                                    ...current.value,
-                                    n: candidate.name,
-                                  },
-                                }
-                              : current,
-                          )
-                        }
-                      />
-                    ))}
-                    {(isRed(editingRow) || rejecting) && (
-                      <>
-                        <Text style={styles.label}>
-                          {isRed(editingRow)
-                            ? "pharmacist-prescription-review:verification_or_rejection_reason_7a2163"
-                            : "pharmacist-prescription-review:rejection_reason_only_if_rejecting_0b8062"}
-                        </Text>
-                        <TextInput
-                          accessibilityLabel="pharmacist-prescription-review:verification_or_rejection_reason_7a2163"
-                          style={styles.input}
-                          value={editor.reason}
-                          editable={!disabled}
-                          onChangeText={(reason) =>
-                            setEditor((current) =>
-                              current ? { ...current, reason } : current,
-                            )
+                        <Action
+                          label={
+                            rejecting
+                              ? "pharmacist-prescription-review:confirm_rejection_e14e37"
+                              : "pharmacist-prescription-review:reject_medicine_70d040"
+                          }
+                          disabled={
+                            disabled || (rejecting && !editor.reason.trim())
+                          }
+                          onPress={() =>
+                            rejecting
+                              ? commitEditor("rejected")
+                              : setRejecting(true)
                           }
                         />
                       </>
                     )}
-                    {isRed(editingRow) && (
-                      <SecondaryButton
-                        label={
-                          editor.safetyAcknowledged
-                            ? "pharmacist-prescription-review:safety_check_acknowledged_0e366e"
-                            : "pharmacist-prescription-review:i_manually_verified_the_safety_warning_4eb0e8"
-                        }
-                        disabled={disabled}
-                        onPress={() =>
-                          setEditor((current) =>
-                            current
-                              ? {
-                                  ...current,
-                                  safetyAcknowledged:
-                                    !current.safetyAcknowledged,
-                                }
-                              : current,
-                          )
-                        }
-                      />
-                    )}
-                    <PrimaryButton
-                      label={
-                        editor.verify && !editorChanged
-                          ? "pharmacist-prescription-review:confirm_medicine_9d0f66"
-                          : "pharmacist-prescription-review:save_edits_9de3d5"
-                      }
-                      disabled={
-                        disabled ||
-                        (editor.verify &&
-                          !editorChanged &&
-                          (!validValue(editor.value) ||
-                            (isRed(editingRow) &&
-                              (!editor.safetyAcknowledged ||
-                                !editor.reason.trim()))))
-                      }
-                      onPress={() =>
-                        commitEditor(
-                          editor.verify && !editorChanged
-                            ? "confirmed"
-                            : undefined,
-                        )
-                      }
-                    />
-                    <Action
-                      label={
-                        rejecting ? "pharmacist-prescription-review:confirm_rejection_e14e37" : "pharmacist-prescription-review:reject_medicine_70d040"
-                      }
-                      disabled={
-                        disabled || (rejecting && !editor.reason.trim())
-                      }
-                      onPress={() =>
-                        rejecting
-                          ? commitEditor("rejected")
-                          : setRejecting(true)
-                      }
-                    />
-                  </>
-                )}
-              </ScrollView>
-            </View>
-          </KeyboardAvoidingView>
-        )}
+                  </ScrollView>
+                </View>
+              </KeyboardAvoidingView>
+            </SafeAreaView>
+          )}
+        </SafeAreaProvider>
       </Modal>
     </View>
   );
@@ -972,7 +1125,12 @@ function Action({
 }
 
 const styles = StyleSheet.create({
-  panel: { padding: 18, gap: 14, backgroundColor: reviewColors.surface, borderRadius: 12 },
+  panel: {
+    padding: 18,
+    gap: 14,
+    backgroundColor: reviewColors.surface,
+    borderRadius: 12,
+  },
   identity: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -1027,8 +1185,17 @@ const styles = StyleSheet.create({
   photoWide: { width: "34%", gap: 8 },
   photoActions: { flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 4 },
   form: { flex: 1, gap: 8 },
-  image: { height: 72, width: 64, backgroundColor: reviewColors.imageSurface, borderRadius: 4 },
-  imageWide: { height: 340, width: "100%", backgroundColor: reviewColors.imageSurface },
+  image: {
+    height: 72,
+    width: 64,
+    backgroundColor: reviewColors.imageSurface,
+    borderRadius: 4,
+  },
+  imageWide: {
+    height: 340,
+    width: "100%",
+    backgroundColor: reviewColors.imageSurface,
+  },
   line: {
     paddingVertical: 18,
     gap: 9,

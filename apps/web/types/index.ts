@@ -4,8 +4,10 @@ export type Member = {
   fullName: string;
   email: string;
   phone?: string;
-  dob?: string;
-  age?: number;
+  dob?: string | null;
+  dateOfBirth?: string | null;
+  phoneNumber?: string;
+  age?: number | null;
   address?: string;
   bloodGroup?: string;
   preferredLanguage?: string;
@@ -58,6 +60,8 @@ export type HealthRecord = {
   doctorName?: string;
 
   bloodPressure?: string;
+  systolic?: number;
+  diastolic?: number;
   pulse?: number;
   randomBloodSugar?: number;
   spo2?: number;
@@ -75,6 +79,8 @@ export type Medication = {
   _id: string
   name: string
   dosage?: string
+  dose?: string
+  duration?: string
   frequency?: string
   instructions?: string
   form?: string

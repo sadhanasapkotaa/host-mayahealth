@@ -35,7 +35,7 @@ export function HealthOverviewCards({
       <div className="section-heading">
         <div>
           <p className="eyebrow"><LocalizedValue value="web-health-overview:at_a_glance_fca77b" /></p>
-          <h2 id="health-overview-title" className="mt-2 font-serif text-3xl">
+          <h2 id="health-overview-title" className="mt-2 font-sans text-3xl">
             <LocalizedValue value="web-health-overview:health_overview_be1b20" /></h2>
         </div>
       </div>
@@ -43,7 +43,7 @@ export function HealthOverviewCards({
         <LocalizedValue value={metrics.map(([key, label, value, description]) => (
           <article key={key} className="panel stat-card">
             <p className="text-sm text-muted-foreground"><LocalizedValue value={label} /></p>
-            <p className="mt-4 font-serif text-5xl tracking-tight text-primary">
+            <p className="mt-4 font-sans text-5xl tracking-tight text-primary">
               <LocalizedValue value={value} />
             </p>
             <p className="mt-4 text-xs text-muted-foreground"><LocalizedValue value={description} /></p>

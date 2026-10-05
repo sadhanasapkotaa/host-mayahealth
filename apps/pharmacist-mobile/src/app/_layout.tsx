@@ -1,3 +1,7 @@
+import {
+  SafeAreaProvider,
+  initialWindowMetrics,
+} from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { ChangePasswordScreen } from "@/screens/change-password-screen";
 import { LoginScreen } from "@/screens/login-screen";
@@ -54,9 +58,11 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(appFontAssets);
 
   return (
-    <LanguageProvider>
-      <RootContent fontsReady={fontsLoaded || !!fontError} />
-    </LanguageProvider>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <LanguageProvider>
+        <RootContent fontsReady={fontsLoaded || !!fontError} />
+      </LanguageProvider>
+    </SafeAreaProvider>
   );
 }
 
