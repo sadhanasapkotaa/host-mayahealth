@@ -11,6 +11,11 @@ import { textStyles, uiStyles } from "@/components/ui";
 export default function MoreScreen() {
   const items = [
     {
+      label: "delivery:title",
+      icon: "location-outline",
+      route: "/(app)/more/delivery",
+    },
+    {
       label: "common:family",
       icon: "people-outline",
       route: "/(app)/more/family",

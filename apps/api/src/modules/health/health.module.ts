@@ -1,3 +1,6 @@
+import { DeliveryBookSchema, DeliveryOrderSchema } from './delivery.schema.js';
+import { DeliveryService } from './delivery.service.js';
+import { DeliveryController } from './delivery.controller.js';
 import {
   MemberPrescriptionController,
   MemberPrescriptionLimitGuard,
@@ -49,6 +52,8 @@ import { IdentityModule } from '../identity/identity.module.js';
     IdentityModule,
 
     MongooseModule.forFeature([
+      { name: 'DeliveryBook', schema: DeliveryBookSchema },
+      { name: 'DeliveryOrder', schema: DeliveryOrderSchema },
       { name: 'Visit', schema: VisitSchema },
       { name: 'PrescriptionCatalog', schema: CatalogSchema },
       { name: 'PrescriptionDraft', schema: ExtractionDraftSchema },
@@ -82,12 +87,14 @@ import { IdentityModule } from '../identity/identity.module.js';
   ],
 
   controllers: [
+    DeliveryController,
     HealthController,
     PrescriptionController,
     MemberPrescriptionController,
   ],
 
   providers: [
+    DeliveryService,
     PrescriptionService,
     PrescriptionCatalogService,
     PrescriptionLimitGuard,

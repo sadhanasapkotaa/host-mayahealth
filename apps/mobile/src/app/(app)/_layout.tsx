@@ -156,6 +156,13 @@ export default function AppLayout() {
 
       <Tabs.Screen
         name="more"
+        listeners={({ navigation }) => ({
+          tabPress: (event) => {
+            // Always open the menu, even when a nested screen was last active.
+            event.preventDefault();
+            navigation.navigate("more", { screen: "index" });
+          },
+        })}
         options={{
           title: t("common:more"),
           tabBarIcon: ({ color, focused }) => (

@@ -149,3 +149,62 @@ export type CurrentVitals = VitalsUpdate & {
     >
   >;
 };
+
+export type DeliveryAddressInput = {
+  label: string;
+  recipient: string;
+  phone: string;
+  street: string;
+  city: string;
+  landmark: string;
+  instructions: string;
+};
+export type DeliveryAddress = DeliveryAddressInput & { _id: string };
+export type DeliveryAddresses = {
+  addresses: DeliveryAddress[];
+  defaultAddressId: string | null;
+};
+export type DeliveryStatus =
+  | "placed"
+  | "confirmed"
+  | "preparing"
+  | "out-for-delivery"
+  | "delivered"
+  | "cancelled";
+export type DeliveryOrder = {
+  _id: string;
+  pharmacyName: string;
+  items: Array<{ name: string; quantity: number }>;
+  address: DeliveryAddressInput;
+  status: DeliveryStatus;
+  history: Array<{ status: DeliveryStatus; at: string; note: string }>;
+  estimatedDelivery?: string;
+  createdAt: string;
+};
+
+export const DELIVERY_FIELDS = [
+  ["label", "delivery:label"],
+  ["recipient", "delivery:recipient"],
+  ["phone", "delivery:phone"],
+  ["street", "delivery:street"],
+  ["city", "delivery:city"],
+  ["landmark", "delivery:landmark"],
+  ["instructions", "delivery:instructions"],
+] as const;
+export const DELIVERY_STATUS_LABELS: Record<DeliveryStatus, string> = {
+  placed: "delivery:placed",
+  confirmed: "delivery:confirmed",
+  preparing: "delivery:preparing",
+  "out-for-delivery": "delivery:outForDelivery",
+  delivered: "delivery:delivered",
+  cancelled: "delivery:cancelled",
+};
+export const EMPTY_DELIVERY_ADDRESS: DeliveryAddressInput = {
+  label: "",
+  recipient: "",
+  phone: "",
+  street: "",
+  city: "",
+  landmark: "",
+  instructions: "",
+};
