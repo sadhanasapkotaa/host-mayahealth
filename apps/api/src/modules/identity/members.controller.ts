@@ -5,9 +5,11 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { StaffJwtGuard } from '../staff/staff-jwt.guard.js';
 
 import { Request } from 'express';
 
@@ -17,6 +19,8 @@ import { UpdateProfileDto } from '../auth/dto/update-profile.dto.js';
 import { ChangePasswordDto } from '../auth/dto/change-password.dto.js';
 
 import { MembersService } from './members.service.js';
+import { DemoEnrollmentDto } from './demo-enrollment.dto.js';
+import { CreateFamilyMemberDto } from './create-family-member.dto.js';
 
 interface AuthenticatedRequest extends Request {
   user: {
@@ -27,9 +31,15 @@ interface AuthenticatedRequest extends Request {
 
 @Controller('members')
 export class MembersController {
-  constructor(
-    private readonly membersService: MembersService,
-  ) {}
+  @UseGuards(StaffJwtGuard)
+  @Post('demo-enroll')
+  enrollDemo(
+    @Req() request: Request & { user: { staffId: string; pharmacyId: string } },
+    @Body() body: DemoEnrollmentDto,
+  ) {
+    return this.membersService.enrollDemo(request.user, body);
+  }
+  constructor(private readonly membersService: MembersService) {}
 
   @UseGuards(JwtAuthGuard)
   @Get('family')
@@ -39,29 +49,26 @@ export class MembersController {
 
   @UseGuards(JwtAuthGuard)
   @Post('family')
-  createFamilyMember(@Req() request: AuthenticatedRequest, @Body() body: {
-    fullName: string;
-    email: string;
-    relationship: string;
-    phone?: string;
-    dateOfBirth?: string;
-  }) {
+  createFamilyMember(
+    @Req() request: AuthenticatedRequest,
+    @Body() body: CreateFamilyMemberDto,
+  ) {
     return this.membersService.createFamilyMember(request.user.memberId, body);
   }
 
   @UseGuards(JwtAuthGuard)
   @Post('family/:id/resend-invite')
-  resendFamilyInvite(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
+  resendFamilyInvite(
+    @Req() request: AuthenticatedRequest,
+    @Param('id') id: string,
+  ) {
     return this.membersService.resendFamilyInvite(request.user.memberId, id);
   }
 
   @UseGuards(JwtAuthGuard)
   @Get('me')
   getMe(@Req() request: AuthenticatedRequest) {
-    return {
-      memberId: request.user.memberId,
-      mayaId: request.user.mayaId,
-    };
+    return this.membersService.getProfile(request.user.memberId);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -89,12 +96,14 @@ export class MembersController {
   }
 
   @UseGuards(JwtAuthGuard)
-@Patch('me/deactivate')
-deactivateAccount(
-  @Req() request: AuthenticatedRequest,
-) {
-  return this.membersService.deactivateAccount(
-    request.user.memberId,
-  );
-}
+  @Patch('me/deactivate')
+  deactivateAccount(@Req() request: AuthenticatedRequest) {
+    return this.membersService.deactivateAccount(request.user.memberId);
+  }
+
+  @UseGuards(StaffJwtGuard)
+  @Get('lookup')
+  lookupByPhone(@Query('phone') phone: string) {
+    return this.membersService.lookupByPhone(phone);
+  }
 }

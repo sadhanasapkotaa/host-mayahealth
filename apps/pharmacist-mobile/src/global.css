@@ -1,0 +1,10 @@
+@import "../../../../packages/theme/src/theme.css";
+:root {
+  --font-latin: 'Gilroy-Regular', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Gilroy-Bold', ui-sans-serif, system-ui, sans-serif;
+  --font-devanagari: 'Aakriti-Regular', sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+  --font-rounded: 'Gilroy-Regular', sans-serif;
+  --font-serif: 'Gilroy-SemiBold', sans-serif;
+}

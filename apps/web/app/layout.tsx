@@ -1,30 +1,64 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
+import favicon from "../../../packages/brand-assets/assets/favicon.png";
+import { cookies, headers } from "next/headers";
+import { resolveLanguage, isLanguage, createTranslator } from "@mayahealth/i18n/core";
+import { LanguageProvider } from "@/components/language/language-provider";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const gilroy = localFont({
+  src: [
+    {
+      path: "../../../packages/brand-assets/assets/fonts/Gilroy-Regular.ttf",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../../../packages/brand-assets/assets/fonts/Gilroy-Medium.ttf",
+      weight: "500",
+      style: "normal",
+    },
+    {
+      path: "../../../packages/brand-assets/assets/fonts/Gilroy-SemiBold.ttf",
+      weight: "600",
+      style: "normal",
+    },
+    {
+      path: "../../../packages/brand-assets/assets/fonts/Gilroy-Bold.ttf",
+      weight: "700",
+      style: "normal",
+    },
+  ],
+  variable: "--font-gilroy",
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+export async function generateMetadata(): Promise<Metadata> {
+  const saved = (await cookies()).get("maya_locale")?.value;
+  const device = (await headers()).get("accept-language")?.split(",")[0];
+  const t = createTranslator(resolveLanguage(saved, device));
+  return { icons: { icon: favicon.src }, title: t("common:pageTitle"), description: t("common:pageDescription") };
+}
+
+const devanagari = localFont({
+  src: [
+    { path: "../../pharmacist-mobile/assets/fonts/NotoSansDevanagari-Regular.ttf", weight: "400", style: "normal" },
+    { path: "../../pharmacist-mobile/assets/fonts/NotoSansDevanagari-Bold.ttf", weight: "700", style: "normal" },
+  ],
+  variable: "--font-devanagari",
+  display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "MayaHealth — Your care, connected",
-  description:
-    "A secure, thoughtful home for your MayaHealth identity and personal health information.",
-};
-
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const saved = (await cookies()).get("maya_locale")?.value;
+  const browserLocale = (await headers()).get("accept-language")?.split(",")[0]?.split(";")[0];
+  const language = resolveLanguage(saved, browserLocale);
   return (
     <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full bg-background antialiased`}
+      lang={language}
+      className={`${gilroy.className} ${gilroy.variable} ${devanagari.variable} h-full bg-background antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col font-sans"><LanguageProvider initialLanguage={language} hasSavedChoice={isLanguage(saved)}>{children}</LanguageProvider></body>
     </html>
   );
 }

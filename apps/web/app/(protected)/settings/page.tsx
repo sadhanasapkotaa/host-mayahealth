@@ -1,4 +1,6 @@
 "use client";
+import { PasswordInput } from "@/components/ui/password-input";
+import { LocalizedValue, useLanguage } from "@/components/language/language-provider";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -7,12 +9,12 @@ import { getMember, updateStoredMember } from "@/lib/auth/session";
 import type { Member } from "@/types";
 
 export default function SettingsPage() {
+  const { localize, language, setLanguage } = useLanguage();
   const router = useRouter();
   const member = getMember() as Member | null;
 
   // Profile
   const [name, setName] = useState(member?.fullName || "");
-  const [language, setLanguage] = useState(member?.preferredLanguage || "en");
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMessage, setProfileMessage] = useState("");
 
@@ -45,12 +47,12 @@ export default function SettingsPage() {
         preferredLanguage: language,
       } as Member);
 
-      setProfileMessage("Your profile has been updated.");
+      setProfileMessage("web-settings:your_profile_has_been_updated_7a0b15");
     } catch (error) {
       setProfileMessage(
         error instanceof Error
           ? error.message
-          : "Unable to update your profile.",
+          : "web-settings:unable_to_update_your_profile_dcc2f4",
       );
     } finally {
       setProfileSaving(false);
@@ -74,12 +76,12 @@ export default function SettingsPage() {
 
       form.reset();
 
-      setPasswordMessage("Your password has been changed successfully.");
+      setPasswordMessage("web-settings:your_password_has_been_changed_successfully_e05157");
     } catch (error) {
       setPasswordMessage(
         error instanceof Error
           ? error.message
-          : "Unable to change your password.",
+          : "web-settings:unable_to_change_your_password_d73e0f",
       );
     } finally {
       setPasswordSaving(false);
@@ -89,7 +91,7 @@ export default function SettingsPage() {
   async function deactivate() {
     if (
       !confirm(
-        "Are you sure you want to deactivate your MayaHealth account? You will be signed out and lose access to your care space.",
+        localize("web-settings:are_you_sure_you_want_to_deactivate_your_mayahealth_account_you_w_dadb7e"),
       )
     ) {
       return;
@@ -111,7 +113,7 @@ export default function SettingsPage() {
       alert(
         error instanceof Error
           ? error.message
-          : "Unable to deactivate your account.",
+          : "web-settings:unable_to_deactivate_your_account_7221ba",
       );
     }
   }
@@ -126,18 +128,14 @@ export default function SettingsPage() {
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 className="font-display text-2xl tracking-tight">
-                Personal details
-              </h2>
+                <LocalizedValue value="web-settings:personal_details_58a927" /></h2>
 
               <p className="mt-1 text-sm text-muted-foreground">
-                Keep your personal information and language preference up to
-                date.
-              </p>
+                <LocalizedValue value="web-settings:keep_your_personal_information_and_language_preference_up_to_date_29f9f5" /></p>
             </div>
 
             <span className="hidden rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground sm:inline-block">
-              Personal details
-            </span>
+              <LocalizedValue value="web-settings:personal_details_58a927" /></span>
           </div>
 
           <form
@@ -147,8 +145,7 @@ export default function SettingsPage() {
             {/* Full name */}
             <div className="sm:col-span-2">
               <label htmlFor="fullName" className="block text-sm font-medium">
-                Full name
-              </label>
+                <LocalizedValue value="web-settings:full_name_eeb692" /></label>
 
               <input
                 id="fullName"
@@ -156,7 +153,7 @@ export default function SettingsPage() {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Your full name"
+                placeholder={localize("web-settings:your_full_name_d90476")}
                 autoComplete="name"
                 required
                 className="field mt-2 w-full"
@@ -166,8 +163,7 @@ export default function SettingsPage() {
             {/* Email */}
             <div className="sm:col-span-2">
               <label htmlFor="email" className="block text-sm font-medium">
-                Email address
-              </label>
+                <LocalizedValue value="web-settings:email_address_c94d31" /></label>
 
               <input
                 id="email"
@@ -179,25 +175,22 @@ export default function SettingsPage() {
               />
 
               <p className="mt-1.5 text-xs text-muted-foreground">
-                Your email address is used for your MayaHealth account.
-              </p>
+                <LocalizedValue value="web-settings:your_email_address_is_used_for_your_mayahealth_account_044708" /></p>
             </div>
 
             {/* Language */}
             <div className="sm:col-span-2">
               <label htmlFor="language" className="block text-sm font-medium">
-                Preferred language
-              </label>
+                <LocalizedValue value="web-settings:preferred_language_1c7b0d" /></label>
 
               <select
                 id="language"
                 name="preferredLanguage"
                 value={language}
-                onChange={(e) => setLanguage(e.target.value)}
+                onChange={(e) => setLanguage(e.target.value === "ne" ? "ne" : "en")}
                 className="field mt-2 w-full"
               >
-                <option value="en">English</option>
-                <option value="es">Spanish</option>
+                <option value="en"><LocalizedValue value="web-settings:english_649df0" /></option>
                 <option value="ne">नेपाली</option>
               </select>
             </div>
@@ -209,10 +202,10 @@ export default function SettingsPage() {
                 disabled={profileSaving}
                 className="button-primary disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {profileSaving ? "Saving..." : "Save changes"}
+                <LocalizedValue value={profileSaving ? "common:saving" : "web-settings:save_changes_179359"} />
               </button>
 
-              {profileMessage && (
+              <LocalizedValue value={profileMessage && (
                 <p
                   role="status"
                   className={`text-sm font-medium ${
@@ -221,9 +214,9 @@ export default function SettingsPage() {
                       : "text-primary"
                   }`}
                 >
-                  {profileMessage}
+                  <LocalizedValue value={profileMessage} />
                 </p>
-              )}
+              )} />
             </div>
           </form>
         </section>
@@ -234,17 +227,14 @@ export default function SettingsPage() {
         <section className="surface p-7">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 className="font-display text-2xl tracking-tight">Security</h2>
+              <h2 className="font-display text-2xl tracking-tight"><LocalizedValue value="web-settings:security_f25ce1" /></h2>
 
               <p className="mt-1 text-sm text-muted-foreground">
-                Choose a strong password to help keep your MayaHealth account
-                secure.
-              </p>
+                <LocalizedValue value="web-settings:choose_a_strong_password_to_help_keep_your_mayahealth_account_sec_3bb99d" /></p>
             </div>
 
             <span className="hidden rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground sm:inline-block">
-              Change password
-            </span>
+              <LocalizedValue value="web-settings:change_password_8c6842" /></span>
           </div>
 
           <form
@@ -257,13 +247,11 @@ export default function SettingsPage() {
                 htmlFor="currentPassword"
                 className="block text-sm font-medium"
               >
-                Current password
-              </label>
+                <LocalizedValue value="web-settings:current_password_19dff4" /></label>
 
-              <input
-                id="currentPassword"
+              <PasswordInput id="currentPassword"
                 name="currentPassword"
-                type="password"
+
                 required
                 autoComplete="current-password"
                 className="field mt-2 w-full"
@@ -276,13 +264,11 @@ export default function SettingsPage() {
                 htmlFor="newPassword"
                 className="block text-sm font-medium"
               >
-                New password
-              </label>
+                <LocalizedValue value="web-settings:new_password_d850ee" /></label>
 
-              <input
-                id="newPassword"
+              <PasswordInput id="newPassword"
                 name="newPassword"
-                type="password"
+
                 minLength={8}
                 required
                 autoComplete="new-password"
@@ -290,8 +276,7 @@ export default function SettingsPage() {
               />
 
               <p className="mt-1.5 text-xs text-muted-foreground">
-                Use at least 8 characters.
-              </p>
+                <LocalizedValue value="web-settings:use_at_least_8_characters_d76968" /></p>
             </div>
 
             {/* Update */}
@@ -301,10 +286,10 @@ export default function SettingsPage() {
                 disabled={passwordSaving}
                 className="button-primary disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {passwordSaving ? "Updating..." : "Update password"}
+                <LocalizedValue value={passwordSaving ? "common:updating" : "web-settings:update_password_350c35"} />
               </button>
 
-              {passwordMessage && (
+              <LocalizedValue value={passwordMessage && (
                 <p
                   role="status"
                   className={`text-sm font-medium ${
@@ -313,9 +298,9 @@ export default function SettingsPage() {
                       : "text-primary"
                   }`}
                 >
-                  {passwordMessage}
+                  <LocalizedValue value={passwordMessage} />
                 </p>
-              )}
+              )} />
             </div>
           </form>
         </section>
@@ -327,14 +312,10 @@ export default function SettingsPage() {
           <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <h2 className="font-display text-2xl tracking-tight text-destructive">
-                Danger zone
-              </h2>
+                <LocalizedValue value="web-settings:danger_zone_963a65" /></h2>
 
               <p className="mt-1 max-w-lg text-sm leading-relaxed text-muted-foreground">
-                Deactivating your account will disable access to your MayaHealth
-                care space and sign you out. This action should only be used if
-                you no longer want to use your account.
-              </p>
+                <LocalizedValue value="web-settings:deactivating_your_account_will_disable_access_to_your_mayahealth__e34d1a" /></p>
             </div>
 
             <button
@@ -352,7 +333,7 @@ export default function SettingsPage() {
                 disabled:opacity-60
               "
             >
-              {deactivating ? "Deactivating..." : "Deactivate account"}
+              <LocalizedValue value={deactivating ? "common:deactivating" : "web-settings:deactivate_account_fd9fd6"} />
             </button>
           </div>
         </section>
@@ -360,9 +341,7 @@ export default function SettingsPage() {
 
       {/* Footer */}
       <footer className="mt-16 max-w-4xl border-t border-border pt-6 text-xs text-muted-foreground">
-        Every change to your account settings is logged. Contact support if you
-        notice something unexpected.
-      </footer>
+        <LocalizedValue value="web-settings:every_change_to_your_account_settings_is_logged_contact_support_i_c3851b" /></footer>
     </main>
   );
 }

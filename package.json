@@ -3,14 +3,24 @@
   "version": "1.0.0",
   "private": true,
   "packageManager": "pnpm@10.13.1",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev": "turbo dev",
+    "dev:infra": "docker compose up -d",
     "build": "turbo build",
     "lint": "turbo lint",
     "typecheck": "turbo typecheck",
+    "contrast": "node --experimental-strip-types scripts/contrast.mjs",
     "test": "turbo test",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "theme:generate": "node --experimental-strip-types scripts/theme-build.mjs",
+    "theme:check": "node --experimental-strip-types scripts/theme-build.mjs --check && node scripts/check-theme.mjs",
+    "i18n:generate": "node scripts/i18n-catalogs.mjs --generate",
+    "i18n:check": "node scripts/i18n-catalogs.mjs"
   },
   "devDependencies": {
     "prettier": "^3.9.6",

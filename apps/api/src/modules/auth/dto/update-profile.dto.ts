@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   IsArray,
+  Matches,
   IsIn,
   IsOptional,
   IsString,
@@ -18,6 +19,21 @@ class AllergyDto {
 }
 
 export class UpdateProfileDto {
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  dateOfBirth?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  phone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  address?: string;
+
   @IsOptional()
   @IsString()
   @MaxLength(120)

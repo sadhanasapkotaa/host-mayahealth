@@ -1,0 +1,18 @@
+{
+  "enter_a_valid_customer_phone_number_cd36c5": "मान्य ग्राहक फोन नम्बर लेख्नुहोस्।",
+  "customer_verification_is_ready_for_the_existing_otp_service_88e405": "ग्राहक पुष्टि गर्न ओटीपी सेवा तयार छ।",
+  "enter_points_in_100_point_increments_starting_at_100_3b318d": "100 बाट सुरु गरी 100 को गुणकमा पोइन्ट लेख्नुहोस्।",
+  "redemption_can_cover_up_to_50_of_the_bill_69751e": "बिलको बढीमा 50% सम्म रिडिम गर्न सकिन्छ।",
+  "redemption_is_ready_to_submit_when_the_redemption_api_is_connecte_c970d5": "रिडिम सेवा जडान भएपछि अनुरोध पठाउन तयार हुनेछ।",
+  "redeem_points_408790": "पोइन्ट रिडिम",
+  "apply_points_to_a_customer_bill_cadf3b": "ग्राहकको बिलमा पोइन्ट प्रयोग गर्नुहोस्।",
+  "verify_the_customer_first_100_points_equals_npr_100_with_a_maximu_ccff22": "पहिले ग्राहक पुष्टि गर्नुहोस्। 100 पोइन्ट बराबर NPR 100 हुन्छ र बिलको बढीमा 50% सम्म रिडिम गर्न सकिन्छ।",
+  "customer_phone_number_e898bb": "ग्राहकको फोन नम्बर",
+  "verify_customer_f3c2c0": "ग्राहक पुष्टि गर्नुहोस्",
+  "customer_verified_60dc6d": "ग्राहक पुष्टि भयो",
+  "available_balance_adba40": "उपलब्ध मौज्दात",
+  "backend_balance_will_appear_here_af1c1f": "ब्यालेन्स यहाँ देखिनेछ",
+  "bill_total_npr_39dd42": "बिल जम्मा (NPR)",
+  "points_to_redeem_134b22": "रिडिम गर्ने पोइन्ट",
+  "confirm_redemption_5283f2": "रिडिम पुष्टि गर्नुहोस्"
+}

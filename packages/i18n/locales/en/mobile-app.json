@@ -1,0 +1,22 @@
+{
+  "we_couldn_t_load_your_health_overview_12cfc5": "We couldn't load your health overview.",
+  "mayahealth_member_7d8348": "MayaHealth member",
+  "maya_health_logo_defa9f": "Maya Health logo",
+  "your_care_space_b284a6": "Your care space",
+  "good_morning_value_f7df88": "Good morning, {v0}",
+  "your_health_information_thoughtfully_together_05f34a": "Your health information, thoughtfully together.",
+  "mayaid_fe0e92": "MAYAID",
+  "hide_my_id_da2553": "Hide my ID",
+  "show_my_id_f84559": "Show my ID",
+  "hide_id_784d5e": "Hide ID",
+  "show_id_81aa1c": "Show ID",
+  "your_health_overview_83d8e8": "Your health overview",
+  "records_e51c55": "Records",
+  "medicines_3e833b": "Medicines",
+  "allergies_276d0e": "Allergies",
+  "recent_activity_72d561": "Recent activity",
+  "value_records_26f499": "{v0, plural, one {# record} other {# records}}",
+  "health_record_a9637a": "Health record",
+  "your_recent_health_activity_will_appear_here_d9b8e7": "Your recent health activity will appear here.",
+  "show_this_code_to_securely_identify_your_mayahealth_profile_ddc970": "Show this code to securely identify your MayaHealth profile."
+}

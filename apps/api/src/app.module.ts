@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { validateEnvironment } from './prescription.config.js';
 
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -9,13 +12,18 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { AiModule } from './modules/ai/ai.module.js';
+import { StaffAuthModule } from './modules/staff/staff-auth.module.js';
 
 @Module({
-imports: [
-  ConfigModule.forRoot({
-    isGlobal: true,
-    envFilePath: '../../.env',
-  }),
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validate: validateEnvironment,
+      envFilePath: [
+        join(dirname(fileURLToPath(import.meta.url)), '../.env'),
+        '/vercel/share/.env.project',
+      ],
+    }),
 
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
@@ -29,6 +37,7 @@ imports: [
     AuthModule,
     HealthModule,
     AiModule,
+    StaffAuthModule,
   ],
 
   controllers: [AppController],

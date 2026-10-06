@@ -1,0 +1,17 @@
+{
+  "medication_36da83": "औषधि",
+  "taking_now_fdfb4a": "अहिले लिइरहनुभएको",
+  "view_all_931e1a": "सबै हेर्नुहोस्",
+  "no_dosage_details_b2c858": "मात्राको विवरण छैन",
+  "ongoing_2e0254": "निरन्तर",
+  "no_medications_added_yet_ee0208": "अहिलेसम्म औषधि थपिएको छैन।",
+  "loyalty_e2b312": "निष्ठा",
+  "silver_member_1e459d": "सिल्भर सदस्य",
+  "660_points_to_gold_where_your_partner_discount_rises_to_20_f0dc33": "Gold तह पुग्न 660 पोइन्ट चाहिन्छ। त्यस तहमा साझेदारको छुट 20% हुन्छ।",
+  "family_4efb6c": "परिवार",
+  "value_linked_membervalue_22ca78": "{count, plural, one {# जोडिएको सदस्य} other {# जोडिएका सदस्यहरू}}",
+  "linked_value_abb6e7": "जोडिएका: {v0}",
+  "you_haven_t_linked_any_family_members_yet_d40844": "तपाईंले अहिलेसम्म परिवारका सदस्य जोड्नुभएको छैन।",
+  "link_another_family_member_d5ebfb": "परिवारको अर्को सदस्य जोड्नुहोस्",
+  "your_health_information_is_encrypted_and_private_mayahealth_never_16ebd9": "तपाईंको स्वास्थ्य जानकारी गोप्य र इन्क्रिप्ट गरिएको छ। MayaHealth ले तपाईंको सहमतिबिना जानकारी साझा गर्दैन।"
+}

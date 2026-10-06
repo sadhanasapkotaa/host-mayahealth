@@ -1,0 +1,20 @@
+{
+  "medication_36da83": "औषधि",
+  "food_35b259": "खाना",
+  "other_6e6a6f": "अन्य",
+  "english_649df0": "अङ्ग्रेजी",
+  "full_name_eeb692": "पूरा नाम",
+  "email_address_c94d31": "इमेल ठेगाना",
+  "preferred_language_1c7b0d": "रुचाइएको भाषा",
+  "blood_group_d30510": "रक्त समूह",
+  "select_blood_group_fa5ac3": "रक्त समूह छान्नुहोस्",
+  "allergies_276d0e": "एलर्जीहरू",
+  "e_g_penicillin_05b2d5": "जस्तै, Penicillin",
+  "e_g_peanuts_0cf222": "जस्तै, बदाम",
+  "e_g_latex_c625f4": "जस्तै, लेटेक्स",
+  "add_61cc55": "थप्नुहोस्",
+  "remove_value_a31c68": "{v0} हटाउनुहोस्",
+  "remove_e96390": "हटाउनुहोस्",
+  "save_changes_179359": "परिवर्तन सुरक्षित गर्नुहोस्",
+  "profile_updated_971353": "प्रोफाइल अद्यावधिक भयो"
+}

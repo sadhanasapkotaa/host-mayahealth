@@ -1,0 +1,22 @@
+{
+  "name": "@mayahealth/theme",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./fonts": "./src/fonts.ts",
+    "./components": "./src/components.tsx",
+    "./tokens": "./src/tokens.ts",
+    "./css": "./src/theme.css",
+    "./tailwind-preset": "./src/tailwind-preset.ts"
+  },
+  "dependencies": {
+    "@mayahealth/brand-assets": "workspace:*",
+    "react": "19.2.3",
+    "react-native": "0.86.3"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.2"
+  }
+}

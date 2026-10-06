@@ -1,3 +1,5 @@
+"use client";
+import { LocalizedValue, useLanguage } from "@/components/language/language-provider";
 import * as React from "react"
 import { cn } from "cn"
 
@@ -5,10 +7,11 @@ import { Button } from "@/components/ui/button"
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
 
 function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
+  const { localize } = useLanguage();
   return (
     <nav
       role="navigation"
-      aria-label="pagination"
+      aria-label={localize("web-pagination:pagination_31fbb9")}
       data-slot="pagination"
       className={cn("mx-auto flex w-full justify-center", className)}
       {...props}
@@ -64,35 +67,37 @@ function PaginationLink({
 
 function PaginationPrevious({
   className,
-  text = "Previous",
+  text = "common:previous",
   ...props
 }: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+  const { localize } = useLanguage();
   return (
     <PaginationLink
-      aria-label="Go to previous page"
+      aria-label={localize("web-pagination:go_to_previous_page_8d993b")}
       size="default"
       className={cn("pl-1.5!", className)}
       {...props}
     >
       <ChevronLeftIcon data-icon="inline-start" />
-      <span className="hidden sm:block">{text}</span>
+      <span className="hidden sm:block"><LocalizedValue value={text} /></span>
     </PaginationLink>
   )
 }
 
 function PaginationNext({
   className,
-  text = "Next",
+  text = "common:next",
   ...props
 }: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+  const { localize } = useLanguage();
   return (
     <PaginationLink
-      aria-label="Go to next page"
+      aria-label={localize("web-pagination:go_to_next_page_fd7164")}
       size="default"
       className={cn("pr-1.5!", className)}
       {...props}
     >
-      <span className="hidden sm:block">{text}</span>
+      <span className="hidden sm:block"><LocalizedValue value={text} /></span>
       <ChevronRightIcon data-icon="inline-end" />
     </PaginationLink>
   )
@@ -114,7 +119,7 @@ function PaginationEllipsis({
     >
       <MoreHorizontalIcon
       />
-      <span className="sr-only">More pages</span>
+      <span className="sr-only"><LocalizedValue value="web-pagination:more_pages_1fd2b5" /></span>
     </span>
   )
 }

@@ -1,0 +1,24 @@
+{
+  "name": "@mayahealth/types",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./prescription": {
+      "types": "./src/prescription.d.ts",
+      "default": "./src/prescription.js"
+    },
+    ".": "./src/index.ts",
+    "./customer": "./src/customer.ts",
+    "./pharmacist": "./src/pharmacist.ts",
+    "./visit": {
+      "types": "./src/visit.d.ts",
+      "default": "./src/visit.js"
+    },
+    "./family": "./src/family.ts",
+    "./medication": "./src/medication.ts"
+  },
+  "dependencies": {
+    "zod": "4.6.5"
+  }
+}

@@ -21,7 +21,7 @@ export type AllergyType = (typeof ALLERGY_TYPES)[number];
 
 @Schema({ _id: false })
 export class Allergy {
-  @Prop({ required: true, enum: ALLERGY_TYPES })
+  @Prop({ type: String, required: true, enum: ALLERGY_TYPES })
   type: AllergyType;
 
   @Prop({ required: true, trim: true })
@@ -35,6 +35,35 @@ export const AllergySchema = SchemaFactory.createForClass(Allergy);
   collection: 'members',
 })
 export class Member {
+  @Prop({ unique: true, sparse: true })
+  enrollmentRequestId?: string;
+
+  @Prop()
+  enrollmentPharmacyId?: string;
+
+  @Prop()
+  enrollmentStaffId?: string;
+
+  @Prop()
+  consentAcceptedAt?: Date;
+
+  @Prop({ default: false })
+  phoneVerified: boolean;
+
+  @Prop({ type: Object, default: {} })
+  currentVitals?: import('@mayahealth/types/customer').CurrentVitals;
+
+  @Prop({ type: Object })
+  enrollmentVitals?: {
+    systolic?: number;
+    diastolic?: number;
+    pulse?: number;
+    randomBloodSugar?: number;
+    weight?: number;
+    spo2?: number;
+    measuredAt: Date;
+  };
+
   @Prop({
     required: true,
     unique: true,
@@ -50,13 +79,20 @@ export class Member {
   fullName: string;
 
   @Prop({
-    required: true,
     unique: true,
-    lowercase: true,
+    sparse: true,
     trim: true,
     index: true,
   })
-  email: string;
+  phone_number?: string;
+
+  @Prop({
+    lowercase: true,
+    trim: true,
+    unique: true,
+    sparse: true,
+  })
+  email?: string;
 
   @Prop({
     required: true,
@@ -70,7 +106,7 @@ export class Member {
   })
   preferredLanguage: 'en' | 'ne';
 
-  @Prop({ enum: BLOOD_GROUPS })
+  @Prop({ type: String, enum: BLOOD_GROUPS })
   bloodGroup?: BloodGroup;
 
   @Prop({ type: [AllergySchema], default: [] })
@@ -90,6 +126,9 @@ export class Member {
 
   @Prop({ trim: true })
   phone?: string;
+
+  @Prop({ trim: true })
+  address?: string;
 
   @Prop({ type: Date })
   dateOfBirth?: Date;

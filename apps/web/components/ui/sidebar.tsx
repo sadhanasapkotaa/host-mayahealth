@@ -1,4 +1,5 @@
-"use client"
+"use client";
+import { LocalizedValue, useLanguage } from "@/components/language/language-provider";
 
 import * as React from "react"
 import { mergeProps } from "@base-ui/react/merge-props"
@@ -143,7 +144,7 @@ function SidebarProvider({
         )}
         {...props}
       >
-        {children}
+        <LocalizedValue value={children} />
       </div>
     </SidebarContext.Provider>
   )
@@ -174,7 +175,7 @@ function Sidebar({
         )}
         {...props}
       >
-        {children}
+        <LocalizedValue value={children} />
       </div>
     )
   }
@@ -196,10 +197,10 @@ function Sidebar({
           side={side}
         >
           <SheetHeader className="sr-only">
-            <SheetTitle>Sidebar</SheetTitle>
-            <SheetDescription>Displays the mobile sidebar.</SheetDescription>
+            <SheetTitle><LocalizedValue value="web-sidebar:sidebar_f5171c" /></SheetTitle>
+            <SheetDescription><LocalizedValue value="web-sidebar:displays_the_mobile_sidebar_5800c6" /></SheetDescription>
           </SheetHeader>
-          <div className="flex h-full w-full flex-col">{children}</div>
+          <div className="flex h-full w-full flex-col"><LocalizedValue value={children} /></div>
         </SheetContent>
       </Sheet>
     )
@@ -244,7 +245,7 @@ function Sidebar({
           data-slot="sidebar-inner"
           className="flex size-full flex-col bg-sidebar group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:shadow-sm group-data-[variant=floating]:ring-1 group-data-[variant=floating]:ring-sidebar-border"
         >
-          {children}
+          <LocalizedValue value={children} />
         </div>
       </div>
     </div>
@@ -272,22 +273,23 @@ function SidebarTrigger({
       {...props}
     >
       <PanelLeftIcon />
-      <span className="sr-only">Toggle Sidebar</span>
+      <span className="sr-only"><LocalizedValue value="web-sidebar:toggle_sidebar_dffc47" /></span>
     </Button>
   )
 }
 
 function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
+  const { localize } = useLanguage();
   const { toggleSidebar } = useSidebar()
 
   return (
     <button
       data-sidebar="rail"
       data-slot="sidebar-rail"
-      aria-label="Toggle Sidebar"
+      aria-label={localize("web-sidebar:toggle_sidebar_dffc47")}
       tabIndex={-1}
       onClick={toggleSidebar}
-      title="Toggle Sidebar"
+      title={localize("web-sidebar:toggle_sidebar_dffc47")}
       className={cn(
         "absolute inset-y-0 z-20 hidden w-4 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2",
         "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
@@ -539,7 +541,7 @@ function SidebarMenuButton({
 
   return (
     <Tooltip>
-      {comp}
+      <LocalizedValue value={comp} />
       <TooltipContent
         side="right"
         align="center"
@@ -616,12 +618,12 @@ function SidebarMenuSkeleton({
       className={cn("flex h-8 items-center gap-2 rounded-md px-2", className)}
       {...props}
     >
-      {showIcon && (
+      <LocalizedValue value={showIcon && (
         <Skeleton
           className="size-4 rounded-md"
           data-sidebar="menu-skeleton-icon"
         />
-      )}
+      )} />
       <Skeleton
         className="h-4 max-w-(--skeleton-width) flex-1"
         data-sidebar="menu-skeleton-text"

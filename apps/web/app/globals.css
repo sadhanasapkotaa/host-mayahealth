@@ -1,32 +1,28 @@
 @import "tailwindcss";
 
-:root {
-  --background: #f6f9f6;
-  --foreground: #18322d;
-  --card: #fff;
-  --card-foreground: #18322d;
-  --primary: #117b68;
-  --primary-foreground: #fff;
-  --secondary: #e5f1ec;
-  --muted-foreground: #71807c;
-  --border: #d6e4df;
-  --destructive: #b34b4b;
-  --radius: 1.35rem;
-}
+@import "../../../packages/theme/src/theme.css";
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --color-destructive: var(--destructive);
-  --font-sans: Arial, Helvetica, sans-serif;
-  --font-serif: Georgia, serif;
+  --color-destructive-foreground: var(--destructive-foreground);
+  --font-sans: var(--font-gilroy), var(--font-devanagari), Arial, Helvetica, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -37,14 +33,8 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-gilroy), var(--font-devanagari), Arial, Helvetica, sans-serif;
 }
-
-/* =========================
-   FORM FIELDS
-   Keep these exactly like
-   the previous implementation
-   ========================= */
 
 .field {
   width: 100%;
@@ -58,12 +48,8 @@ body {
 
 .field:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px #137a6720;
+  box-shadow: 0 0 0 3px var(--focus);
 }
-
-/* =========================
-   TOP BAR
-   ========================= */
 
 .topbar {
   height: 4.05rem;
@@ -72,7 +58,7 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 0 2.5rem;
-  background: #f8faf8;
+  background: var(--card);
 }
 
 .topbar-actions {
@@ -112,31 +98,6 @@ body {
   font-size: 0.8rem;
 }
 
-/* =========================
-   BRAND
-   ========================= */
-
-.brand-mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 999px;
-  background: var(--primary);
-}
-
-.brand-mark span {
-  width: 0.42rem;
-  height: 0.42rem;
-  border-radius: 999px;
-  background: #d9eee6;
-}
-
-/* =========================
-   AVATAR
-   ========================= */
-
 .avatar {
   display: flex;
   align-items: center;
@@ -150,10 +111,6 @@ body {
   color: var(--primary);
 }
 
-/* =========================
-   TYPOGRAPHY
-   ========================= */
-
 .eyebrow {
   font-size: 0.66rem;
   font-weight: 700;
@@ -161,10 +118,6 @@ body {
   text-transform: uppercase;
   color: var(--muted-foreground);
 }
-
-/* =========================
-   SIDEBAR
-   ========================= */
 
 .care-sidebar {
   width: 16rem;
@@ -178,7 +131,7 @@ body {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  border-radius: 0.50rem;
+  border-radius: 0.5rem;
   padding: 0.7rem 0.75rem;
   color: var(--muted-foreground);
   font-size: 0.875rem;
@@ -210,17 +163,9 @@ body {
   padding: 1.25rem;
 }
 
-/* =========================
-   DASHBOARD INTRO
-   ========================= */
-
 .dashboard-intro {
   margin-bottom: 2.6rem;
 }
-
-/* =========================
-   HERO
-   ========================= */
 
 .hero-card {
   position: relative;
@@ -228,9 +173,9 @@ body {
   min-height: 25rem;
   overflow: hidden;
   border-radius: 1.5rem;
-  background: #c5ecdf;
+  background: var(--accent-soft);
   padding: 3.5rem 3rem;
-  box-shadow: 0 1rem 2rem -1.5rem #2a6454;
+  box-shadow: 0 1rem 2rem -1.5rem var(--primary);
 }
 
 .hero-copy {
@@ -251,7 +196,7 @@ body {
   align-items: center;
   gap: 0.8rem;
   border-radius: 999px;
-  background: #f9fffc;
+  background: var(--card);
   padding: 0.42rem 0.6rem 0.42rem 1.2rem;
 }
 
@@ -289,7 +234,7 @@ body {
 .orbit-ring {
   position: absolute;
   inset: 0;
-  border: 1px solid #8bcebd;
+  border: 1px solid var(--shadow);
   border-radius: 999px;
 }
 
@@ -313,15 +258,11 @@ body {
   height: 6rem;
   border-radius: 999px;
   background: var(--primary);
-  color: white;
-  font-family: Georgia, serif;
+  color: var(--background);
+  font-family: var(--font-gilroy), var(--font-devanagari), Arial, Helvetica, sans-serif;
   font-size: 2.2rem;
-  box-shadow: 0 0 0 1rem #a8dfcf;
+  box-shadow: 0 0 0 1rem var(--accent);
 }
-
-/* =========================
-   DASHBOARD SECTIONS
-   ========================= */
 
 .dashboard-section {
   margin-top: 3.6rem;
@@ -335,10 +276,6 @@ body {
   gap: 1rem;
 }
 
-/* =========================
-   STATS
-   ========================= */
-
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -350,17 +287,13 @@ body {
   border: 1px solid var(--border);
   border-radius: 1.35rem;
   background: var(--card);
-  box-shadow: 0 0.7rem 1.5rem -1.5rem #31584d;
+  box-shadow: 0 0.7rem 1.5rem -1.5rem var(--primary);
 }
 
 .stat-card {
   padding: 1.4rem 1.5rem;
   min-height: 10.6rem;
 }
-
-/* =========================
-   CONTENT GRID
-   ========================= */
 
 .dashboard-content-grid {
   display: grid;
@@ -405,7 +338,7 @@ body {
   height: 0.6rem;
   border-radius: 999px;
   background: var(--primary);
-  box-shadow: 0 0 0 0.3rem #dff1ea;
+  box-shadow: 0 0 0 0.3rem var(--accent-soft);
 }
 
 .timeline-meta {
@@ -429,10 +362,6 @@ body {
   letter-spacing: 0.08em;
 }
 
-/* =========================
-   LOWER DASHBOARD
-   ========================= */
-
 .dashboard-lower-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -443,17 +372,13 @@ body {
   grid-column: 1 / -1;
 }
 
-/* =========================
-   LOYALTY
-   ========================= */
-
 .loyalty-card {
   overflow: hidden;
   padding: 0;
 }
 
 .loyalty-top {
-  background: #e0f1eb;
+  background: var(--accent-soft);
   padding: 1.8rem;
 }
 
@@ -464,7 +389,7 @@ body {
 .progress-track {
   height: 0.5rem;
   border-radius: 999px;
-  background: #e9f0ed;
+  background: var(--border);
 }
 
 .progress-track span {
@@ -474,10 +399,6 @@ body {
   border-radius: inherit;
   background: var(--primary);
 }
-
-/* =========================
-   MEDICATION
-   ========================= */
 
 .medication-list {
   display: flex;
@@ -492,18 +413,14 @@ body {
   justify-content: space-between;
   gap: 1rem;
   border-radius: 1.1rem;
-  background: #edf3f0;
+  background: var(--background);
   padding: 1rem;
 }
 
 .medicine-alert {
   font-size: 0.72rem;
-  color: #bd514a;
+  color: var(--destructive);
 }
-
-/* =========================
-   FAMILY
-   ========================= */
 
 .member-bubbles {
   display: flex;
@@ -529,10 +446,6 @@ body {
   background: transparent;
 }
 
-/* =========================
-   ASK MAYA
-   ========================= */
-
 .ask-input {
   display: flex;
   align-items: center;
@@ -541,7 +454,7 @@ body {
   margin-top: 1.5rem;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: #edf3f0;
+  background: var(--background);
   padding: 0.7rem 0.7rem 0.7rem 1.2rem;
   font-size: 0.78rem;
   color: var(--muted-foreground);
@@ -555,12 +468,8 @@ body {
   height: 2.3rem;
   border-radius: 999px;
   background: var(--primary);
-  color: white;
+  color: var(--background);
 }
-
-/* =========================
-   FOOTER
-   ========================= */
 
 .trust-footer {
   display: flex;
@@ -591,10 +500,6 @@ body {
   font-size: 0.7rem;
 }
 
-/* =========================
-   MOBILE NAV
-   ========================= */
-
 .mobile-nav {
   position: fixed;
   inset: auto 0 0;
@@ -606,10 +511,6 @@ body {
   padding: 0.75rem;
   font-size: 0.7rem;
 }
-
-/* =========================
-   RESPONSIVE
-   ========================= */
 
 @media (max-width: 900px) {
   .topbar {
@@ -646,9 +547,9 @@ body {
     display: none;
   }
 
-  .language-toggle {
-    display: none;
-  }
+  .language-toggle { display: flex; }
+  .topbar img { width: 140px; height: auto; }
+  .topbar-actions { gap: 8px; }
 
   .hero-card {
     padding: 2rem 1.5rem;
@@ -699,10 +600,6 @@ body {
   }
 }
 
-/* =========================
-   MAYA PHYSICAL CARD MODAL
-   ========================= */
-
 .maya-card-modal-overlay {
   position: fixed;
   inset: 0;
@@ -711,30 +608,21 @@ body {
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: rgba(24, 50, 45, 0.45);
+  background: var(--overlay);
 }
-
-
-/* =========================
-   PHYSICAL CARD
-   ========================= */
 
 .maya-physical-card {
   position: relative;
   width: 360px;
   max-width: 100%;
-  overflow: hidden;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--card);
   color: var(--foreground);
-  box-shadow: 0 1.25rem 2.5rem -1rem rgba(24, 50, 45, 0.22);
+  box-shadow: 0 1.25rem 2.5rem -1rem var(--shadow);
 }
-
-
-/* =========================
-   CLOSE BUTTON
-   ========================= */
 
 .maya-physical-card-close {
   position: absolute;
@@ -749,10 +637,10 @@ body {
   width: 28px;
   height: 28px;
 
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid var(--card);
   border-radius: 999px;
 
-  background: rgba(255, 255, 255, 0.9);
+  background: var(--card);
   color: var(--foreground);
 
   cursor: pointer;
@@ -767,24 +655,17 @@ body {
   transform: scale(1.05);
 }
 
-
-/* =========================
-   CARD HEADER / BRAND BAND
-   ========================= */
-
 .maya-physical-card-band {
   padding: 1rem 1.25rem 2.5rem;
   background: var(--primary);
   color: var(--primary-foreground);
 }
 
-
 .maya-physical-card-brand {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
-
 
 .maya-physical-card-logo {
   display: flex;
@@ -796,19 +677,17 @@ body {
 
   border-radius: 8px;
 
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--card);
   color: var(--primary-foreground);
 
   font-size: 14px;
   font-weight: 700;
 }
 
-
 .maya-physical-card-brand-name {
   font-size: 14px;
   font-weight: 700;
 }
-
 
 .maya-physical-card-tag {
   margin: 4px 0 0;
@@ -822,11 +701,6 @@ body {
   opacity: 0.75;
 }
 
-
-/* =========================
-   INFORMATION PANEL
-   ========================= */
-
 .maya-physical-card-panel {
   position: relative;
 
@@ -838,20 +712,14 @@ body {
 
   background: var(--card);
 
-  box-shadow: 0 0.7rem 1.5rem -1.5rem rgba(49, 88, 77, 0.35);
+  box-shadow: 0 0.7rem 1.5rem -1.5rem var(--shadow);
 }
-
-
-/* =========================
-   PATIENT / MEMBER HEADER
-   ========================= */
 
 .maya-physical-card-top {
   display: flex;
   align-items: flex-start;
   gap: 14px;
 }
-
 
 .maya-physical-card-avatar {
   display: flex;
@@ -872,7 +740,6 @@ body {
   font-weight: 700;
 }
 
-
 .maya-physical-card-name {
   margin: 0;
 
@@ -882,7 +749,6 @@ body {
   font-weight: 700;
   line-height: 1.3;
 }
-
 
 .maya-physical-card-id {
   margin: 3px 0 0;
@@ -896,11 +762,6 @@ body {
   letter-spacing: 0.08em;
 }
 
-
-/* =========================
-   DETAILS
-   ========================= */
-
 .maya-physical-card-details {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -912,7 +773,6 @@ body {
 
   border-top: 1px solid var(--border);
 }
-
 
 .maya-physical-card-details dt {
   display: flex;
@@ -927,7 +787,6 @@ body {
   font-weight: 600;
 }
 
-
 .maya-physical-card-details dd {
   margin: 3px 0 0;
 
@@ -937,15 +796,9 @@ body {
   font-weight: 500;
 }
 
-
 .maya-physical-card-detail-full {
   grid-column: 1 / -1;
 }
-
-
-/* =========================
-   FOOTER
-   ========================= */
 
 .maya-physical-card-footer {
   display: flex;
@@ -954,11 +807,6 @@ body {
 
   padding: 16px 20px 20px;
 }
-
-
-/* =========================
-   QR CODE
-   ========================= */
 
 .maya-physical-card-qr {
   display: flex;
@@ -979,11 +827,6 @@ body {
   font-size: 28px;
 }
 
-
-/* =========================
-   FOOTER NOTE
-   ========================= */
-
 .maya-physical-card-note {
   margin: 0;
 
@@ -992,11 +835,6 @@ body {
   font-size: 12px;
   line-height: 1.5;
 }
-
-
-/* =========================
-   MOBILE
-   ========================= */
 
 @media (max-width: 600px) {
   .maya-card-modal-overlay {
@@ -1018,7 +856,6 @@ body {
     padding-right: 16px;
   }
 }
-
 
 .medication-actions {
   display: flex;
@@ -1082,4 +919,52 @@ body {
   color: var(--destructive);
   font-size: 0.8rem;
   font-weight: 700;
+}
+
+.topbar {
+  min-height: 75px;
+  height: auto;
+  padding: var(--space-four) var(--space-six);
+  background: var(--brand);
+  color: var(--brand-foreground);
+  border-color: var(--brand-border);
+}
+.topbar .language-toggle { color: var(--brand-muted); border-color: var(--brand-border); }
+.topbar .language-toggle button { color: var(--brand-foreground); }
+.topbar .language-toggle button[aria-pressed="true"] { background: var(--action); color: var(--action-foreground); }
+.topbar .avatar { background: var(--action); color: var(--action-foreground); }
+.care-sidebar { background: var(--brand); border-color: var(--brand-border); }
+.care-sidebar .eyebrow { color: var(--brand-muted); }
+.nav-item { color: var(--brand-muted); }
+.nav-item:hover { background: var(--brand-border); color: var(--brand-foreground); }
+.nav-item-active, .nav-item-active:hover { background: var(--action); color: var(--action-foreground); }
+.support-card { background: var(--brand-border); color: var(--brand-foreground); }
+.support-card .text-muted-foreground { color: var(--brand-muted); }
+.support-card .text-primary { color: var(--brand-foreground); }
+.hero-card, .loyalty-top { background: var(--brand); color: var(--brand-foreground); }
+.hero-card .eyebrow, .hero-card .text-foreground\/70, .loyalty-top .eyebrow { color: var(--brand-muted); }
+.hero-card h2 { color: var(--brand-foreground); }
+.hero-card a { color: var(--brand-foreground); }
+.hero-card .orbit-ring { border-color: var(--brand-border); }
+.hero-card .orbit-core { background: var(--action); color: var(--action-foreground); box-shadow: 0 0 0 1rem var(--brand-border); }
+.button-primary { background: var(--action); color: var(--action-foreground); }
+.button-primary:hover { filter: brightness(0.96); }
+.support-card, .badge, .avatar { overflow-wrap: anywhere; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.topbar button:focus-visible, .care-sidebar a:focus-visible { outline-color: var(--action); }
+::selection { background: var(--selected); color: var(--foreground); }
+* { scrollbar-color: var(--border) var(--background); }
+
+html[lang="ne"] body {
+  line-height: 1.65;
+}
+
+html[lang="ne"] :is(button, label, a, th, h1, h2, h3, p, span) {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+html[lang="ne"] :is(button, th, label) {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

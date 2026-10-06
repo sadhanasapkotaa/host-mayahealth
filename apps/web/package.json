@@ -3,13 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint && node ../../scripts/check-theme.mjs apps/web",
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
+    "@mayahealth/brand-assets": "workspace:*",
+    "@mayahealth/i18n": "workspace:*",
+    "@mayahealth/theme": "workspace:*",
     "@shadcn/react": "^0.3.1",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
@@ -23,13 +27,15 @@
     "react": "19.2.8",
     "react-day-picker": "^10.0.1",
     "react-dom": "19.2.8",
+    "react-i18next": "17.0.15",
     "react-icons": "^5.7.0",
     "react-markdown": "^10.1.0",
     "react-resizable-panels": "^4.12.4",
     "recharts": "3.8.0",
     "remark-gfm": "^4.0.1",
     "shadcn": "^4.21.0",
-    "tw-animate-css": "^1.4.0"
+    "tw-animate-css": "^1.4.0",
+    "@mayahealth/types": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

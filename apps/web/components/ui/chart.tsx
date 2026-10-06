@@ -1,4 +1,7 @@
-"use client"
+"use client";
+import { message as uiMessage } from "@mayahealth/i18n/core";
+import { LocalizedValue, useLanguage } from "@/components/language/language-provider";
+import { formatNumber } from "@mayahealth/i18n/core";
 
 import * as React from "react"
 import { cn } from "cn"
@@ -64,7 +67,7 @@ function ChartContainer({
         data-slot="chart"
         data-chart={chartId}
         className={cn(
-          "flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden",
+          "flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector]:stroke-transparent [&_.recharts-surface]:outline-hidden",
           className
         )}
         {...props}
@@ -73,7 +76,7 @@ function ChartContainer({
         <RechartsPrimitive.ResponsiveContainer
           initialDimension={initialDimension}
         >
-          {children}
+          <LocalizedValue value={children} />
         </RechartsPrimitive.ResponsiveContainer>
       </div>
     </ChartContext.Provider>
@@ -101,7 +104,7 @@ ${colorConfig
     const color =
       itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ??
       itemConfig.color
-    return color ? `  --color-${key}: ${color};` : null
+    return color ? uiMessage("web-chart:color_value_value_d454cd", { v0: key, v1: color }) : null
   })
   .join("\n")}
 }
@@ -144,6 +147,7 @@ function ChartTooltipContent({
     "accessibilityLayer"
   >) {
   const { config } = useChart()
+  const { language } = useLanguage();
 
   const tooltipLabel = React.useMemo(() => {
     if (hideLabel || !payload?.length) {
@@ -161,7 +165,7 @@ function ChartTooltipContent({
     if (labelFormatter) {
       return (
         <div className={cn("font-medium", labelClassName)}>
-          {labelFormatter(value, payload)}
+          <LocalizedValue value={labelFormatter(value, payload)} />
         </div>
       )
     }
@@ -170,7 +174,7 @@ function ChartTooltipContent({
       return null
     }
 
-    return <div className={cn("font-medium", labelClassName)}>{value}</div>
+    return <div className={cn("font-medium", labelClassName)}><LocalizedValue value={value} /></div>
   }, [
     label,
     labelFormatter,
@@ -194,9 +198,9 @@ function ChartTooltipContent({
         className
       )}
     >
-      {!nestLabel ? tooltipLabel : null}
+      <LocalizedValue value={!nestLabel ? tooltipLabel : null} />
       <div className="grid gap-1.5">
-        {payload
+        <LocalizedValue value={payload
           .filter((item) => item.type !== "none")
           .map((item, index) => {
             const key = `${nameKey ?? item.name ?? item.dataKey ?? "value"}`
@@ -211,11 +215,11 @@ function ChartTooltipContent({
                   indicator === "dot" && "items-center"
                 )}
               >
-                {formatter && item?.value !== undefined && item.name ? (
+                <LocalizedValue value={formatter && item?.value !== undefined && item.name ? (
                   formatter(item.value, item.name, item, index, item.payload)
                 ) : (
                   <>
-                    {itemConfig?.icon ? (
+                    <LocalizedValue value={itemConfig?.icon ? (
                       <itemConfig.icon />
                     ) : (
                       !hideIndicator && (
@@ -238,7 +242,7 @@ function ChartTooltipContent({
                           }
                         />
                       )
-                    )}
+                    )} />
                     <div
                       className={cn(
                         "flex flex-1 justify-between leading-none",
@@ -246,24 +250,24 @@ function ChartTooltipContent({
                       )}
                     >
                       <div className="grid gap-1.5">
-                        {nestLabel ? tooltipLabel : null}
+                        <LocalizedValue value={nestLabel ? tooltipLabel : null} />
                         <span className="text-muted-foreground">
-                          {itemConfig?.label ?? item.name}
+                          <LocalizedValue value={itemConfig?.label ?? item.name} />
                         </span>
                       </div>
-                      {item.value != null && (
+                      <LocalizedValue value={item.value != null && (
                         <span className="font-mono font-medium text-foreground tabular-nums">
-                          {typeof item.value === "number"
-                            ? item.value.toLocaleString()
-                            : String(item.value)}
+                          <LocalizedValue value={typeof item.value === "number"
+                            ? formatNumber(item.value, language)
+                            : String(item.value)} />
                         </span>
-                      )}
+                      )} />
                     </div>
                   </>
-                )}
+                )} />
               </div>
             )
-          })}
+          })} />
       </div>
     </div>
   )
@@ -295,7 +299,7 @@ function ChartLegendContent({
         className
       )}
     >
-      {payload
+      <LocalizedValue value={payload
         .filter((item) => item.type !== "none")
         .map((item, index) => {
           const key = `${nameKey ?? item.dataKey ?? "value"}`
@@ -308,7 +312,7 @@ function ChartLegendContent({
                 "flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3 [&>svg]:text-muted-foreground"
               )}
             >
-              {itemConfig?.icon && !hideIcon ? (
+              <LocalizedValue value={itemConfig?.icon && !hideIcon ? (
                 <itemConfig.icon />
               ) : (
                 <div
@@ -317,11 +321,11 @@ function ChartLegendContent({
                     backgroundColor: item.color,
                   }}
                 />
-              )}
-              {itemConfig?.label}
+              )} />
+              <LocalizedValue value={itemConfig?.label} />
             </div>
           )
-        })}
+        })} />
     </div>
   )
 }

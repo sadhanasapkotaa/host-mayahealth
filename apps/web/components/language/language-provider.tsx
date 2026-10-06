@@ -1,101 +1,76 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, type ComponentProps, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { I18nextProvider } from "react-i18next";
+import { createI18n, isLanguage, localize as translate, type AppLanguage } from "@mayahealth/i18n/core";
+import { api, tokenStore } from "@/lib/api/client";
+import { getMember, updateStoredMember } from "@/lib/auth/session";
+import type { Member } from "@/types";
 
-type Language = "en" | "ne";
-
-type LanguageContextValue = {
-  language: Language;
-  setLanguage: (language: Language) => void;
+const LanguageContext = createContext<{
+  language: AppLanguage;
+  setLanguage: (language: AppLanguage) => void;
+  localize: (value: string | undefined) => string;
   isNepali: boolean;
-};
+} | null>(null);
 
-const LanguageContext = createContext<LanguageContextValue | null>(null);
-
-const translations: Record<string, string> = {
-  "Your care space": "तपाईंको स्वास्थ्य सेवा",
-  "Health records": "स्वास्थ्य अभिलेख",
-  Medications: "औषधिहरू",
-  Family: "परिवार",
-  Rewards: "पुरस्कारहरू",
-  "Ask Maya": "मायालाई सोध्नुहोस्",
-  Settings: "सेटिङहरू",
-  "Need a hand?": "सहयोग चाहिन्छ?",
-  "Contact support →": "सहयोगमा सम्पर्क गर्नुहोस् →",
-  "Sign out": "साइन आउट",
-  "Good morning,": "शुभ प्रभात,",
-  "Your MayaHealth, thoughtfully organized in one secure place.":
-    "तपाईंको MayaHealth, सुरक्षित स्थानमा व्यवस्थित रूपमा।",
-  "At a glance": "एक नजरमा",
-  "Your care history": "तपाईंको स्वास्थ्य इतिहास",
-  Medication: "औषधि",
-  "Taking now": "अहिले लिइरहनुभएको",
-  "View all": "सबै हेर्नुहोस्",
-  "4 days left": "४ दिन बाँकी",
-  Ongoing: "निरन्तर",
-  Loyalty: "निष्ठा",
-  "Silver member": "सिल्भर सदस्य",
-  "3 linked members": "३ जोडिएका सदस्य",
-  "Privacy & trust": "गोपनीयता र विश्वास",
-};
-
-const originalTextCache = new WeakMap<Text, string>();
-
-function translateText(text: string, language: Language) {
-  if (language === "en") return text;
-  return translations[text.trim()] ?? text;
-}
-
-function translateDocument(language: Language) {
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  const nodes: Text[] = [];
-  let node: Node | null;
-  while ((node = walker.nextNode())) nodes.push(node as Text);
-  for (const textNode of nodes) {
-    if (
-      textNode.parentElement?.closest("script, style, input, textarea, select")
-    )
-      continue;
-    if (!originalTextCache.has(textNode)) {
-      originalTextCache.set(textNode, textNode.textContent ?? "");
-    }
-    const original = originalTextCache.get(textNode) ?? "";
-    const translated = translateText(original, language);
-    if (textNode.textContent !== translated) textNode.textContent = translated;
-  }
-}
-
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguage] = useState<Language>("en");
+export function LanguageProvider({ initialLanguage, hasSavedChoice, children }: { initialLanguage: AppLanguage; hasSavedChoice: boolean; children: ReactNode }) {
+  const [language, setLanguageState] = useState(initialLanguage);
+  const instance = useMemo(() => createI18n(language), [language]);
+  const choice = useRef(hasSavedChoice);
+  const current = useRef(language);
+  const queue = useRef(Promise.resolve());
+  const persist = useCallback((next: AppLanguage) => {
+    document.cookie = `maya_locale=${next}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
+    document.documentElement.lang = next;
+  }, []);
+  const sync = useCallback((next: AppLanguage) => {
+    queue.current = queue.current.catch(() => undefined).then(async () => {
+      if (!tokenStore.access) return;
+      const member = await api<Member>("/members/me", { method: "PATCH", body: JSON.stringify({ preferredLanguage: next }) });
+      updateStoredMember({ ...getMember(), ...member, preferredLanguage: next } as Member);
+    }).catch(() => undefined);
+  }, []);
+  const setLanguage = useCallback((next: AppLanguage) => {
+    choice.current = true;
+    current.current = next;
+    persist(next);
+    setLanguageState(next);
+    sync(next);
+  }, [persist, sync]);
 
   useEffect(() => {
-    translateDocument(language);
-    const observer = new MutationObserver(() => translateDocument(language));
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-    });
-    return () => observer.disconnect();
-  }, [language]);
-
-  const value = useMemo(
-    () => ({ language, setLanguage, isNepali: language === "ne" }),
-    [language],
-  );
-
-  return (
-    <LanguageContext.Provider value={value}>
-      {children}
-    </LanguageContext.Provider>
-  );
+    persist(current.current);
+    const restoreProfile = () => {
+      const member = getMember();
+      if (!member) return;
+      if (choice.current) sync(current.current);
+      else if (isLanguage(member.preferredLanguage)) {
+        current.current = member.preferredLanguage;
+        persist(member.preferredLanguage);
+        const timer = setTimeout(() => setLanguageState(current.current), 0);
+        return () => clearTimeout(timer);
+      }
+    };
+    const cleanup = restoreProfile();
+    window.addEventListener("maya-session-changed", restoreProfile);
+    return () => { cleanup?.(); window.removeEventListener("maya-session-changed", restoreProfile); };
+  }, [persist, sync]);
+  const localize = useCallback((value: string | undefined) => value === undefined ? "" : translate(instance, value), [instance]);
+  const value = useMemo(() => ({ language, setLanguage, localize, isNepali: language === "ne" }), [language, setLanguage, localize]);
+  // pnpm gives identical i18next versions separate peer type identities.
+  return <I18nextProvider i18n={instance as unknown as ComponentProps<typeof I18nextProvider>["i18n"]}><LanguageContext.Provider value={value}>{children}</LanguageContext.Provider></I18nextProvider>;
 }
 
 export function useLanguage() {
-  const context = useContext(LanguageContext);
-  if (!context)
-    throw new Error("useLanguage must be used within LanguageProvider");
-  return context;
+  const value = useContext(LanguageContext);
+  if (!value) throw new Error("language provider missing");
+  return value;
 }
 
-export { translations };
+export function LocalizedValue({ value }: { value: ReactNode }) {
+  const { localize } = useLanguage();
+  if (typeof value === "string") return <>{localize(value)}</>;
+  if (Array.isArray(value)) return <>{value.map((item, index) => <LocalizedValue key={index} value={item} />)}</>;
+  return <>{value}</>;
+}

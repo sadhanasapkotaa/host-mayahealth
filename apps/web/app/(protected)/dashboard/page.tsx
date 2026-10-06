@@ -1,4 +1,6 @@
 "use client";
+import { message as uiMessage } from "@mayahealth/i18n/core";
+import { LocalizedValue, useLanguage } from "@/components/language/language-provider";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Award } from "lucide-react";
@@ -19,6 +21,7 @@ import {
 } from "@/components/dashboard/dashboard-cards";
 import type { HealthOverview, Member } from "@/types";
 export default function DashboardPage() {
+  const { localize } = useLanguage();
   const [member, setMember] = useState<Member | null>(getMember());
   const [overview, setOverview] = useState<HealthOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,24 +40,21 @@ export default function DashboardPage() {
       })
       .catch(() => {
         if (!cancelled)
-          setError("We couldn't load your health overview. Please try again.");
+          setError("web-dashboard:we_couldn_t_load_your_health_overview_please_try_again_d8980e");
       });
     return () => {
       cancelled = true;
     };
   }, []);
-  const firstName = member?.fullName?.split(" ")[0] || "there";
+  const firstName = member?.fullName?.split(" ")[0] || "common:friend";
   return (
     <>
       <div className="dashboard-intro flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="eyebrow">Wednesday, September 4, 2026</p>
-          <h1 className="mt-3 font-serif text-5xl tracking-tight text-balance">
-            Good morning, {firstName}.
-          </h1>
+          <p className="eyebrow"><LocalizedValue value="web-dashboard:wednesday_september_4_2026_f12e8a" /></p>
+          <h1 className="mt-3 font-sans text-5xl tracking-tight text-balance"><LocalizedValue value={uiMessage("web-dashboard:good_morning_value_5da530", { v0: firstName })} /></h1>
           <p className="mt-3 max-w-xl text-base leading-7 text-muted-foreground">
-            Your MayaHealth, thoughtfully organized in one secure place.
-          </p>
+            <LocalizedValue value="web-dashboard:your_mayahealth_thoughtfully_organized_in_one_secure_place_71db70" /></p>
         </div>
         <Link
           href="/rewards"
@@ -65,27 +65,26 @@ export default function DashboardPage() {
           </span>
           <span>
             <span className="block text-2xl font-semibold">
-              {overview?.rewardPoints}
+              <LocalizedValue value={overview?.rewardPoints} />
             </span>
             <span className="block text-xs text-muted-foreground">
-              Reward points
-            </span>
+              <LocalizedValue value="web-dashboard:reward_points_58f8d5" /></span>
           </span>
         </Link>
       </div>
-      {member ? <MayaIdCard member={member} /> : <MayaIdSkeleton />}
+      <LocalizedValue value={member ? <MayaIdCard member={member} /> : <MayaIdSkeleton />} />
       <div className="dashboard-section">
-        {error ? (
+        <LocalizedValue value={error ? (
           <div role="alert" className="panel p-6 text-sm text-destructive">
-            {error}
+            <LocalizedValue value={error} />
           </div>
         ) : overview ? (
           <HealthOverviewCards overview={overview} />
         ) : (
           <HealthOverviewSkeleton />
-        )}
+        )} />
       </div>
-      {overview ? (
+      <LocalizedValue value={overview ? (
         <div className="dashboard-content-grid">
           <RecentActivity activities={overview.recentActivity || []} />
           <DashboardCards
@@ -96,9 +95,9 @@ export default function DashboardPage() {
       ) : (
         <div
           className="panel mt-8 h-64 animate-pulse"
-          aria-label="Loading recent health activity"
+          aria-label={localize("web-dashboard:loading_recent_health_activity_c7c011")}
         />
-      )}
+      )} />
       <TrustFooter />
     </>
   );

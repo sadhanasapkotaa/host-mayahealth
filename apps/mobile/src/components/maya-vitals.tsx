@@ -1,0 +1,120 @@
+import { useCallback } from "react";
+import { AppState, StyleSheet, View } from "react-native";
+import { useFocusEffect } from "expo-router";
+import { fontFamilies } from "@mayahealth/theme";
+import { colors } from "@/constants/theme";
+import { LocalizedText as Text } from "@/components/localized-text";
+import { api } from "@/lib/api/client";
+import { useCustomerQuery } from "@/lib/customer-query";
+import type { CurrentVitals } from "@mayahealth/types/customer";
+const getVitals = () =>
+  api.get<CurrentVitals>("/health/vitals").then((response) => response.data);
+export function MayaVitals() {
+  const query = useCustomerQuery("vitals", getVitals);
+  const refetch = query.refetch;
+  useFocusEffect(
+    useCallback(() => {
+      const refresh = () => {
+        if (AppState.currentState === "active") void refetch();
+      };
+      const timer = setInterval(refresh, 15000);
+      const listener = AppState.addEventListener("change", (state) => {
+        if (state === "active") refresh();
+      });
+      return () => {
+        clearInterval(timer);
+        listener.remove();
+      };
+    }, [refetch]),
+  );
+  const vitals = query.data ?? {};
+  const readings = [
+    {
+      label: "common:blood_pressure",
+      value:
+        vitals.systolic !== undefined && vitals.diastolic !== undefined
+          ? `${vitals.systolic}/${vitals.diastolic} mmHg`
+          : "—",
+      date: vitals.metadata?.systolic?.updatedAt,
+    },
+    {
+      label: "common:pulse",
+      value: vitals.pulse !== undefined ? `${vitals.pulse} bpm` : "—",
+      date: vitals.metadata?.pulse?.updatedAt,
+    },
+    {
+      label: "common:randomBloodSugar",
+      value:
+        vitals.randomBloodSugar !== undefined
+          ? `${vitals.randomBloodSugar} mg/dL`
+          : "—",
+      date: vitals.metadata?.randomBloodSugar?.updatedAt,
+    },
+    {
+      label: "common:spo2",
+      value: vitals.spo2 !== undefined ? `${vitals.spo2}%` : "—",
+      date: vitals.metadata?.spo2?.updatedAt,
+    },
+    {
+      label: "common:weight",
+      value: vitals.weight !== undefined ? `${vitals.weight} kg` : "—",
+      date: vitals.metadata?.weight?.updatedAt,
+    },
+  ];
+  return (
+    <View style={styles.summary}>
+      <Text style={styles.title}>{"common:vitals"}</Text>
+      {query.isLoading ? (
+        <Text style={styles.label}>{"common:loading"}</Text>
+      ) : null}
+      <View style={styles.grid}>
+        {readings.map((reading) => (
+          <View key={reading.label} style={styles.measurement}>
+            <Text style={styles.label}>{reading.label}</Text>
+            <Text style={styles.value}>{reading.value}</Text>
+            {reading.date ? (
+              <Text style={styles.date}>
+                {new Date(reading.date).toLocaleDateString()}
+              </Text>
+            ) : null}
+          </View>
+        ))}
+      </View>
+      {query.isError ? (
+        <Text accessibilityRole="alert" style={styles.error}>
+          {"common:retry_error"}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+const styles = StyleSheet.create({
+  summary: { marginTop: 16, gap: 10 },
+  title: {
+    fontFamily: fontFamilies.latin.semiBold,
+    fontSize: 14,
+    color: colors.text,
+  },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  measurement: { width: "46%", gap: 4 },
+  label: {
+    fontFamily: fontFamilies.latin.regular,
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+  value: {
+    fontFamily: fontFamilies.latin.semiBold,
+    fontSize: 15,
+    color: colors.text,
+  },
+  date: {
+    fontFamily: fontFamilies.latin.regular,
+    fontSize: 10,
+    color: colors.textSecondary,
+  },
+  error: {
+    fontFamily: fontFamilies.latin.regular,
+    fontSize: 12,
+    color: colors.error,
+  },
+});

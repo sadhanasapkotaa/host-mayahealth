@@ -1,4 +1,5 @@
-"use client"
+"use client";
+import { LocalizedValue, useLanguage } from "@/components/language/language-provider";
 
 import * as React from "react"
 import { Toast as ToastPrimitive } from "@base-ui/react/toast"
@@ -114,10 +115,11 @@ function ToastClose({
   render = <Button variant="ghost" size="icon-sm" />,
   ...props
 }: ToastPrimitive.Close.Props) {
+  const { localize } = useLanguage();
   return (
     <ToastPrimitive.Close
       data-slot="toast-close"
-      aria-label="Close toast"
+      aria-label={localize("web-toast:close_toast_1559b5")}
       render={render}
       className={cn(
         "relative shrink-0 text-muted-foreground after:absolute after:-inset-2 after:content-[''] hover:text-foreground",
@@ -125,9 +127,9 @@ function ToastClose({
       )}
       {...props}
     >
-      {children ?? (
+      <LocalizedValue value={children ?? (
         <XIcon aria-hidden="true" />
-      )}
+      )} />
     </ToastPrimitive.Close>
   )
 }
@@ -174,7 +176,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
       data-slot="toast-icon"
       className="shrink-0 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4"
     >
-      {icon}
+      <LocalizedValue value={icon} />
     </span>
   )
 }
@@ -204,7 +206,7 @@ function Toaster({
 }: ToastPrimitive.Provider.Props) {
   return (
     <ToastProvider toastManager={toastManager} {...props}>
-      {children}
+      <LocalizedValue value={children} />
       <ToastPortal>
         <ToastViewport>
           <ToastList />

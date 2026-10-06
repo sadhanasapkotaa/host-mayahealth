@@ -27,9 +27,24 @@ const REWARD_RULES: Record<RewardType, RewardRule> = {
     description: 'You recorded a hospital visit.',
   },
   medication: {
-    points: 5,
-    title: 'Medication added',
-    description: 'You added a medication to your list.',
+    points: 100,
+    title: 'Medication purchased',
+    description: 'You purchased medication from a MayaHealth pharmacy.',
+  },
+  healthCheck: {
+    points: 20,
+    title: 'Health check recorded',
+    description: 'You completed a pharmacist health screening.',
+  },
+  pharmacyPurchase: {
+    points: 0,
+    title: 'Pharmacy purchase',
+    description: 'You earned points from an eligible pharmacy purchase.',
+  },
+  redemption: {
+    points: 0,
+    title: 'Points redeemed',
+    description: 'You redeemed MayaHealth points at a pharmacy.',
   },
 };
 
@@ -38,6 +53,7 @@ const TIERS = [
   { name: 'Wellness Builder', at: 100 },
   { name: 'Health Champion', at: 250 },
   { name: 'Maya Legend', at: 500 },
+  
 ];
 
 @Injectable()
@@ -47,8 +63,10 @@ export class RewardsService {
     private readonly rewardModel: Model<RewardDocument>,
   ) {}
 
-  async award(memberId: string, type: RewardType, referenceId: string) {
+  async award(memberId: string, type: RewardType, referenceId: string, pointsOverride?: number) {
     const rule = REWARD_RULES[type];
+    const points = pointsOverride ?? rule?.points ?? 0;
+    if (!rule || points <= 0) return;
 
     try {
       await this.rewardModel.updateOne(
@@ -60,7 +78,7 @@ export class RewardsService {
             type,
             title: rule.title,
             description: rule.description,
-            points: rule.points,
+            points,
           },
         },
         { upsert: true },

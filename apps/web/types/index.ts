@@ -4,8 +4,10 @@ export type Member = {
   fullName: string;
   email: string;
   phone?: string;
-  dob?: string;
-  age?: number;
+  dob?: string | null;
+  dateOfBirth?: string | null;
+  phoneNumber?: string;
+  age?: number | null;
   address?: string;
   bloodGroup?: string;
   preferredLanguage?: string;
@@ -47,9 +49,27 @@ export type FamilyMember = {
 
 export type HealthRecord = {
   _id: string;
+  memberId: string;
+
   title: string;
   type: string;
   notes?: string;
+
+  hospitalId?: string;
+  hospitalName?: string;
+  doctorName?: string;
+
+  bloodPressure?: string;
+  systolic?: number;
+  diastolic?: number;
+  pulse?: number;
+  randomBloodSugar?: number;
+  spo2?: number;
+  weight?: number;
+
+  diagnosticNotes?: string;
+  prescriptionNotes?: string;
+
   recordDate: string;
   createdAt: string;
   updatedAt: string;
@@ -59,6 +79,8 @@ export type Medication = {
   _id: string
   name: string
   dosage?: string
+  dose?: string
+  duration?: string
   frequency?: string
   instructions?: string
   form?: string

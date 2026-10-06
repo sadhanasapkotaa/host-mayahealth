@@ -1,4 +1,5 @@
-"use client"
+"use client";
+import { LocalizedValue } from "@/components/language/language-provider";
 
 import * as React from "react"
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
@@ -28,7 +29,7 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
     <SheetPrimitive.Backdrop
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-black/10 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs",
+        "fixed inset-0 z-50 bg-overlay transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs",
         className
       )}
       {...props}
@@ -58,8 +59,8 @@ function SheetContent({
         )}
         {...props}
       >
-        {children}
-        {showCloseButton && (
+        <LocalizedValue value={children} />
+        <LocalizedValue value={showCloseButton && (
           <SheetPrimitive.Close
             data-slot="sheet-close"
             render={
@@ -72,9 +73,9 @@ function SheetContent({
           >
             <XIcon
             />
-            <span className="sr-only">Close</span>
+            <span className="sr-only"><LocalizedValue value="web-sheet:close_bbfa77" /></span>
           </SheetPrimitive.Close>
-        )}
+        )} />
       </SheetPrimitive.Popup>
     </SheetPortal>
   )

@@ -1,4 +1,5 @@
-"use client"
+"use client";
+import { LocalizedValue } from "@/components/language/language-provider";
 
 import * as React from "react"
 import {
@@ -105,15 +106,15 @@ function MessageScrollerButton({
       render={render ?? <Button variant={variant} size={size} />}
       {...props}
     >
-      {children ?? (
+      <LocalizedValue value={children ?? (
         <>
           <ArrowDownIcon
           />
           <span className="sr-only">
-            {direction === "end" ? "Scroll to end" : "Scroll to start"}
+            <LocalizedValue value={direction === "end" ? "web-message-scroller:scroll_to_end_b5916c" : "web-message-scroller:scroll_to_start_900c74"} />
           </span>
         </>
-      )}
+      )} />
     </MessageScrollerPrimitive.Button>
   )
 }

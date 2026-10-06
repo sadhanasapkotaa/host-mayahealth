@@ -1,0 +1,15 @@
+[
+  {
+    "name": "Example medicine",
+    "generic": "Example ingredient",
+    "aliases": ["Example brand"],
+    "ingredients": ["Example ingredient"],
+    "strength": "10 mg",
+    "form": "tablet",
+    "controlled": false,
+    "reviewed": true,
+    "synthetic": true,
+    "source": "synthetic fixture; not a Nepal formulary",
+    "version": "synthetic-smoke-v1"
+  }
+]

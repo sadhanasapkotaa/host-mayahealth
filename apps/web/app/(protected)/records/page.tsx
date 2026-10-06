@@ -1,28 +1,54 @@
 "use client";
+import { VitalsPanel } from "@/components/vitals-panel";
+import { message as uiMessage, formatDate as localizedDate, type AppLanguage } from "@mayahealth/i18n/core";
+import { LocalizedValue, useLanguage } from "@/components/language/language-provider";
 
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api/client";
 import type { HealthRecord } from "@/types";
 
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("en-US", {
+function formatDate(value: string, language: AppLanguage) {
+  return localizedDate(value, language, {
     month: "short",
     day: "numeric",
     year: "numeric",
-  }).format(new Date(value));
+  });
 }
 
-function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat("en-US", {
+function formatDateTime(value: string, language: AppLanguage) {
+  return localizedDate(value, language, {
     month: "short",
     day: "numeric",
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
-  }).format(new Date(value));
+  });
+}
+
+function DetailRow({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | number | null | undefined;
+}) {
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+
+  return (
+    <div className="grid grid-cols-2 gap-4 px-4 py-3">
+      <dt className="text-sm text-muted-foreground"><LocalizedValue value={label} /></dt>
+
+      <dd className="text-right text-sm font-medium text-foreground">
+        <LocalizedValue value={value} />
+      </dd>
+    </div>
+  );
 }
 
 export default function RecordsPage() {
+  const { localize, language } = useLanguage();
   const [records, setRecords] = useState<HealthRecord[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
@@ -38,80 +64,103 @@ export default function RecordsPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const filtered = useMemo(
-    () =>
-      records.filter((record) =>
-        `${record.title} ${record.type} ${record.notes ?? ""}`
-          .toLowerCase()
-          .includes(query.toLowerCase()),
-      ),
-    [records, query],
-  );
+  const filtered = useMemo(() => {
+    const search = query.toLowerCase().trim();
+
+    if (!search) {
+      return records;
+    }
+
+    return records.filter((record) =>
+      [
+        record.title,
+        record.type,
+        record.notes,
+        record.hospitalName,
+        record.hospitalId,
+        record.doctorName,
+        record.diagnosticNotes,
+        record.prescriptionNotes,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(search),
+    );
+  }, [records, query]);
 
   return (
     <>
       <div className="mx-auto max-w-5xl">
+        {/* Page Header */}
         <header className="mb-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="eyebrow">Your care history</p>
+            <p className="eyebrow"><LocalizedValue value="web-records:your_care_history_e1cb2f" /></p>
 
-            <h1 className="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">
-              Medical records
-            </h1>
+            <h1 className="mt-3 font-sans text-4xl tracking-tight sm:text-5xl">
+              <LocalizedValue value="web-records:medical_records_4543b4" /></h1>
 
             <p className="mt-3 max-w-xl text-base leading-7 text-muted-foreground">
-              A secure, organized view of the information that shapes your care.
-            </p>
+              <LocalizedValue value="web-records:a_secure_organized_view_of_the_information_that_shapes_your_care_cf307a" /></p>
           </div>
 
           <label className="flex w-full max-w-xs flex-col gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-            <span>Find a record</span>
+            <span><LocalizedValue value="web-records:find_a_record_08b94e" /></span>
 
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search records"
+              placeholder={localize("web-records:search_records_2495e6")}
               className="h-11 rounded-xl border border-border bg-card px-4 text-sm font-normal normal-case tracking-normal text-foreground outline-none transition focus:border-primary"
             />
           </label>
         </header>
 
-        {loading ? (
+        <VitalsPanel />
+
+        {/* Loading */}
+        <LocalizedValue value={loading && (
           <div
             className="flex flex-col gap-3"
-            aria-label="Loading medical records"
+            aria-label={localize("web-records:loading_medical_records_c15fea")}
           >
-            {[1, 2, 3].map((item) => (
+            <LocalizedValue value={[1, 2, 3].map((item) => (
               <div key={item} className="panel h-24 animate-pulse" />
-            ))}
+            ))} />
           </div>
-        ) : error ? (
-          <div role="alert" className="panel p-8 text-sm text-destructive">
-            We couldn&apos;t load your records right now. Please try again.
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="panel flex flex-col items-center px-6 py-20 text-center">
-            <p className="eyebrow">Nothing here yet</p>
+        )} />
 
-            <h2 className="mt-3 font-serif text-2xl">
-              Your records will appear here
-            </h2>
+        {/* Error */}
+        <LocalizedValue value={!loading && error && (
+          <div role="alert" className="panel p-8 text-sm text-destructive">
+            <LocalizedValue value="web-records:we_couldn_t_load_your_records_right_now_please_try_again_229f5a" /></div>
+        )} />
+
+        {/* Empty */}
+        <LocalizedValue value={!loading && !error && filtered.length === 0 && (
+          <div className="panel flex flex-col items-center px-6 py-20 text-center">
+            <p className="eyebrow"><LocalizedValue value="web-records:nothing_here_yet_e89225" /></p>
+
+            <h2 className="mt-3 font-sans text-2xl">
+              <LocalizedValue value="web-records:your_records_will_appear_here_76b131" /></h2>
 
             <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
-              When a record is added to your MayaHealth profile, you&apos;ll be
-              able to securely review it from this space.
-            </p>
+              <LocalizedValue value="web-records:when_a_record_is_added_to_your_mayahealth_profile_you_ll_be_able__328b50" /></p>
           </div>
-        ) : (
-          <section aria-label="Medical records" className="flex flex-col gap-3">
-            {filtered.map((record) => (
+        )} />
+
+        {/* Records */}
+        <LocalizedValue value={!loading && !error && filtered.length > 0 && (
+          <section aria-label={localize("web-records:medical_records_4543b4")} className="flex flex-col gap-3">
+            <LocalizedValue value={filtered.map((record) => (
               <button
                 key={record._id}
                 type="button"
                 onClick={() => setSelectedRecord(record)}
                 className="panel group flex w-full flex-col gap-4 p-5 text-left transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg sm:flex-row sm:items-center sm:justify-between sm:px-6"
               >
-                <div className="flex items-start gap-4">
+                <div className="flex min-w-0 items-start gap-4">
+                  {/* Icon */}
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
                     <svg
                       width="20"
@@ -130,29 +179,47 @@ export default function RecordsPage() {
                     </svg>
                   </div>
 
-                  <div>
+                  {/* Summary */}
+                  <div className="min-w-0">
                     <p className="text-base font-semibold text-foreground">
-                      {record.title}
+                      <LocalizedValue value={record.title} />
                     </p>
 
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {record.type}
-                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <span className="text-sm text-muted-foreground">
+                        <LocalizedValue value={record.type || "web-records:medical_record_8bada5"} />
+                      </span>
 
-                    {record.notes && (
+                      <LocalizedValue value={record.hospitalName && (
+                        <>
+                          <span className="text-muted-foreground">•</span>
+
+                          <span className="text-sm text-muted-foreground">
+                            <LocalizedValue value={record.hospitalName} />
+                          </span>
+                        </>
+                      )} />
+                    </div>
+
+                    <LocalizedValue value={record.doctorName && (
+                      <p className="mt-1 text-xs text-muted-foreground"><LocalizedValue value={uiMessage("web-records:dr_value_e098e5", { v0: record.doctorName })} /></p>
+                    )} />
+
+                    <LocalizedValue value={record.notes && (
                       <p className="mt-2 line-clamp-1 max-w-xl text-sm text-muted-foreground">
-                        {record.notes}
+                        <LocalizedValue value={record.notes} />
                       </p>
-                    )}
+                    )} />
                   </div>
                 </div>
 
+                {/* Date */}
                 <div className="flex items-center gap-3 sm:shrink-0">
                   <time
                     dateTime={record.recordDate}
                     className="text-sm text-muted-foreground"
                   >
-                    {formatDate(record.recordDate)}
+                    <LocalizedValue value={formatDate(record.recordDate, language)} />
                   </time>
 
                   <svg
@@ -170,15 +237,15 @@ export default function RecordsPage() {
                   </svg>
                 </div>
               </button>
-            ))}
+            ))} />
           </section>
-        )}
+        )} />
       </div>
 
       {/* Record Details Modal */}
-      {selectedRecord && (
+      <LocalizedValue value={selectedRecord && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(24,50,45,0.45)] p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="record-details-title"
@@ -188,11 +255,12 @@ export default function RecordsPage() {
             }
           }}
         >
-          <div className="w-full max-w-lg overflow-hidden rounded-[var(--radius)] border border-border bg-card shadow-[0_1.5rem_4rem_-1rem_rgba(24,50,45,0.3)]">
+          <div className="w-full max-w-lg overflow-hidden rounded-[var(--radius)] border border-border bg-card shadow-xl">
             {/* Modal Header */}
             <div className="border-b border-border bg-secondary/60 px-6 py-5">
               <div className="flex items-start justify-between gap-4">
-                <div className="flex items-start gap-4">
+                <div className="flex min-w-0 items-start gap-4">
+                  {/* Icon */}
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                     <svg
                       width="22"
@@ -211,26 +279,28 @@ export default function RecordsPage() {
                     </svg>
                   </div>
 
-                  <div>
-                    <p className="eyebrow">Medical record</p>
+                  {/* Title */}
+                  <div className="min-w-0">
+                    <p className="eyebrow"><LocalizedValue value="web-records:medical_record_8bada5" /></p>
 
                     <h2
                       id="record-details-title"
-                      className="mt-1 font-serif text-2xl text-foreground"
+                      className="mt-1 font-sans text-2xl text-foreground"
                     >
-                      {selectedRecord.title}
+                      <LocalizedValue value={selectedRecord.title} />
                     </h2>
 
                     <p className="mt-1 text-sm text-muted-foreground">
-                      {selectedRecord.type}
+                      <LocalizedValue value={selectedRecord.type} />
                     </p>
                   </div>
                 </div>
 
+                {/* Close */}
                 <button
                   type="button"
                   onClick={() => setSelectedRecord(null)}
-                  aria-label="Close record details"
+                  aria-label={localize("web-records:close_record_details_ed621c")}
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition hover:bg-secondary hover:text-foreground"
                 >
                   <svg
@@ -251,65 +321,155 @@ export default function RecordsPage() {
 
             {/* Modal Body */}
             <div className="max-h-[70vh] overflow-y-auto px-6 py-6">
-              {/* What happened */}
-              <div className="rounded-2xl border border-border bg-background p-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                  What happened
-                </p>
+              {/* Visit Information */}
+              <div>
+                <p className="eyebrow"><LocalizedValue value="web-records:visit_information_e61d91" /></p>
 
-                <p className="mt-3 text-sm leading-7 text-foreground">
-                  {selectedRecord.notes ||
-                    "No additional notes were provided for this record."}
-                </p>
+                <dl className="mt-4 divide-y divide-border rounded-2xl border border-border">
+                  <DetailRow
+                    label={localize("web-records:hospital_dbb927")}
+                    value={selectedRecord.hospitalName}
+                  />
+
+                  <DetailRow
+                    label={localize("web-records:hospital_id_80b237")}
+                    value={selectedRecord.hospitalId}
+                  />
+
+                  <DetailRow
+                    label={localize("web-records:doctor_e2a84a")}
+                    value={
+                      selectedRecord.doctorName
+                        ? `Dr. ${selectedRecord.doctorName}`
+                        : undefined
+                    }
+                  />
+
+                  <DetailRow label={localize("web-records:record_type_db83f9")} value={selectedRecord.type} />
+
+                  <DetailRow
+                    label={localize("web-records:record_date_0c2199")}
+                    value={formatDate(selectedRecord.recordDate, language)}
+                  />
+                </dl>
               </div>
+
+              {/* Health Measurements */}
+              <LocalizedValue value={(selectedRecord.bloodPressure || selectedRecord.systolic !== undefined ||
+                selectedRecord.pulse !== undefined ||
+                selectedRecord.randomBloodSugar !== undefined ||
+                selectedRecord.spo2 !== undefined ||
+                selectedRecord.weight !== undefined) && (
+                <div className="mt-6">
+                  <p className="eyebrow"><LocalizedValue value="web-records:health_measurements_3aa4cb" /></p>
+
+                  <dl className="mt-4 divide-y divide-border rounded-2xl border border-border">
+                    <DetailRow
+                      label={localize("web-records:blood_pressure_d107bf")}
+                      value={selectedRecord.systolic !== undefined && selectedRecord.diastolic !== undefined ? `${selectedRecord.systolic}/${selectedRecord.diastolic} mmHg` : selectedRecord.bloodPressure}
+                    />
+
+                    <DetailRow
+                      label={localize("web-records:pulse_b3cc66")}
+                      value={
+                        selectedRecord.pulse !== undefined
+                          ? `${selectedRecord.pulse} bpm`
+                          : undefined
+                      }
+                    />
+
+                    <DetailRow
+                      label={localize("web-records:random_blood_sugar_5b12fd")}
+                      value={
+                        selectedRecord.randomBloodSugar !== undefined
+                          ? `${selectedRecord.randomBloodSugar} mg/dL`
+                          : undefined
+                      }
+                    />
+
+                    <DetailRow
+                      label={localize("web-records:spo_9086d4")}
+                      value={
+                        selectedRecord.spo2 !== undefined
+                          ? `${selectedRecord.spo2}%`
+                          : undefined
+                      }
+                    />
+
+                    <DetailRow
+                      label={localize("web-records:weight_69c0b8")}
+                      value={
+                        selectedRecord.weight !== undefined
+                          ? `${selectedRecord.weight} kg`
+                          : undefined
+                      }
+                    />
+                  </dl>
+                </div>
+              )} />
+
+              {/* Diagnostic Notes */}
+              <LocalizedValue value={selectedRecord.diagnosticNotes && (
+                <div className="mt-6">
+                  <p className="eyebrow"><LocalizedValue value="web-records:diagnostic_notes_6dce1e" /></p>
+
+                  <div className="mt-4 rounded-2xl border border-border bg-background p-5">
+                    <p className="text-sm leading-7 text-foreground">
+                      <LocalizedValue value={selectedRecord.diagnosticNotes} />
+                    </p>
+                  </div>
+                </div>
+              )} />
+
+              {/* Prescription Notes */}
+              <LocalizedValue value={selectedRecord.prescriptionNotes && (
+                <div className="mt-6">
+                  <p className="eyebrow"><LocalizedValue value="web-records:prescription_notes_ecc51f" /></p>
+
+                  <div className="mt-4 rounded-2xl border border-border bg-background p-5">
+                    <p className="text-sm leading-7 text-foreground">
+                      <LocalizedValue value={selectedRecord.prescriptionNotes} />
+                    </p>
+                  </div>
+                </div>
+              )} />
+
+              {/* Additional Notes */}
+              <LocalizedValue value={selectedRecord.notes && (
+                <div className="mt-6">
+                  <p className="eyebrow"><LocalizedValue value="web-records:additional_notes_41b5f2" /></p>
+
+                  <div className="mt-4 rounded-2xl border border-border bg-background p-5">
+                    <p className="text-sm leading-7 text-foreground">
+                      <LocalizedValue value={selectedRecord.notes} />
+                    </p>
+                  </div>
+                </div>
+              )} />
 
               {/* Record Information */}
               <div className="mt-6">
-                <p className="eyebrow">Record information</p>
+                <p className="eyebrow"><LocalizedValue value="web-records:record_information_7a74cf" /></p>
 
                 <dl className="mt-4 divide-y divide-border rounded-2xl border border-border">
-                  <div className="grid grid-cols-2 gap-4 px-4 py-3">
-                    <dt className="text-sm text-muted-foreground">
-                      Record type
-                    </dt>
-                    <dd className="text-right text-sm font-medium text-foreground">
-                      {selectedRecord.type}
-                    </dd>
-                  </div>
+                  <DetailRow
+                    label={localize("web-records:added_b68734")}
+                    value={formatDateTime(selectedRecord.createdAt, language)}
+                  />
 
-                  <div className="grid grid-cols-2 gap-4 px-4 py-3">
-                    <dt className="text-sm text-muted-foreground">
-                      Record date
-                    </dt>
-                    <dd className="text-right text-sm font-medium text-foreground">
-                      {formatDate(selectedRecord.recordDate)}
-                    </dd>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4 px-4 py-3">
-                    <dt className="text-sm text-muted-foreground">Added</dt>
-                    <dd className="text-right text-sm font-medium text-foreground">
-                      {formatDateTime(selectedRecord.createdAt)}
-                    </dd>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4 px-4 py-3">
-                    <dt className="text-sm text-muted-foreground">
-                      Last updated
-                    </dt>
-                    <dd className="text-right text-sm font-medium text-foreground">
-                      {formatDateTime(selectedRecord.updatedAt)}
-                    </dd>
-                  </div>
+                  <DetailRow
+                    label={localize("web-records:last_updated_583c9e")}
+                    value={formatDateTime(selectedRecord.updatedAt, language)}
+                  />
                 </dl>
               </div>
 
               {/* Record ID */}
               <div className="mt-6">
-                <p className="eyebrow">Record ID</p>
+                <p className="eyebrow"><LocalizedValue value="web-records:record_id_4686c9" /></p>
 
                 <p className="mt-2 break-all rounded-xl bg-secondary px-4 py-3 font-mono text-xs text-foreground">
-                  {selectedRecord._id}
+                  <LocalizedValue value={selectedRecord._id} />
                 </p>
               </div>
             </div>
@@ -319,14 +479,13 @@ export default function RecordsPage() {
               <button
                 type="button"
                 onClick={() => setSelectedRecord(null)}
-                className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+                className="rounded-xl bg-action px-5 py-2.5 text-sm font-semibold text-action-foreground transition hover:opacity-90"
               >
-                Done
-              </button>
+                <LocalizedValue value="web-records:done_e9b450" /></button>
             </div>
           </div>
         </div>
-      )}
+      )} />
     </>
   );
 }

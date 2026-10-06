@@ -1,0 +1,18 @@
+{
+  "today_s_activity_2b9dad": "TODAY'S ACTIVITY",
+  "activity_details_f55267": "Activity details",
+  "a_complete_view_of_today_s_pharmacy_activity_41866d": "A complete view of today's pharmacy activity.",
+  "unable_to_load_today_s_activity_91495c": "Unable to load today's activity.",
+  "loading_activity_4c959a": "Loading activity…",
+  "purchases_6c4e94": "Purchases",
+  "new_enrollments_e74c5a": "New enrollments",
+  "customers_035eae": "Customers",
+  "purchases_value_225066": "Purchases ({v0})",
+  "value_medicationvalue_rs_value_c4ba80": "{count, plural, one {# medication} other {# medications}} · Rs. {amount}",
+  "no_purchases_recorded_today_74bff8": "No purchases recorded today.",
+  "new_enrollments_value_83f0d0": "New enrollments ({v0})",
+  "value_value_1a640e": "{v0} · {v1}",
+  "no_new_enrollments_today_8009f8": "No new enrollments today.",
+  "customers_today_value_990142": "Customers today ({v0})",
+  "no_customers_recorded_today_a2ecca": "No customers recorded today."
+}

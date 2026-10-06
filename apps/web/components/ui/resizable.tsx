@@ -1,4 +1,5 @@
-"use client"
+"use client";
+import { LocalizedValue } from "@/components/language/language-provider";
 
 import { cn } from "cn"
 import * as ResizablePrimitive from "react-resizable-panels"
@@ -39,9 +40,9 @@ function ResizableHandle({
       )}
       {...props}
     >
-      {withHandle && (
+      <LocalizedValue value={withHandle && (
         <div className="z-10 flex h-6 w-1 shrink-0 rounded-lg bg-border" />
-      )}
+      )} />
     </ResizablePrimitive.Separator>
   )
 }

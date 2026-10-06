@@ -1,3 +1,4 @@
+import { memberProfile } from '../identity/member-profile.js';
 import {
   ConflictException,
   Injectable,
@@ -8,12 +9,10 @@ import { JwtService } from '@nestjs/jwt';
 import { Model } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 
-import {
-  Member,
-  MemberDocument,
-} from '../identity/member.schema.js';
+import { Member, MemberDocument } from '../identity/member.schema.js';
 
 import { generateMayaId } from '../identity/mayaid.util.js';
+import { normalizePhone } from '../../common/phone.util.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { RefreshTokenService } from '../auth/refresh-token.service.js';
@@ -30,27 +29,24 @@ export class AuthService {
   ) {}
 
   async register(registerDto: RegisterDto) {
-    const email = registerDto.email.toLowerCase().trim();
+    const phoneNumber = normalizePhone(registerDto.phoneNumber);
 
-    const existingMember = await this.memberModel.findOne({
-      email,
-    });
+    const existingMember = await this.memberModel
+      .findOne({ phone_number: phoneNumber })
+      .select('+passwordHash');
 
     if (existingMember) {
       throw new ConflictException(
-        'An account with this email already exists',
+        'An account with this phone number already exists',
       );
     }
 
-    const passwordHash = await bcrypt.hash(
-      registerDto.password,
-      12,
-    );
+    const passwordHash = await bcrypt.hash(registerDto.password, 12);
 
     const member = await this.memberModel.create({
       mayaId: generateMayaId(),
       fullName: registerDto.fullName.trim(),
-      email,
+      phone_number: phoneNumber,
       passwordHash,
       preferredLanguage: 'en',
       isActive: true,
@@ -59,82 +55,61 @@ export class AuthService {
     return {
       mayaId: member.mayaId,
       fullName: member.fullName,
-      email: member.email,
+      phoneNumber: member.phone_number,
       preferredLanguage: member.preferredLanguage,
     };
   }
 
-async login(loginDto: LoginDto) {
-  const email = loginDto.email.toLowerCase().trim();
+  async login(loginDto: LoginDto) {
+    const phoneNumber = normalizePhone(loginDto.phoneNumber);
 
-  const member = await this.memberModel
-    .findOne({ email })
-    .select('+passwordHash');
+    const member = await this.memberModel
+      .findOne({ phone_number: phoneNumber })
+      .select('+passwordHash');
 
-  if (!member) {
-    throw new UnauthorizedException(
-      'Invalid email or password',
+    if (!member || !member.passwordHash) {
+      throw new UnauthorizedException('Invalid phone number or password');
+    }
+
+    const passwordMatches = await bcrypt.compare(
+      loginDto.password,
+      member.passwordHash,
     );
-  }
 
-  const passwordMatches = await bcrypt.compare(
-    loginDto.password,
-    member.passwordHash,
-  );
+    if (!passwordMatches) {
+      throw new UnauthorizedException('Invalid phone number or password');
+    }
 
-  if (!passwordMatches) {
-    throw new UnauthorizedException(
-      'Invalid email or password',
-    );
-  }
+    if (!member.isActive) {
+      throw new UnauthorizedException('Account is inactive');
+    }
 
-  if (!member.isActive) {
-    throw new UnauthorizedException(
-      'Account is inactive',
-    );
-  }
+    await this.refreshTokenService.revokeAllForMember(member._id.toString());
 
-  await this.refreshTokenService.revokeAllForMember(
-    member._id.toString(),
-  );
-
-  const refreshToken =
-    await this.refreshTokenService.create(
+    const refreshToken = await this.refreshTokenService.create(
       member._id.toString(),
     );
 
-  const payload = {
-    sub: member._id.toString(),
-    mayaId: member.mayaId,
-    sessionId: refreshToken.sessionId,
-  };
-
-  const accessToken = await this.jwtService.signAsync(
-    payload,
-  );
-
-  return {
-    accessToken,
-    refreshToken: refreshToken.token,
-
-    member: {
+    const payload = {
+      sub: member._id.toString(),
       mayaId: member.mayaId,
-      fullName: member.fullName,
-      email: member.email,
-      preferredLanguage: member.preferredLanguage,
-    },
-  };
-}
+      sessionId: refreshToken.sessionId,
+    };
+
+    const accessToken = await this.jwtService.signAsync(payload);
+
+    return {
+      accessToken,
+      refreshToken: refreshToken.token,
+
+      member: memberProfile(member),
+    };
+  }
 
   async refresh(refreshToken: string) {
-    const rotatedToken =
-      await this.refreshTokenService.rotate(
-        refreshToken,
-      );
+    const rotatedToken = await this.refreshTokenService.rotate(refreshToken);
 
-    const member = await this.memberModel.findById(
-      rotatedToken.memberId,
-    );
+    const member = await this.memberModel.findById(rotatedToken.memberId);
 
     if (!member || !member.isActive) {
       throw new UnauthorizedException(
@@ -148,9 +123,7 @@ async login(loginDto: LoginDto) {
       sessionId: rotatedToken.sessionId,
     };
 
-    const accessToken = await this.jwtService.signAsync(
-      payload,
-    );
+    const accessToken = await this.jwtService.signAsync(payload);
 
     return {
       accessToken,
@@ -160,9 +133,6 @@ async login(loginDto: LoginDto) {
   }
 
   async logout(refreshToken: string) {
-    return this.refreshTokenService.revoke(
-      refreshToken,
-    );
+    return this.refreshTokenService.revoke(refreshToken);
   }
 }
-

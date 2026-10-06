@@ -1,4 +1,7 @@
-"use client"
+"use client";
+import { LocalizedValue, useLanguage } from "@/components/language/language-provider";
+import { message as uiMessage } from "@mayahealth/i18n/core";
+import { enUS } from "react-day-picker/locale";
 
 import * as React from "react"
 import { cn } from "cn"
@@ -18,14 +21,17 @@ function Calendar({
   showOutsideDays = true,
   captionLayout = "label",
   buttonVariant = "ghost",
-  locale,
+  locale: requestedLocale,
   formatters,
   components,
+  labels,
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
 }) {
   const defaultClassNames = getDefaultClassNames()
+  const { language, localize } = useLanguage();
+  const locale = requestedLocale ?? enUS;
 
   return (
     <DayPicker
@@ -38,9 +44,23 @@ function Calendar({
       )}
       captionLayout={captionLayout}
       locale={locale}
+      numerals="latn"
+      labels={{
+        labelNext: () => localize("common:nextMonth"),
+        labelPrevious: () => localize("common:previousMonth"),
+        labelMonthDropdown: () => localize("common:chooseMonth"),
+        labelYearDropdown: () => localize("common:chooseYear"),
+        labelNav: () => localize("common:calendarNavigation"),
+        labelWeekday: date => date.toLocaleString(`${language}-NP-u-nu-latn`, { weekday: "long" }),
+        labelGrid: date => date.toLocaleString(`${language}-NP-u-nu-latn`, { month: "long", year: "numeric" }),
+        labelDayButton: (date, modifiers) => localize(uiMessage("common:calendarDay", { date: date.toLocaleDateString(`${language}-NP-u-ca-gregory-nu-latn`, { dateStyle: "full" }), selected: modifiers.selected ? "yes" : "no", today: modifiers.today ? "yes" : "no" })),
+        ...labels,
+      }}
       formatters={{
+        formatCaption: date => date.toLocaleString(`${language}-NP-u-nu-latn`, { month: "long", year: "numeric", calendar: "gregory", numberingSystem: "latn" }),
+        formatWeekdayName: date => date.toLocaleString(`${language}-NP-u-nu-latn`, { weekday: "short" }),
         formatMonthDropdown: (date) =>
-          date.toLocaleString(locale?.code, { month: "short" }),
+          date.toLocaleString(`${language}-NP-u-nu-latn`, { month: "short", calendar: "gregory", numberingSystem: "latn" }),
         ...formatters,
       }}
       classNames={{
@@ -168,7 +188,7 @@ function Calendar({
           return (
             <td {...props}>
               <div className="flex size-(--cell-size) items-center justify-center text-center">
-                {children}
+                <LocalizedValue value={children} />
               </div>
             </td>
           )
@@ -209,7 +229,7 @@ function CalendarDayButton({
       data-range-end={modifiers.range_end}
       data-range-middle={modifiers.range_middle}
       className={cn(
-        "relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 border-0 leading-none font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground dark:hover:text-foreground [&>span]:text-xs [&>span]:opacity-70",
+        "relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 border-0 leading-none font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-action data-[range-end=true]:text-action-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-action data-[range-start=true]:text-action-foreground data-[selected-single=true]:bg-action data-[selected-single=true]:text-action-foreground dark:hover:text-foreground [&>span]:text-xs [&>span]:opacity-70",
         defaultClassNames.day,
         className
       )}

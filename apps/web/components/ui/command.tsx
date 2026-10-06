@@ -1,4 +1,5 @@
-"use client"
+"use client";
+import { LocalizedValue } from "@/components/language/language-provider";
 
 import * as React from "react"
 import { Command as CommandPrimitive } from "cmdk"
@@ -34,8 +35,8 @@ function Command({
 }
 
 function CommandDialog({
-  title = "Command Palette",
-  description = "Search for a command to run...",
+  title = "web-command:command_palette_584372",
+  description = "web-command:search_for_a_command_to_run_4a3cc2",
   children,
   className,
   showCloseButton = false,
@@ -50,8 +51,8 @@ function CommandDialog({
   return (
     <Dialog {...props}>
       <DialogHeader className="sr-only">
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>{description}</DialogDescription>
+        <DialogTitle><LocalizedValue value={title} /></DialogTitle>
+        <DialogDescription><LocalizedValue value={description} /></DialogDescription>
       </DialogHeader>
       <DialogContent
         className={cn(
@@ -60,7 +61,7 @@ function CommandDialog({
         )}
         showCloseButton={showCloseButton}
       >
-        {children}
+        <LocalizedValue value={children} />
       </DialogContent>
     </Dialog>
   )
@@ -161,7 +162,7 @@ function CommandItem({
       )}
       {...props}
     >
-      {children}
+      <LocalizedValue value={children} />
       <CheckIcon className="ml-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100" />
     </CommandPrimitive.Item>
   )

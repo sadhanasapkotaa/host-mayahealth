@@ -1,4 +1,5 @@
-"use client"
+"use client";
+import { LocalizedValue } from "@/components/language/language-provider";
 
 import { useMemo } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
@@ -161,14 +162,14 @@ function FieldSeparator({
       {...props}
     >
       <Separator className="absolute inset-0 top-1/2" />
-      {children && (
+      <LocalizedValue value={children && (
         <span
           className="relative mx-auto block w-fit bg-background px-2 text-muted-foreground"
           data-slot="field-separator-content"
         >
-          {children}
+          <LocalizedValue value={children} />
         </span>
-      )}
+      )} />
     </div>
   )
 }
@@ -200,10 +201,10 @@ function FieldError({
 
     return (
       <ul className="ml-4 flex list-disc flex-col gap-1">
-        {uniqueErrors.map(
+        <LocalizedValue value={uniqueErrors.map(
           (error, index) =>
-            error?.message && <li key={index}>{error.message}</li>
-        )}
+            error?.message && <li key={index}><LocalizedValue value={error.message} /></li>
+        )} />
       </ul>
     )
   }, [children, errors])
@@ -219,7 +220,7 @@ function FieldError({
       className={cn("text-sm font-normal text-destructive", className)}
       {...props}
     >
-      {content}
+      <LocalizedValue value={content} />
     </div>
   )
 }
