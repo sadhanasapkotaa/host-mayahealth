@@ -6,24 +6,20 @@ import {
   GoneException,
   Injectable,
   NotFoundException,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DemoEnrollmentDto } from './demo-enrollment.dto.js';
 import { generateMayaId } from './mayaid.util.js';
 import { normalizePhone } from '../../common/phone.util.js';
-import { randomBytes } from 'crypto';
 import type { FamilyMember } from '@mayahealth/types/family';
 import { CreateFamilyMemberDto } from './create-family-member.dto.js';
 
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import * as bcrypt from 'bcrypt';
 
 import { Member, MemberDocument } from './member.schema.js';
 
 import { UpdateProfileDto } from '../auth/dto/update-profile.dto.js';
-import { ChangePasswordDto } from '../auth/dto/change-password.dto.js';
 import { RewardsService } from '../rewards/rewards.service.js';
 
 @Injectable()
@@ -45,7 +41,7 @@ export class MembersService {
     )
       throw new NotFoundException('Demo enrollment unavailable');
     const phone = normalizePhone(input.phone);
-    if (!/^\d{10}$/.test(phone) || !input.fullName.trim() || !input.vitals)
+    if (!phone || !input.fullName.trim() || !input.vitals)
       throw new BadRequestException(
         'Name, valid phone and vitals object required',
       );
@@ -79,7 +75,6 @@ export class MembersService {
         mayaId: generateMayaId(),
         fullName: input.fullName.trim(),
         phone_number: phone,
-        passwordHash: await bcrypt.hash(randomBytes(32).toString('hex'), 12),
         preferredLanguage: 'en',
         isActive: true,
         phoneVerified: false,
@@ -133,7 +128,7 @@ export class MembersService {
       const phone = updateProfileDto.phone.trim()
         ? normalizePhone(updateProfileDto.phone)
         : '';
-      if (phone && !/^\d{10}$/.test(phone))
+      if (phone === null)
         throw new BadRequestException('Enter a valid 10 digit contact phone');
       update.phone = phone;
     }
@@ -192,39 +187,6 @@ export class MembersService {
     return memberProfile(member);
   }
 
-  async changePassword(memberId: string, changePasswordDto: ChangePasswordDto) {
-    const member = await this.memberModel
-      .findById(memberId)
-      .select('+passwordHash');
-
-    if (!member) {
-      throw new NotFoundException('Member not found');
-    }
-
-    const currentPasswordMatches = await bcrypt.compare(
-      changePasswordDto.currentPassword,
-      member.passwordHash,
-    );
-
-    if (!currentPasswordMatches) {
-      throw new UnauthorizedException('Current password is incorrect');
-    }
-
-    const newPasswordHash = await bcrypt.hash(
-      changePasswordDto.newPassword,
-      12,
-    );
-
-    member.passwordHash = newPasswordHash;
-
-    await member.save();
-
-    return {
-      success: true,
-      message: 'Password changed successfully',
-    };
-  }
-
   private familyProfile(member: MemberDocument): FamilyMember {
     return {
       _id: String(member._id),
@@ -255,6 +217,9 @@ export class MembersService {
     data: CreateFamilyMemberDto,
   ): Promise<FamilyMember> {
     const email = data.email?.trim().toLowerCase();
+    const phone = data.phone ? normalizePhone(data.phone) : undefined;
+    if (data.phone && !phone)
+      throw new BadRequestException('Enter a valid Nepal mobile number');
     if (email && (await this.memberModel.exists({ email })))
       throw new ConflictException('An account with this email already exists');
 
@@ -264,10 +229,9 @@ export class MembersService {
         mayaId: generateMayaId(),
         fullName: data.fullName.trim(),
         ...(email ? { email } : {}),
-        passwordHash: await bcrypt.hash(randomBytes(32).toString('hex'), 12),
         primaryMemberId: memberId,
         relationship: data.relationship.trim(),
-        ...(data.phone ? { phone: normalizePhone(data.phone) } : {}),
+        ...(phone ? { phone } : {}),
         ...(data.dateOfBirth
           ? { dateOfBirth: new Date(data.dateOfBirth) }
           : {}),
@@ -321,7 +285,7 @@ export class MembersService {
   }
 
   async lookupByPhone(phone?: string) {
-    const normalized = (phone ?? '').replace(/\D/g, '');
+    const normalized = normalizePhone(phone);
 
     if (!normalized) {
       return { member: null };

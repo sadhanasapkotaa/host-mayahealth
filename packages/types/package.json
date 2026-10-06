@@ -10,6 +10,7 @@
     },
     ".": "./src/index.ts",
     "./customer": "./src/customer.ts",
+    "./phone": "./src/phone.ts",
     "./pharmacist": "./src/pharmacist.ts",
     "./visit": {
       "types": "./src/visit.d.ts",

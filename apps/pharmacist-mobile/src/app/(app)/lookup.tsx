@@ -1,3 +1,4 @@
+import { normalizePhone } from "@mayahealth/types/phone";
 import { VitalsPanel } from "@/components/vitals-panel";
 import { message as uiMessage } from "@mayahealth/i18n/core";
 import { LocalizedText as Text } from "@/components/localized-text";
@@ -52,7 +53,7 @@ export default function LookupScreen() {
   const [message, setMessage] = useState("");
   const [blocked, setBlocked] = useState(false);
 
-  const digits = phone.replace(/\D/g, "");
+  const digits = normalizePhone(phone);
 
   const resetResult = () => {
     setSearched(false);
@@ -63,7 +64,7 @@ export default function LookupScreen() {
   };
 
   const search = async () => {
-    if (digits.length < 7) {
+    if (!digits) {
       setMessage(
         "pharmacist-lookup:enter_a_valid_phone_number_to_search_12d727",
       );
@@ -91,13 +92,13 @@ export default function LookupScreen() {
           }>(`/staff-auth/member/${response.member._id}/medications`);
 
           setMedications(medsResponse.medications ?? []);
-        } catch (medsError) {
-          console.error("[v0] Failed to load medications:", medsError);
+        } catch {
+          console.error("Failed to load medications");
           setMedications([]);
         }
       }
-    } catch (error) {
-      console.error("[v0] Member lookup failed:", error);
+    } catch {
+      console.error("Member lookup failed");
       setMessage(
         "pharmacist-lookup:could_not_search_right_now_try_again_cf8b07",
       );
@@ -145,7 +146,7 @@ export default function LookupScreen() {
   };
 
   const enrollNewCustomer = async () => {
-    if (digits.length < 7) {
+    if (!digits) {
       setMessage(
         "pharmacist-lookup:enter_a_valid_phone_number_to_search_12d727",
       );
@@ -192,15 +193,15 @@ export default function LookupScreen() {
             }>(`/staff-auth/member/${response.member._id}/medications`);
 
             setMedications(medsResponse.medications ?? []);
-          } catch (medsError) {
-            console.error("[v0] Failed to load medications:", medsError);
+          } catch {
+            console.error("Failed to load medications");
             setMedications([]);
           }
 
           return;
         }
-      } catch (error) {
-        console.error("[v0] Member lookup failed:", error);
+      } catch {
+        console.error("Member lookup failed");
         setMessage(
           "pharmacist-lookup:could_not_verify_this_number_right_now_try_again_941a2b",
         );
@@ -212,7 +213,7 @@ export default function LookupScreen() {
 
     router.push({
       pathname: "/consent",
-      params: { phone },
+      params: { phone: digits },
     });
   };
 

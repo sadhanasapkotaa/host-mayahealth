@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
+import { normalizePhone } from '../../common/phone.util.js';
 
 export type MemberDocument = HydratedDocument<Member>;
 
@@ -50,6 +51,12 @@ export class Member {
   @Prop({ default: false })
   phoneVerified: boolean;
 
+  @Prop({ type: Date })
+  phone_verified_at?: Date;
+
+  @Prop({ type: String, enum: ['sms', 'whatsapp'] })
+  verified_via?: 'sms' | 'whatsapp';
+
   @Prop({ type: Object, default: {} })
   currentVitals?: import('@mayahealth/types/customer').CurrentVitals;
 
@@ -83,6 +90,13 @@ export class Member {
     sparse: true,
     trim: true,
     index: true,
+    set: (value: unknown) => {
+      if (value === undefined) return value;
+      const phone = normalizePhone(value);
+      if (!phone) throw new Error('Invalid Nepal mobile number');
+      return phone;
+    },
+    match: /^9[78]\d{8}$/,
   })
   phone_number?: string;
 
@@ -95,10 +109,9 @@ export class Member {
   email?: string;
 
   @Prop({
-    required: true,
     select: false,
   })
-  passwordHash: string;
+  passwordHash?: string;
 
   @Prop({
     default: 'en',

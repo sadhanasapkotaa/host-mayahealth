@@ -37,11 +37,11 @@ export class CreateFamilyMemberDto implements CreateFamilyMember {
 
   @Transform(({ value }) => {
     const text = optionalText({ value });
-    return typeof text === 'string' ? normalizePhone(text) : text;
+    return typeof text === 'string' ? (normalizePhone(text) ?? text) : text;
   })
   @IsOptional()
   @IsString()
-  @Matches(/^\d{10}$/, { message: 'Enter a 10-digit phone number' })
+  @Matches(/^9[78]\d{8}$/, { message: 'Enter a valid Nepal mobile number' })
   phone?: string;
 
   @Transform(optionalText)

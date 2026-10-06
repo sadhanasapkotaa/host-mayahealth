@@ -1,23 +1,26 @@
 import { api } from "@/lib/api/client";
 import { clearSession } from "@/lib/auth-storage";
 import type {
-  LoginPayload,
+  OtpRequestPayload,
+  OtpRequestResponse,
+  OtpVerifyPayload,
   Member,
   ProfileUpdate,
-  RegisterPayload,
-  RegisterResponse,
   Session,
 } from "@/types/auth";
 
-export async function login(payload: LoginPayload): Promise<Session> {
-  const response = await api.post<Session>("/auth/login", payload);
+export async function verifyOtp(payload: OtpVerifyPayload): Promise<Session> {
+  const response = await api.post<Session>("/auth/otp/verify", payload);
   return response.data;
 }
 
-export async function register(
-  payload: RegisterPayload,
-): Promise<RegisterResponse> {
-  const response = await api.post<RegisterResponse>("/auth/register", payload);
+export async function requestOtp(
+  payload: OtpRequestPayload,
+): Promise<OtpRequestResponse> {
+  const response = await api.post<OtpRequestResponse>(
+    "/auth/otp/request",
+    payload,
+  );
   return response.data;
 }
 

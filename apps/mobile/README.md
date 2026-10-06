@@ -54,3 +54,7 @@ Join our community of developers creating universal apps.
 
 - [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
 - [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+
+## Customer sign-in
+
+Customer accounts use full name and mobile number followed by SMS verification. Configure the API's Sparrow environment before signing in; see [customer SMS setup](../api/docs/customer-sms-otp.md). Password login and password settings have been retired for customers.

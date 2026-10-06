@@ -19,7 +19,7 @@ export const api = axios.create({
 api.interceptors.request.use(async (config) => {
   const session = await getSession();
 
-  if (session?.accessToken) {
+  if (session?.accessToken && !config.url?.startsWith("/auth/otp/")) {
     config.headers.Authorization = `Bearer ${session.accessToken}`;
   }
 
@@ -59,7 +59,12 @@ api.interceptors.response.use(
   async (error) => {
     const request = error.config;
 
-    if (error.response?.status !== 401 || request?._retry) {
+    // otp guesses must never be replayed by the session refresh interceptor.
+    if (
+      error.response?.status !== 401 ||
+      request?._retry ||
+      request?.url?.startsWith("/auth/otp/")
+    ) {
       return Promise.reject(error);
     }
 

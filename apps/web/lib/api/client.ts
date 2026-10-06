@@ -1,10 +1,20 @@
 import type { ApiError } from "@/types";
 import { errorKey } from "@mayahealth/i18n/core";
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3001";
+const API_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3001";
 
 let refreshPromise: Promise<boolean> | null = null;
+
+export class ApiRequestError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly retryAfter?: number,
+  ) {
+    super(message);
+    this.name = "ApiRequestError";
+  }
+}
 
 export const tokenStore = {
   get access() {
@@ -35,9 +45,11 @@ export const tokenStore = {
 };
 
 function message(error: ApiError) {
-  return errorKey(Array.isArray(error.message)
-    ? error.message[0]
-    : error.message ?? "web-client:something_went_wrong_8d886c");
+  return errorKey(
+    Array.isArray(error.message)
+      ? error.message[0]
+      : (error.message ?? "web-client:something_went_wrong_8d886c"),
+  );
 }
 
 async function refresh() {
@@ -64,10 +76,7 @@ async function refresh() {
 
         const data = await response.json();
 
-        tokenStore.set(
-          data.accessToken,
-          data.refreshToken,
-        );
+        tokenStore.set(data.accessToken, data.refreshToken);
 
         return true;
       })
@@ -98,12 +107,10 @@ export async function api<T>(
   headers.set("Content-Type", "application/json");
 
   const accessToken = tokenStore.access;
+  const otpRequest = path.startsWith("/auth/otp/");
 
-  if (accessToken) {
-    headers.set(
-      "Authorization",
-      `Bearer ${accessToken}`,
-    );
+  if (accessToken && !otpRequest) {
+    headers.set("Authorization", `Bearer ${accessToken}`);
   }
 
   const response = await fetch(`${API_URL}${path}`, {
@@ -112,7 +119,7 @@ export async function api<T>(
   });
 
   // Access token expired
-  if (response.status === 401 && retry) {
+  if (response.status === 401 && retry && !otpRequest) {
     const refreshed = await refresh();
 
     if (refreshed) {
@@ -122,15 +129,19 @@ export async function api<T>(
     // Refresh token expired/revoked
     forceLogout();
 
-    throw new Error("web-client:your_session_has_expired_please_sign_in_again_fd2ad6");
+    throw new Error(
+      "web-client:your_session_has_expired_please_sign_in_again_fd2ad6",
+    );
   }
 
-  const data = await response
-    .json()
-    .catch(() => ({}));
+  const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(message(data));
+    throw new ApiRequestError(
+      message(data),
+      response.status,
+      typeof data.retryAfter === "number" ? data.retryAfter : undefined,
+    );
   }
 
   return data as T;
@@ -147,10 +158,7 @@ export async function apiUpload<T>(
   const accessToken = tokenStore.access;
 
   if (accessToken) {
-    headers.set(
-      "Authorization",
-      `Bearer ${accessToken}`,
-    );
+    headers.set("Authorization", `Bearer ${accessToken}`);
   }
 
   const response = await fetch(`${API_URL}${path}`, {
@@ -169,12 +177,12 @@ export async function apiUpload<T>(
 
     forceLogout();
 
-    throw new Error("web-client:your_session_has_expired_please_sign_in_again_fd2ad6");
+    throw new Error(
+      "web-client:your_session_has_expired_please_sign_in_again_fd2ad6",
+    );
   }
 
-  const data = await response
-    .json()
-    .catch(() => ({}));
+  const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
     throw new Error(message(data));

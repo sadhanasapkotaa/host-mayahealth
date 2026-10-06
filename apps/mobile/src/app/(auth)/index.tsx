@@ -13,8 +13,8 @@ export default function WelcomeScreen() {
   return (
     <View style={styles.container}>
       <SafeAreaView style={styles.safe}>
+        <LanguageToggle />
         <View style={styles.content}>
-          <LanguageToggle />
           <Image
             source={whiteLogo}
             style={styles.logo}
@@ -43,10 +43,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: palette.header,
+  },
+  safe: {
+    flex: 1,
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.three,
   },
-  safe: { flex: 1 },
   content: {
     flex: 1,
     width: "100%",

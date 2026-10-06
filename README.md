@@ -45,10 +45,10 @@ pnpm --filter api seed:local-customer
 
 Seed defaults:
 
-| Account  | Identifier                                | Password             |
-| -------- | ----------------------------------------- | -------------------- |
-| Staff    | `maya-pharma-01`                          | `MayaLocal-2026!`    |
-| Customer | `MAYA-LOCAL-CUSTOMER`, phone `9800000001` | `MayaCustomer-2026!` |
+| Account  | Identifier                                               | Sign-in method                           |
+| -------- | -------------------------------------------------------- | ---------------------------------------- |
+| Staff    | `maya-pharma-01`                                         | `MayaLocal-2026!`                        |
+| Customer | `MAYA-LOCAL-CUSTOMER`, phone from `LOCAL_CUSTOMER_PHONE` | SMS verification through the customer UI |
 
 Optional `LOCAL_PHARMACIST_*` and `LOCAL_CUSTOMER_*` overrides belong in `apps/api/.env`. These accounts are local demo fixtures.
 

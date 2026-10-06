@@ -4,20 +4,23 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { PassportModule } from '@nestjs/passport';
 
-import {
-  Member,
-  MemberSchema,
-} from '../identity/member.schema.js';
+import { Member, MemberSchema } from '../identity/member.schema.js';
 
-import {
-  RefreshToken,
-  RefreshTokenSchema,
-} from './refresh-token.schema.js';
+import { RefreshToken, RefreshTokenSchema } from './refresh-token.schema.js';
 
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { RefreshTokenService } from './refresh-token.service.js';
 import { JwtStrategy } from './strategies/jwt.strategy.js';
+import {
+  OtpChallenge,
+  OtpChallengeSchema,
+  OtpIpLimit,
+  OtpIpLimitSchema,
+} from './otp.schema.js';
+import { OtpService } from './otp.service.js';
+import { OTP_CHANNEL } from './otp-channel.js';
+import { SparrowOtpChannel } from './sparrow-otp.channel.js';
 
 @Module({
   imports: [
@@ -26,6 +29,8 @@ import { JwtStrategy } from './strategies/jwt.strategy.js';
     PassportModule,
 
     MongooseModule.forFeature([
+      { name: OtpChallenge.name, schema: OtpChallengeSchema },
+      { name: OtpIpLimit.name, schema: OtpIpLimitSchema },
       {
         name: Member.name,
         schema: MemberSchema,
@@ -48,19 +53,16 @@ import { JwtStrategy } from './strategies/jwt.strategy.js';
     }),
   ],
 
-  controllers: [
-    AuthController,
-  ],
+  controllers: [AuthController],
 
   providers: [
+    OtpService,
+    { provide: OTP_CHANNEL, useClass: SparrowOtpChannel },
     AuthService,
     JwtStrategy,
     RefreshTokenService,
   ],
 
-  exports: [
-    AuthService,
-    RefreshTokenService,
-  ],
+  exports: [AuthService, RefreshTokenService],
 })
 export class AuthModule {}

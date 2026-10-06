@@ -25,6 +25,8 @@
 
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
+Customer authentication uses passwordless SMS verification. See [customer SMS setup and API contract](docs/customer-sms-otp.md).
+
 ## Project setup
 
 ```bash

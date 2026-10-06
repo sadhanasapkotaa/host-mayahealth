@@ -20,18 +20,21 @@ export type Session = {
   member: Member;
 };
 
-export type LoginPayload = {
+export type OtpRequestPayload = {
   phoneNumber: string;
-  password: string;
-};
-
-export type RegisterPayload = {
   fullName: string;
-  email: string;
-  password: string;
 };
 
-export type RegisterResponse = Member;
+export type OtpRequestResponse = {
+  message: string;
+  expiresIn: number;
+  retryAfter: number;
+};
+
+export type OtpVerifyPayload = {
+  phoneNumber: string;
+  otp: string;
+};
 
 export type TokenRefreshResponse = {
   accessToken: string;

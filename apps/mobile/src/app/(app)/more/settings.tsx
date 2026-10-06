@@ -1,7 +1,6 @@
 import { VitalsPanel } from "@/components/vitals-panel";
 import { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import {
   PortalPage,
@@ -12,7 +11,6 @@ import {
 import {
   LocalizedText as Text,
   LocalizedPressable as Pressable,
-  LocalizedTextInput as TextInput,
 } from "@/components/localized-text";
 import { api } from "@/lib/api/client";
 import { getSession, saveSession, clearSession } from "@/lib/auth-storage";
@@ -30,46 +28,6 @@ const allergyLabels = {
 } as const;
 const getProfile = () =>
   api.get<Member>("/members/me").then((response) => response.data);
-function PasswordField({
-  label,
-  value,
-  onChangeText,
-}: {
-  label: string;
-  value: string;
-  onChangeText: (value: string) => void;
-}) {
-  const [visible, setVisible] = useState(false);
-  return (
-    <View style={{ gap: 6 }}>
-      <Text style={s.label}>{label}</Text>
-      <View style={s.row}>
-        <TextInput
-          accessibilityLabel={label}
-          style={[s.input, { flex: 1 }]}
-          secureTextEntry={!visible}
-          autoCapitalize="none"
-          value={value}
-          onChangeText={onChangeText}
-        />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={
-            visible ? "common:hide_password" : "common:show_password"
-          }
-          onPress={() => setVisible(!visible)}
-          style={{ padding: 12, minHeight: 44, minWidth: 44 }}
-        >
-          <Ionicons
-            name={visible ? "eye-off-outline" : "eye-outline"}
-            size={22}
-            color={colors.text}
-          />
-        </Pressable>
-      </View>
-    </View>
-  );
-}
 export default function SettingsScreen() {
   const profile = useCustomerQuery("profile", getProfile);
   const { language, setLanguage } = useLanguage();
@@ -85,8 +43,6 @@ export default function SettingsScreen() {
   const [type, setType] = useState<"medication" | "food" | "other">(
     "medication",
   );
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [dirty, setDirty] = useState(false);
@@ -140,23 +96,6 @@ export default function SettingsScreen() {
       customerSessionStore.getState().clear();
       queryClient.clear();
       router.replace("/(auth)/login");
-    }
-  }
-  async function changePassword() {
-    if (!currentPassword || newPassword.length < 8) return;
-    setBusy(true);
-    try {
-      await api.post("/members/me/change-password", {
-        currentPassword,
-        newPassword,
-      });
-      setCurrentPassword("");
-      setNewPassword("");
-      setMessage("common:saved");
-    } catch {
-      setMessage("common:retry_error");
-    } finally {
-      setBusy(false);
     }
   }
   function deactivate() {
@@ -324,23 +263,6 @@ export default function SettingsScreen() {
         />
       </View>
       <VitalsPanel />
-      <View style={s.card}>
-        <PasswordField
-          label="common:current_password"
-          value={currentPassword}
-          onChangeText={setCurrentPassword}
-        />
-        <PasswordField
-          label="common:new_password"
-          value={newPassword}
-          onChangeText={setNewPassword}
-        />
-        <Action
-          label="common:change_password"
-          disabled={busy || !currentPassword || newPassword.length < 8}
-          onPress={changePassword}
-        />
-      </View>
       <Action label="common:logout" onPress={signOut} disabled={busy} />
       <Action label="common:deactivate" onPress={deactivate} disabled={busy} />
     </PortalPage>

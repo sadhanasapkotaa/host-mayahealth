@@ -1,185 +1,290 @@
 "use client";
-import { PasswordInput } from "@/components/ui/password-input";
-import { LocalizedValue, useLanguage } from "@/components/language/language-provider";
-import { FormEvent, useState } from "react";
+
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api/client";
+import { normalizePhone } from "@mayahealth/types/phone";
+import { message } from "@mayahealth/i18n/core";
+import type { OtpRequestResponse, Session } from "@mayahealth/types/customer";
+import {
+  LocalizedValue,
+  useLanguage,
+} from "@/components/language/language-provider";
+import { api, ApiRequestError } from "@/lib/api/client";
 import { saveSession } from "@/lib/auth/session";
-import { validatePhone } from "@/lib/validations/auth";
-import type { Session } from "@/types";
 import { BrandLogo } from "@/components/brand-logo";
 import { Spinner } from "@/components/ui/spinner";
-
-type FieldErrors = {
-  phoneNumber?: string;
-  password?: string;
-  form?: string;
-};
-
-function validateField(
-  name: "phoneNumber" | "password",
-  value: string,
-): string | undefined {
-  if (name === "phoneNumber") {
-    if (!value.trim()) return "web-auth-form:enter_your_phone_number_fe2078";
-    if (!validatePhone(value)) return "web-auth-form:enter_a_valid_10_digit_mobile_number_ad201a";
-  }
-  if (name === "password") {
-    if (!value) return "web-auth-form:enter_your_password_46affb";
-  }
-  return undefined;
-}
-
-function getErrorMessage(err: unknown): string {
-  if (err instanceof TypeError) {
-    return "web-auth-form:unable_to_connect_check_your_internet_connection_and_try_again_0d9f1a";
-  }
-  const status = (err as { status?: number } | undefined)?.status;
-  if (status === 401) return "web-auth-form:incorrect_phone_number_or_password_965268";
-  if (status === 404) return "web-auth-form:no_account_found_with_that_phone_number_ea51e5";
-  if (status === 422) return "web-auth-form:some_of_the_details_you_entered_aren_t_valid_ae94c9";
-  if (status && status >= 500)
-    return "web-auth-form:something_went_wrong_on_our_end_please_try_again_shortly_ddee7e";
-  if (err instanceof Error && err.message) return err.message;
-  return "web-auth-form:unable_to_continue_please_try_again_4c775d";
-}
 
 export default function AuthForm() {
   const { localize, language, setLanguage } = useLanguage();
   const router = useRouter();
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [otp, setOtp] = useState("");
+  const [codeRequested, setCodeRequested] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [resendAt, setResendAt] = useState(0);
+  const [expiresAt, setExpiresAt] = useState(0);
+  const [now, setNow] = useState(0);
 
-  function handleBlur(name: "phoneNumber" | "password", value: string) {
-    const message = validateField(name, value);
-    setErrors((prev) => ({ ...prev, [name]: message }));
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const remaining = Math.max(0, Math.ceil((resendAt - now) / 1_000));
+  const expired = codeRequested && now >= expiresAt;
+
+  function showError(cause: unknown) {
+    if (cause instanceof ApiRequestError && cause.retryAfter) {
+      setResendAt(Date.now() + cause.retryAfter * 1_000);
+      setNow(Date.now());
+    }
+    setError(
+      cause instanceof Error && !(cause instanceof TypeError)
+        ? cause.message
+        : "common:otp_connection_error",
+    );
   }
 
-  function clearFieldError(name: keyof FieldErrors) {
-    setErrors((prev) => (prev[name] ? { ...prev, [name]: undefined } : prev));
+  async function sendCode() {
+    if (loading || remaining > 0) return;
+    const phone = normalizePhone(phoneNumber);
+    if (!phone) {
+      setError("common:otp_invalid_phone");
+      return;
+    }
+    if (!fullName.trim() || fullName.trim().length > 120) {
+      setError("common:otp_invalid_name");
+      return;
+    }
+    setLoading(true);
+    setError("");
+    setNow(Date.now());
+    setResendAt(Date.now() + 60_000);
+    if (codeRequested) setExpiresAt(0);
+    try {
+      const result = await api<OtpRequestResponse>(
+        "/auth/otp/request",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            phoneNumber: phone,
+            fullName: fullName.trim(),
+          }),
+        },
+        false,
+      );
+      setPhoneNumber(phone);
+      setCodeRequested(true);
+      setOtp("");
+      setExpiresAt(Date.now() + result.expiresIn * 1_000);
+      setResendAt(Date.now() + result.retryAfter * 1_000);
+    } catch (cause) {
+      showError(cause);
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const phoneNumber = String(form.get("phoneNumber") ?? "");
-    const password = String(form.get("password") ?? "");
-
-    const nextErrors: FieldErrors = {
-      phoneNumber: validateField("phoneNumber", phoneNumber),
-      password: validateField("password", password),
-    };
-    if (nextErrors.phoneNumber || nextErrors.password) {
-      setErrors(nextErrors);
+    if (!codeRequested) {
+      await sendCode();
       return;
     }
-
-    setErrors({});
+    if (loading) return;
+    if (expired) {
+      setError("common:otp_expired");
+      return;
+    }
+    if (!/^\d{6}$/.test(otp)) {
+      setError("common:otp_invalid_format");
+      return;
+    }
     setLoading(true);
+    setError("");
     try {
-      const session = await api<Session>("/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ phoneNumber, password }),
-      });
+      const session = await api<Session>(
+        "/auth/otp/verify",
+        {
+          method: "POST",
+          body: JSON.stringify({ phoneNumber, otp }),
+        },
+        false,
+      );
       saveSession(session);
       router.push("/dashboard");
-    } catch (e) {
-      setErrors({ form: getErrorMessage(e) });
+    } catch (cause) {
+      showError(cause);
+    } finally {
       setLoading(false);
     }
   }
 
   return (
     <main className="relative flex min-h-screen items-center justify-center bg-background px-5 py-10">
-      <LocalizedValue value={loading && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-background/80 backdrop-blur-sm">
-          <Spinner className="size-8" />
-          <p className="text-sm text-muted-foreground"><LocalizedValue value="web-auth-form:signing_you_in_10d063" /></p>
-        </div>
-      )} />
       <div className="w-full max-w-md">
         <div className="mb-12 flex flex-wrap items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-3">
-          <BrandLogo />
-        </Link>
-        <div className="language-toggle" role="group" aria-label={localize("common:appLanguage")}>
-          <button type="button" onClick={() => setLanguage("en")} aria-pressed={language === "en"}><LocalizedValue value="common:englishShort" /></button>
-          <button type="button" onClick={() => setLanguage("ne")} aria-pressed={language === "ne"}><LocalizedValue value="common:nepali" /></button>
-        </div>
+          <Link href="/" className="flex items-center gap-3">
+            <BrandLogo />
+          </Link>
+          <div
+            className="language-toggle"
+            role="group"
+            aria-label={localize("common:appLanguage")}
+          >
+            <button
+              type="button"
+              onClick={() => setLanguage("en")}
+              aria-pressed={language === "en"}
+            >
+              <LocalizedValue value="common:englishShort" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setLanguage("ne")}
+              aria-pressed={language === "ne"}
+            >
+              <LocalizedValue value="common:nepali" />
+            </button>
+          </div>
         </div>
         <div className="panel p-7 sm:p-10">
-          <p className="eyebrow"><LocalizedValue value="web-auth-form:welcome_back_b80783" /></p>
-          <h1 className="mt-3 font-sans text-4xl tracking-tight"><LocalizedValue value="web-auth-form:sign_in_ada2e9" /></h1>
+          <h1 className="font-sans text-4xl tracking-tight">
+            <LocalizedValue value="common:otp_title" />
+          </h1>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            <LocalizedValue value="web-auth-form:access_your_secure_health_space_a65c21" /></p>
+            <LocalizedValue value="common:otp_description" />
+          </p>
           <form
             onSubmit={submit}
             noValidate
             className="mt-8 flex flex-col gap-5"
+            aria-busy={loading}
           >
-            <label className="flex flex-col gap-2 text-sm font-medium">
-              <LocalizedValue value="web-auth-form:phone_number_8961d3" /><input
-                name="phoneNumber"
-                type="tel"
-                inputMode="numeric"
-                className="field"
-                placeholder="98XXXXXXXX"
-                autoComplete="tel"
-                aria-invalid={Boolean(errors.phoneNumber)}
-                aria-describedby={
-                  errors.phoneNumber ? "phoneNumber-error" : undefined
-                }
-                onBlur={(e) => handleBlur("phoneNumber", e.target.value)}
-                onChange={() => clearFieldError("phoneNumber")}
-              />
-              <LocalizedValue value={errors.phoneNumber && (
-                <span
-                  id="phoneNumber-error"
-                  role="alert"
-                  className="text-xs text-destructive"
-                >
-                  <LocalizedValue value={errors.phoneNumber} />
-                </span>
-              )} />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium">
-              <LocalizedValue value="web-auth-form:password_8be3c9" /><PasswordInput
-                name="password"
-                className="field"
-                placeholder={localize("web-auth-form:enter_your_password_137816")}
-                autoComplete="current-password"
-                aria-invalid={Boolean(errors.password)}
-                aria-describedby={
-                  errors.password ? "password-error" : undefined
-                }
-                onBlur={(e) => handleBlur("password", e.target.value)}
-                onChange={() => clearFieldError("password")}
-              />
-              <LocalizedValue value={errors.password && (
-                <span
-                  id="password-error"
-                  role="alert"
-                  className="text-xs text-destructive"
-                >
-                  <LocalizedValue value={errors.password} />
-                </span>
-              )} />
-            </label>
-            <LocalizedValue value={errors.form && (
+            {!codeRequested ? (
+              <>
+                <label className="flex flex-col gap-2 text-sm font-medium">
+                  <LocalizedValue value="common:otp_name" />
+                  <input
+                    name="fullName"
+                    value={fullName}
+                    onChange={(e) => {
+                      setFullName(e.target.value);
+                      setError("");
+                    }}
+                    maxLength={120}
+                    autoComplete="name"
+                    className="field"
+                    disabled={loading}
+                  />
+                </label>
+                <label className="flex flex-col gap-2 text-sm font-medium">
+                  <LocalizedValue value="common:otp_phone" />
+                  <input
+                    name="phoneNumber"
+                    type="tel"
+                    value={phoneNumber}
+                    onChange={(e) => {
+                      setPhoneNumber(e.target.value);
+                      setError("");
+                    }}
+                    placeholder="98XXXXXXXX"
+                    maxLength={20}
+                    autoComplete="tel"
+                    className="field"
+                    disabled={loading}
+                  />
+                </label>
+              </>
+            ) : (
+              <>
+                <p className="text-sm" role="status">
+                  <LocalizedValue value="common:otp_check_sms" />
+                </p>
+                <label className="flex flex-col gap-2 text-sm font-medium">
+                  <LocalizedValue value="common:otp_code" />
+                  <input
+                    name="otp"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    autoComplete="one-time-code"
+                    value={otp}
+                    onChange={(e) => {
+                      setOtp(e.target.value);
+                      setError("");
+                    }}
+                    className="field tracking-widest"
+                    disabled={loading || expired}
+                    autoFocus
+                  />
+                </label>
+                {expired && (
+                  <p role="status" className="text-sm text-muted-foreground">
+                    <LocalizedValue value="common:otp_expired" />
+                  </p>
+                )}
+              </>
+            )}
+            {error && (
               <p role="alert" className="text-sm text-destructive">
-                <LocalizedValue value={errors.form} />
+                <LocalizedValue value={error} />
               </p>
-            )} />
-            <button disabled={loading} className="button-primary w-full">
-              <LocalizedValue value={loading ? (
+            )}
+            <button
+              type="submit"
+              disabled={loading || (codeRequested ? expired : remaining > 0)}
+              className="button-primary w-full"
+            >
+              {loading ? (
                 <span className="flex items-center justify-center gap-2">
-                  <Spinner className="size-4" data-icon="inline-start" />
-                  <LocalizedValue value="web-auth-form:signing_in_c66b2a" /></span>
+                  <Spinner className="size-4" />
+                  <LocalizedValue value="common:otp_working" />
+                </span>
               ) : (
-                "web-auth-form:sign_in_ada2e9"
-              )} />
+                <LocalizedValue
+                  value={
+                    codeRequested ? "common:otp_verify" : "common:otp_send"
+                  }
+                />
+              )}
             </button>
+            {remaining > 0 && (
+              <p role="status" className="text-sm text-muted-foreground">
+                <LocalizedValue
+                  value={message("common:otp_resend_in", {
+                    seconds: remaining,
+                  })}
+                />
+              </p>
+            )}
+            {codeRequested && (
+              <div className="flex justify-between gap-4 text-sm">
+                <button
+                  type="button"
+                  disabled={loading || remaining > 0}
+                  onClick={() => void sendCode()}
+                  className="disabled:opacity-50"
+                >
+                  <LocalizedValue value="common:otp_resend" />
+                </button>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    setCodeRequested(false);
+                    setOtp("");
+                    setError("");
+                  }}
+                >
+                  <LocalizedValue value="common:otp_edit_phone" />
+                </button>
+              </div>
+            )}
           </form>
         </div>
       </div>
