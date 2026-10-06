@@ -10,6 +10,14 @@ import {
   Screen,
   PrimaryButton,
 } from "@/components/enrollment-primitives";
+import {
+  Card,
+  Detail,
+  SectionHeading,
+  Status,
+  textStyles,
+  uiStyles,
+} from "@/components/ui";
 import { apiClient } from "@/lib/api-client";
 type RecordData = {
   member: { fullName: string; mayaId: string };
@@ -39,6 +47,7 @@ export default function CustomerRecord() {
     <Screen fullBleed>
       <SafeAreaView style={{ flex: 1 }}>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             paddingHorizontal: 16,
             paddingVertical: 20,
@@ -47,53 +56,69 @@ export default function CustomerRecord() {
         >
           <Header onBack={() => router.back()} />
           {error ? <Notice>{error}</Notice> : null}
+          {!data && !error ? <Status label="common:loading" loading /> : null}
           {data && (
-            <View
-              style={{
-                backgroundColor: "white",
-                padding: 20,
-                gap: 16,
-                borderRadius: 12,
-              }}
-            >
-              <Text style={{ fontSize: 24 }}>{data.member.fullName}</Text>
-              <Text>{data.member.mayaId}</Text>
-              <Text style={{ fontSize: 20 }}>
-                {"pharmacist-customer-record:recorded_medicines_6a27e0"}
-              </Text>
-              {data.medications.map((m) => (
-                <Text key={m._id}>
-                  {m.name} {m.dosage} {m.form}
+            <>
+              <Card>
+                <Text accessibilityRole="header" style={textStyles.title}>
+                  {data.member.fullName}
                 </Text>
-              ))}
-              <Text style={{ fontSize: 20 }}>
-                {"pharmacist-customer-record:purchase_history_575453"}
-              </Text>
-              {data.purchases.map((p) => (
-                <View key={p._id}>
-                  <Text>NPR {p.totalAmount.toFixed(2)}</Text>
-                  {p.items.map((i, n) => (
-                    <Text key={n}>
-                      {i.quantity == null
-                        ? i.name
-                        : uiMessage(
-                            "pharmacist-customer-record:value_quantity_value_f5ecf0",
-                            { v0: i.name, v1: i.quantity },
-                          )}
+                <Detail label="common:maya_card" value={data.member.mayaId} />
+              </Card>
+              <Card>
+                <SectionHeading>
+                  {"pharmacist-customer-record:recorded_medicines_6a27e0"}
+                </SectionHeading>
+                {data.medications.length === 0 ? (
+                  <Status label="common:empty" />
+                ) : null}
+                {data.medications.map((medicine) => (
+                  <View key={medicine._id} style={uiStyles.detail}>
+                    <Text style={textStyles.label}>{medicine.name}</Text>
+                    <Text style={textStyles.supporting}>
+                      {[medicine.dosage, medicine.form]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </Text>
-                  ))}
-                </View>
-              ))}
-              <PrimaryButton
-                label="pharmacist-customer-record:record_medicines_a6cd97"
-                onPress={() =>
-                  router.push({
-                    pathname: "/(app)/purchase",
-                    params: { memberId },
-                  })
-                }
-              />
-            </View>
+                  </View>
+                ))}
+                <PrimaryButton
+                  label="pharmacist-customer-record:record_medicines_a6cd97"
+                  onPress={() =>
+                    router.push({
+                      pathname: "/(app)/purchase",
+                      params: { memberId },
+                    })
+                  }
+                />
+              </Card>
+              <Card>
+                <SectionHeading>
+                  {"pharmacist-customer-record:purchase_history_575453"}
+                </SectionHeading>
+                {data.purchases.length === 0 ? (
+                  <Status label="common:empty" />
+                ) : null}
+                {data.purchases.map((purchase) => (
+                  <View key={purchase._id} style={uiStyles.detail}>
+                    <Detail
+                      label="common:amount"
+                      value={`NPR ${purchase.totalAmount.toFixed(2)}`}
+                    />
+                    {purchase.items.map((item, index) => (
+                      <Text key={index} style={textStyles.supporting}>
+                        {item.quantity == null
+                          ? item.name
+                          : uiMessage(
+                              "pharmacist-customer-record:value_quantity_value_f5ecf0",
+                              { v0: item.name, v1: item.quantity },
+                            )}
+                      </Text>
+                    ))}
+                  </View>
+                ))}
+              </Card>
+            </>
           )}
         </ScrollView>
       </SafeAreaView>

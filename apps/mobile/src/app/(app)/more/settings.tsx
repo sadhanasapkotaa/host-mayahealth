@@ -1,3 +1,4 @@
+import { SectionHeading, Status } from "@/components/ui";
 import { VitalsPanel } from "@/components/vitals-panel";
 import { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
@@ -120,12 +121,15 @@ export default function SettingsScreen() {
     );
   }
   return (
-    <PortalPage title="common:settings">
-      <Action label="common:back" onPress={() => router.back()} />
+    <PortalPage title="common:settings" onBack={() => router.back()}>
       {message || profile.isError ? (
-        <Text style={s.error}>{message || "common:retry_error"}</Text>
+        <Status
+          label={message || "common:retry_error"}
+          error={message !== "common:saved"}
+        />
       ) : null}
       <View style={s.card}>
+        <SectionHeading>{"common:personal_details"}</SectionHeading>
         <Text style={s.muted}>
           {profile.data?.mayaId} · {profile.data?.email}
         </Text>
@@ -168,10 +172,25 @@ export default function SettingsScreen() {
             setDirty(true);
           }}
         />
+      </View>
+      <View style={s.card}>
+        <SectionHeading>{"common:preferences"}</SectionHeading>
         <Text style={s.label}>{"common:language"}</Text>
         <View style={s.row}>
-          <Action label="common:english" onPress={() => setLanguage("en")} />
-          <Action label="common:nepali" onPress={() => setLanguage("ne")} />
+          <Action
+            variant={language === "en" ? "primary" : "secondary"}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: language === "en" }}
+            label="common:english"
+            onPress={() => setLanguage("en")}
+          />
+          <Action
+            variant={language === "ne" ? "primary" : "secondary"}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: language === "ne" }}
+            label="common:nepali"
+            onPress={() => setLanguage("ne")}
+          />
         </View>
         <Text style={s.label}>{"common:blood_group"}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -190,6 +209,7 @@ export default function SettingsScreen() {
                   bloodGroup === group && {
                     borderColor: colors.primary,
                     borderWidth: 2,
+                    backgroundColor: colors.accentSoft,
                   },
                 ]}
               >
@@ -198,7 +218,9 @@ export default function SettingsScreen() {
             ),
           )}
         </View>
-        <Text style={s.label}>{"common:allergies"}</Text>
+      </View>
+      <View style={s.card}>
+        <SectionHeading>{"common:allergies"}</SectionHeading>
         {allergies.map((item, i) => (
           <View key={`${item.type}:${item.value}`} style={s.row}>
             <View style={{ flex: 1 }}>
@@ -206,6 +228,7 @@ export default function SettingsScreen() {
               <Text>{item.value}</Text>
             </View>
             <Action
+              variant="destructive"
               label="common:delete"
               onPress={() => {
                 setAllergies(allergies.filter((_, index) => index !== i));
@@ -226,6 +249,7 @@ export default function SettingsScreen() {
                 type === value && {
                   borderColor: colors.primary,
                   borderWidth: 2,
+                  backgroundColor: colors.accentSoft,
                 },
               ]}
             >
@@ -256,15 +280,27 @@ export default function SettingsScreen() {
             }
           }}
         />
-        <Action
-          label={busy ? "common:saving" : "common:save"}
-          disabled={busy || !profile.data}
-          onPress={save}
-        />
       </View>
+      <Action
+        label={busy ? "common:saving" : "common:save"}
+        loading={busy}
+        disabled={busy || !profile.data}
+        onPress={save}
+      />
       <VitalsPanel />
-      <Action label="common:logout" onPress={signOut} disabled={busy} />
-      <Action label="common:deactivate" onPress={deactivate} disabled={busy} />
+      <SectionHeading>{"common:account_actions"}</SectionHeading>
+      <Action
+        variant="secondary"
+        label="common:logout"
+        onPress={signOut}
+        disabled={busy}
+      />
+      <Action
+        variant="destructive"
+        label="common:deactivate"
+        onPress={deactivate}
+        disabled={busy}
+      />
     </PortalPage>
   );
 }

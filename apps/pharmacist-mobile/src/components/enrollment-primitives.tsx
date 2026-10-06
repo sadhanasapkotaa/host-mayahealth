@@ -4,27 +4,42 @@ import {
   LocalizedText as Text,
   LocalizedTextInput as TextInput,
 } from "@/components/localized-text";
-import { fontFamilies, withAlpha } from "@mayahealth/theme";
+import { fontFamilies, withAlpha, reviewColors } from "@mayahealth/theme";
 import { useState, type ComponentProps, type ReactNode } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import {
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  View,
+} from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { Colors, Spacing, radius } from "@/constants/theme";
 import { logoHorizontalInverse } from "@mayahealth/brand-assets";
 import { useLanguage } from "@/lib/language-context";
+import { Action } from "./ui";
 
 const palette = Colors.light;
 
 export function Screen({
   children,
   fullBleed = false,
+  keyboardAvoiding = true,
 }: {
   children: ReactNode;
   fullBleed?: boolean;
+  keyboardAvoiding?: boolean;
 }) {
   return (
     <View style={[styles.screen, fullBleed && styles.fullBleed]}>
-      {children}
+      <KeyboardAvoidingView
+        enabled={keyboardAvoiding}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={[styles.screenContent, fullBleed && styles.fullBleedContent]}
+      >
+        {children}
+      </KeyboardAvoidingView>
     </View>
   );
 }
@@ -96,58 +111,11 @@ export function BackButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-export function PrimaryButton({
-  label,
-  onPress,
-  disabled = false,
-}: {
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-}) {
-  const { t } = useLanguage();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t(label)}
-      onPress={onPress}
-      disabled={disabled}
-      style={({ pressed }) => [
-        styles.primaryButton,
-        pressed && styles.pressed,
-        disabled && styles.disabled,
-      ]}
-    >
-      <Text style={styles.primaryLabel}>{label}</Text>
-    </Pressable>
-  );
+export function PrimaryButton(props: Parameters<typeof Action>[0]) {
+  return <Action {...props} />;
 }
-
-export function SecondaryButton({
-  label,
-  onPress,
-  disabled = false,
-}: {
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-}) {
-  const { t } = useLanguage();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t(label)}
-      onPress={onPress}
-      disabled={disabled}
-      style={({ pressed }) => [
-        styles.secondaryButton,
-        pressed && styles.pressed,
-        disabled && styles.disabled,
-      ]}
-    >
-      <Text style={styles.secondaryLabel}>{label}</Text>
-    </Pressable>
-  );
+export function SecondaryButton(props: Parameters<typeof Action>[0]) {
+  return <Action {...props} variant={props.variant ?? "secondary"} />;
 }
 
 export function Field({
@@ -225,8 +193,10 @@ export function Field({
               accessibilityState={{ selected: passwordVisible }}
               onPress={() => setPasswordVisible((visible) => !visible)}
               style={{
-                minWidth: 44,
-                minHeight: 44,
+                backgroundColor: palette.backgroundElement,
+                borderRadius: radius.sm,
+                minWidth: 48,
+                minHeight: 48,
                 alignItems: "center",
                 justifyContent: "center",
               }}
@@ -255,7 +225,8 @@ export function Notice({
 }) {
   return (
     <View
-      accessibilityRole="alert"
+      accessibilityRole={tone === "error" ? "alert" : undefined}
+      accessibilityLiveRegion="polite"
       style={[
         styles.notice,
         tone === "success" && styles.successNotice,
@@ -299,6 +270,8 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.three,
   },
   fullBleed: { paddingHorizontal: 0, paddingTop: 0 },
+  screenContent: { flex: 1, width: "100%", maxWidth: 800, alignSelf: "center" },
+  fullBleedContent: { maxWidth: undefined },
   enrollment: { flex: 1, width: "100%", maxWidth: 840, alignSelf: "center" },
   header: {
     flexDirection: "column",
@@ -313,7 +286,13 @@ const styles = StyleSheet.create({
   pageHeaderBrand: { flex: 1, marginBottom: 0 },
   backButton: {
     alignSelf: "flex-start",
-    minHeight: 40,
+    minHeight: 48,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: withAlpha(palette.textOnNavy, 0.28),
+    backgroundColor: withAlpha(palette.textOnNavy, 0.12),
+    borderRadius: radius.md,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
@@ -340,36 +319,6 @@ const styles = StyleSheet.create({
     marginVertical: Spacing.three,
   },
   progressFill: { height: "100%", backgroundColor: palette.accent },
-  primaryButton: {
-    minHeight: 58,
-    borderRadius: 14,
-    backgroundColor: palette.accent,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: Spacing.four,
-  },
-  primaryLabel: {
-    color: palette.textOnAccent,
-    fontSize: 17,
-    fontWeight: "700",
-    fontFamily: fontFamilies.latin.bold,
-  },
-  secondaryButton: {
-    minHeight: 56,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: palette.border,
-    backgroundColor: palette.surface,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: Spacing.four,
-  },
-  secondaryLabel: {
-    color: palette.text,
-    fontSize: 16,
-    fontWeight: "600",
-    fontFamily: fontFamilies.latin.semiBold,
-  },
   pressed: { opacity: 0.75 },
   disabled: { opacity: 0.5 },
   field: { gap: Spacing.two },
@@ -383,24 +332,26 @@ const styles = StyleSheet.create({
     color: palette.text,
   },
   input: {
-    minHeight: 58,
+    minHeight: 48,
     borderWidth: 1,
-    borderColor: palette.border,
+    borderColor: reviewColors.inputBorder,
     borderRadius: radius.md,
-    paddingHorizontal: Spacing.three,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
     color: palette.text,
-    fontSize: 19,
+    fontSize: 16,
+    lineHeight: 24,
     backgroundColor: palette.surface,
 
     fontFamily: fontFamilies.latin.regular,
   },
   inputShell: {
-    minHeight: 58,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     borderWidth: 1,
-    borderColor: palette.border,
+    borderColor: reviewColors.inputBorder,
     borderRadius: radius.md,
     paddingHorizontal: Spacing.three,
     backgroundColor: palette.surface,

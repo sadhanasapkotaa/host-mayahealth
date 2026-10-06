@@ -65,22 +65,32 @@ export default function ActivityScreen() {
     <Screen>
       <SafeAreaView style={styles.safe}>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <Header
-            onBack={() => router.back()}
-          />
-          <Text style={styles.kicker}>{"pharmacist-activity:today_s_activity_2b9dad"}</Text>
-          <Text style={styles.title}>{"pharmacist-activity:activity_details_f55267"}</Text>
+          <Header onBack={() => router.back()} />
+          <Text style={styles.kicker}>
+            {"pharmacist-activity:today_s_activity_2b9dad"}
+          </Text>
+          <Text style={styles.title}>
+            {"pharmacist-activity:activity_details_f55267"}
+          </Text>
           <Text style={styles.body}>
-            {"pharmacist-activity:a_complete_view_of_today_s_pharmacy_activity_41866d"}</Text>
+            {
+              "pharmacist-activity:a_complete_view_of_today_s_pharmacy_activity_41866d"
+            }
+          </Text>
 
           {error ? (
-            <Notice>{"pharmacist-activity:unable_to_load_today_s_activity_91495c"}</Notice>
+            <Notice>
+              {"pharmacist-activity:unable_to_load_today_s_activity_91495c"}
+            </Notice>
           ) : null}
           {!activity && !error ? (
-            <Text style={styles.loading}>{"pharmacist-activity:loading_activity_4c959a"}</Text>
+            <Text style={styles.loading}>
+              {"pharmacist-activity:loading_activity_4c959a"}
+            </Text>
           ) : null}
 
           <View style={styles.tabs}>
@@ -110,14 +120,22 @@ export default function ActivityScreen() {
           {selectedTab === "purchases" ? (
             <Section
               icon="briefcase-outline"
-              title={uiMessage("pharmacist-activity:purchases_value_225066", { v0: activity?.purchases.length ?? 0 })}
+              title={uiMessage("pharmacist-activity:purchases_value_225066", {
+                v0: activity?.purchases.length ?? 0,
+              })}
             >
               {activity?.purchases.length ? (
                 activity.purchases.map((purchase) => (
                   <Row
                     key={purchase._id}
                     title={memberName(purchase.memberId)}
-                    detail={uiMessage("pharmacist-activity:value_medicationvalue_rs_value_c4ba80", { count: purchase.items.length, amount: purchase.customerPaidAmount })}
+                    detail={uiMessage(
+                      "pharmacist-activity:value_medicationvalue_rs_value_c4ba80",
+                      {
+                        count: purchase.items.length,
+                        amount: purchase.customerPaidAmount,
+                      },
+                    )}
                     time={formatTime(purchase.purchasedAt, language)}
                   />
                 ))
@@ -128,15 +146,28 @@ export default function ActivityScreen() {
           ) : selectedTab === "enrollments" ? (
             <Section
               icon="account-plus-outline"
-              title={uiMessage("pharmacist-activity:new_enrollments_value_83f0d0", { v0: activity?.enrollments.length ?? 0 })}
+              title={uiMessage(
+                "pharmacist-activity:new_enrollments_value_83f0d0",
+                { v0: activity?.enrollments.length ?? 0 },
+              )}
             >
               {activity?.enrollments.length ? (
                 activity.enrollments.map((member) => (
                   <Row
                     key={member._id}
                     title={member.fullName}
-                    detail={uiMessage("pharmacist-activity:value_value_1a640e", { v0: member.mayaId, v1: member.phone ?? member.phone_number ?? "No phone" })}
-                    time={member.createdAt ? formatTime(member.createdAt, language) : ""}
+                    detail={uiMessage(
+                      "pharmacist-activity:value_value_1a640e",
+                      {
+                        v0: member.mayaId,
+                        v1: member.phone ?? member.phone_number ?? "No phone",
+                      },
+                    )}
+                    time={
+                      member.createdAt
+                        ? formatTime(member.createdAt, language)
+                        : ""
+                    }
                   />
                 ))
               ) : (
@@ -146,14 +177,23 @@ export default function ActivityScreen() {
           ) : (
             <Section
               icon="account-check-outline"
-              title={uiMessage("pharmacist-activity:customers_today_value_990142", { v0: activity?.customers.length ?? 0 })}
+              title={uiMessage(
+                "pharmacist-activity:customers_today_value_990142",
+                { v0: activity?.customers.length ?? 0 },
+              )}
             >
               {activity?.customers.length ? (
                 activity.customers.map((member) => (
                   <Row
                     key={member._id}
                     title={member.fullName}
-                    detail={uiMessage("pharmacist-activity:value_value_1a640e", { v0: member.mayaId, v1: member.phone ?? member.phone_number ?? "No phone" })}
+                    detail={uiMessage(
+                      "pharmacist-activity:value_value_1a640e",
+                      {
+                        v0: member.mayaId,
+                        v1: member.phone ?? member.phone_number ?? "No phone",
+                      },
+                    )}
                   />
                 ))
               ) : (
@@ -249,8 +289,8 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 40 },
   kicker: {
     color: palette.textOnNavy,
-    fontSize: 13,
-    fontWeight: "800",
+    fontSize: 14,
+    fontWeight: "700",
     marginTop: 28,
 
     fontFamily: fontFamilies.latin.bold,
@@ -258,7 +298,7 @@ const styles = StyleSheet.create({
   title: {
     color: palette.textOnNavy,
     fontSize: 30,
-    fontWeight: "800",
+    fontWeight: "700",
     marginTop: 8,
     fontFamily: fontFamilies.latin.bold,
   },
@@ -287,14 +327,14 @@ const styles = StyleSheet.create({
   tabLabel: {
     color: palette.primary,
     fontSize: 15,
-    fontWeight: "800",
+    fontWeight: "700",
     flex: 1,
     fontFamily: fontFamilies.latin.bold,
   },
   tabCount: {
     color: palette.primary,
     fontSize: 15,
-    fontWeight: "800",
+    fontWeight: "700",
     fontFamily: fontFamilies.latin.bold,
   },
   selectedTabLabel: { color: palette.textOnAccent },
@@ -308,12 +348,12 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: palette.textOnNavy,
     fontSize: 20,
-    fontWeight: "800",
+    fontWeight: "700",
     fontFamily: fontFamilies.latin.bold,
   },
   card: {
     backgroundColor: palette.card,
-    borderRadius: 18,
+    borderRadius: 16,
     paddingHorizontal: 17,
   },
   row: {
@@ -327,7 +367,7 @@ const styles = StyleSheet.create({
   rowTitle: {
     color: palette.text,
     fontSize: 16,
-    fontWeight: "800",
+    fontWeight: "700",
     fontFamily: fontFamilies.latin.bold,
   },
   rowDetail: {
@@ -338,7 +378,7 @@ const styles = StyleSheet.create({
   },
   time: {
     color: palette.primary,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "700",
     marginLeft: 8,
     fontFamily: fontFamilies.latin.bold,

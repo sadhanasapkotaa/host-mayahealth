@@ -283,7 +283,8 @@ export default function EnrollmentVitalsScreen() {
                     ? "pharmacist-enrollment-vitals:saving_enrollment_9a9e35"
                     : "pharmacist-enrollment-vitals:create_maya_id_6c5b9e"
               }
-              disabled={busy || !demoSkipOtp}
+              loading={busy}
+              disabled={!demoSkipOtp}
               onPress={
                 enrolled
                   ? () =>
@@ -327,7 +328,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.latin.semiBold,
   },
   label: { fontSize: 14, color: palette.header },
-  note: { fontSize: 13, color: palette.textSecondary },
+  note: { fontSize: 14, color: palette.textSecondary },
   inputRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -352,7 +353,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: palette.header,
   },
-  unit: { fontSize: 13, color: palette.textSecondary, paddingRight: 10 },
+  unit: { fontSize: 14, color: palette.textSecondary, paddingRight: 10 },
   field: { gap: 6 },
   bp: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   bpField: { flex: 1, minWidth: 130 },

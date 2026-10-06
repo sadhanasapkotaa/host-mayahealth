@@ -1,8 +1,13 @@
+import { useTabBarHeight } from "@/hooks/use-tab-bar-height";
 import { api } from "@/lib/api/client";
-import { saveSession } from "@/lib/auth-storage";
-import type { Member } from "@/types/auth";
+import { saveSession, getSession } from "@/lib/auth-storage";
+import type { Member, HealthOverview } from "@/types/auth";
 import { MayaVitals } from "@/components/maya-vitals";
-import { LocalizedPressable as Pressable } from "@/components/localized-text";
+import { Action, uiStyles } from "@/components/ui";
+import {
+  LocalizedPressable as Pressable,
+  LocalizedText as Text,
+} from "@/components/localized-text";
 import { message as uiMessage } from "@mayahealth/i18n/core";
 import { semanticColors, Colors } from "@mayahealth/theme/tokens";
 import { fontFamilies } from "@mayahealth/theme";
@@ -12,9 +17,7 @@ import {
   logoHorizontalInverse,
 } from "@mayahealth/brand-assets";
 import { colors, radius, spacing } from "@/constants/theme";
-import { getSession } from "@/lib/auth-storage";
 import { getHealthOverview } from "@/services/health.service";
-import type { HealthOverview } from "@/types/auth";
 import { customerSessionStore, useCustomerSession } from "@/lib/session-store";
 import { queryKeys } from "@mayahealth/api";
 import { router, useFocusEffect } from "expo-router";
@@ -23,9 +26,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Image, Modal, ScrollView, StyleSheet, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { LocalizedText as Text } from "@/components/localized-text";
 
 export default function HomeScreen() {
+  const tabBarHeight = useTabBarHeight();
   const member = useCustomerSession((state) => state.user);
   const overviewQuery = useQuery({
     queryKey: queryKeys.customer.healthOverview(member?.mayaId ?? "anonymous"),
@@ -83,7 +86,10 @@ export default function HomeScreen() {
       <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
         <ScrollView
           style={styles.screen}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: tabBarHeight + 32 },
+          ]}
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.header}>
@@ -96,6 +102,8 @@ export default function HomeScreen() {
               />
               <Pressable
                 style={styles.avatar}
+                accessibilityRole="button"
+                accessibilityLabel="common:settings"
                 onPress={() => router.push("/(app)/more/settings")}
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               >
@@ -124,21 +132,22 @@ export default function HomeScreen() {
               <Text style={styles.heroEyebrow}>
                 {"mobile-app:mayaid_fe0e92"}
               </Text>
-              <Pressable
-                style={styles.revealButton}
-                onPress={() => setIdRevealed((value) => !value)}
+              <Action
+                compact
+                variant="secondary"
+                label={
+                  idRevealed
+                    ? "mobile-app:hide_id_784d5e"
+                    : "mobile-app:show_id_81aa1c"
+                }
                 accessibilityLabel={
                   idRevealed
                     ? "mobile-app:hide_my_id_da2553"
                     : "mobile-app:show_my_id_f84559"
                 }
-              >
-                <Text style={styles.revealButtonText}>
-                  {idRevealed
-                    ? "mobile-app:hide_id_784d5e"
-                    : "mobile-app:show_id_81aa1c"}
-                </Text>
-              </Pressable>
+                accessibilityState={{ expanded: idRevealed }}
+                onPress={() => setIdRevealed((value) => !value)}
+              />
             </View>
             <Text style={styles.heroTitle}>
               {member?.fullName ?? "mobile-app:mayahealth_member_7d8348"}
@@ -147,15 +156,10 @@ export default function HomeScreen() {
               {idRevealed ? memberId : maskedId}
             </Text>
             <View style={styles.heroActions}>
-              <Pressable
-                style={styles.qrButton}
+              <Action
+                label="common:show_maya_card"
                 onPress={() => setQrVisible(true)}
-                accessibilityLabel="common:show_maya_card"
-              >
-                <Text style={styles.qrButtonText}>
-                  {"common:show_maya_card"}
-                </Text>
-              </Pressable>
+              />
             </View>
           </View>
 
@@ -237,7 +241,7 @@ export default function HomeScreen() {
                 contentContainerStyle={{ gap: 12 }}
               >
                 <View style={styles.qrHeader}>
-                  <View>
+                  <View style={{ flex: 1 }}>
                     <Image
                       source={logoHorizontal}
                       style={{ width: 168, height: 32 }}
@@ -248,7 +252,9 @@ export default function HomeScreen() {
                   </View>
                   <Pressable
                     onPress={() => setQrVisible(false)}
+                    accessibilityRole="button"
                     accessibilityLabel="web-maya-id-card:close_bbfa77"
+                    style={uiStyles.iconButton}
                   >
                     <Text style={styles.closeText}>×</Text>
                   </Pressable>
@@ -314,6 +320,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xxl,
     paddingTop: 12,
     paddingBottom: 128,
+    width: "100%",
+    maxWidth: 800,
+    alignSelf: "center",
   },
   header: {
     flexDirection: "column",
@@ -332,7 +341,7 @@ const styles = StyleSheet.create({
   brandLogo: { width: 190, height: 35 },
   headerCopy: { marginTop: 18 },
   eyebrow: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
     letterSpacing: 2,
     color: colors.textOnNavy,
@@ -348,14 +357,14 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     marginTop: 6,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.textOnNavy,
     opacity: 0.78,
     fontFamily: fontFamilies.latin.regular,
   },
   avatar: {
-    width: 35,
-    height: 35,
+    width: 48,
+    height: 48,
     borderRadius: radius.pill,
     backgroundColor: colors.secondary,
     alignItems: "center",
@@ -385,6 +394,8 @@ const styles = StyleSheet.create({
   },
   heroHeader: {
     flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
     alignItems: "center",
     justifyContent: "space-between",
   },
@@ -395,25 +406,11 @@ const styles = StyleSheet.create({
     marginTop: 22,
   },
   heroEyebrow: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
     letterSpacing: 2,
     color: colors.textSecondary,
 
-    fontFamily: fontFamilies.latin.bold,
-  },
-  revealButton: {
-    height: 32,
-    paddingHorizontal: 14,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    justifyContent: "center",
-  },
-  revealButtonText: {
-    color: colors.text,
-    fontWeight: "700",
-    fontSize: 11,
     fontFamily: fontFamilies.latin.bold,
   },
   heroTitle: {
@@ -427,37 +424,11 @@ const styles = StyleSheet.create({
   heroDescription: {
     marginTop: 12,
     maxWidth: 300,
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 20,
     color: colors.textSecondary,
 
     fontFamily: fontFamilies.latin.regular,
-  },
-  heroButton: {
-    alignSelf: "flex-start",
-    paddingHorizontal: 18,
-    height: 44,
-    borderRadius: radius.pill,
-    backgroundColor: colors.accent,
-    justifyContent: "center",
-  },
-  heroButtonText: {
-    color: colors.primary,
-    fontWeight: "700",
-    fontFamily: fontFamilies.latin.bold,
-  },
-  qrButton: {
-    height: 44,
-    paddingHorizontal: 14,
-    borderRadius: radius.pill,
-    backgroundColor: colors.accent,
-    justifyContent: "center",
-  },
-  qrButtonText: {
-    color: colors.primary,
-    fontWeight: "700",
-    fontSize: 12,
-    fontFamily: fontFamilies.latin.bold,
   },
   section: { marginBottom: 28 },
   sectionHeader: {
@@ -475,13 +446,14 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.latin.bold,
   },
   sectionHint: {
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textSecondary,
     fontFamily: fontFamilies.latin.regular,
   },
-  metrics: { flexDirection: "row", gap: 10 },
+  metrics: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   metric: {
     flex: 1,
+    minWidth: 120,
     padding: 16,
     borderRadius: radius.lg,
     backgroundColor: colors.card,
@@ -495,7 +467,7 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     marginTop: 6,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textSecondary,
     fontFamily: fontFamilies.latin.regular,
   },
@@ -536,7 +508,7 @@ const styles = StyleSheet.create({
   },
   activityMeta: {
     marginTop: 4,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textSecondary,
     fontFamily: fontFamilies.latin.regular,
   },
@@ -576,8 +548,8 @@ const styles = StyleSheet.create({
   },
   privacyText: {
     marginTop: 4,
-    fontSize: 11,
-    lineHeight: 17,
+    fontSize: 12,
+    lineHeight: 18,
     color: colors.textSecondary,
 
     fontFamily: fontFamilies.latin.regular,
@@ -585,7 +557,7 @@ const styles = StyleSheet.create({
   footer: {
     marginTop: 30,
     textAlign: "center",
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textSecondary,
 
     fontFamily: fontFamilies.latin.regular,
@@ -612,7 +584,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   qrEyebrow: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
     letterSpacing: 2,
     color: colors.primary,

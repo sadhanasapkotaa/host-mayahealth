@@ -385,6 +385,7 @@ export default function PurchaseScreen() {
                       />
                     ) : null}
                     <SecondaryButton
+                      variant="destructive"
                       label={uiMessage(
                         "pharmacist-purchase:remove_value_a31c68",
                         { v0: item.name },
@@ -506,7 +507,7 @@ export default function PurchaseScreen() {
                         ? "common:savingQuestion"
                         : "pharmacist-purchase:save_visit_088088"
                     }
-                    disabled={busy}
+                    loading={busy}
                     onPress={save}
                   />
                   <SecondaryButton
@@ -570,7 +571,7 @@ const styles = StyleSheet.create({
   },
   recordedMeta: {
     color: palette.textSecondary,
-    fontSize: 13,
+    fontSize: 14,
     fontFamily: fontFamilies.latin.regular,
   },
   accordionCard: {

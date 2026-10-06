@@ -1,8 +1,8 @@
+import { useTabBarHeight } from "@/hooks/use-tab-bar-height";
 import { useFocusEffect, router } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Action } from "@/components/portal";
 import { refreshCustomerData } from "@/lib/customer-query";
-import { useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -20,9 +20,10 @@ import type {
 import {
   LocalizedText as Text,
   LocalizedTextInput as TextInput,
-  LocalizedPressable as Pressable,
 } from "@/components/localized-text";
-import { colors, radius } from "@/constants/theme";
+import { Detail, textStyles, uiStyles } from "@/components/ui";
+import { StatusBar } from "expo-status-bar";
+import { colors, radius, MaxMobileContentWidth } from "@/constants/theme";
 import { api } from "@/lib/api/client";
 
 const emptyForm = {
@@ -41,6 +42,14 @@ const fields = [
 ] as const;
 
 export default function FamilyScreen() {
+  const tabBarHeight = useTabBarHeight();
+  const [focused, setFocused] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
   const [members, setMembers] = useState<FamilyMember[]>([]);
   const [form, setForm] = useState(emptyForm);
   const [loading, setLoading] = useState(true);
@@ -92,19 +101,26 @@ export default function FamilyScreen() {
   }
 
   return (
-    <Screen fullBleed>
+    <Screen fullBleed tone="light">
+      {focused && <StatusBar style="dark" />}
       <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
         <KeyboardAvoidingView
           style={styles.safe}
           behavior={Platform.OS === "ios" ? "padding" : "height"}
         >
           <ScrollView
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[
+              styles.content,
+              { paddingBottom: tabBarHeight + 24 },
+            ]}
             keyboardShouldPersistTaps="handled"
           >
-            <Pressable onPress={() => router.back()} accessibilityRole="button">
-              <Text style={styles.back}>{"web-family:back"}</Text>
-            </Pressable>
+            <Action
+              compact
+              variant="secondary"
+              label="web-family:back"
+              onPress={() => router.back()}
+            />
             <Text style={styles.title}>{"web-family:your_family_928655"}</Text>
             <Text style={styles.subtitle}>
               {"web-family:no_login_description"}
@@ -121,12 +137,11 @@ export default function FamilyScreen() {
             ) : loadError ? (
               <View style={styles.card}>
                 <Text>{"web-family:unable_to_load_family_members_b98ca8"}</Text>
-                <Pressable
+                <Action
+                  variant="secondary"
+                  label="web-family:retry"
                   onPress={() => void load()}
-                  accessibilityRole="button"
-                >
-                  <Text>{"web-family:retry"}</Text>
-                </Pressable>
+                />
               </View>
             ) : members.length === 0 ? (
               <Text style={styles.subtitle}>
@@ -138,13 +153,20 @@ export default function FamilyScreen() {
               members.map((member) => (
                 <View key={member._id} style={styles.card}>
                   <Text style={styles.heading}>{member.fullName}</Text>
-                  <Text>{member.relationship}</Text>
-                  <Text>{member.mayaId}</Text>
-                  {member.email ? <Text>{member.email}</Text> : null}
-                  {member.phone ? <Text>{member.phone}</Text> : null}
-                  {member.dateOfBirth ? (
-                    <Text>{member.dateOfBirth.slice(0, 10)}</Text>
-                  ) : null}
+                  <Detail
+                    label="common:relationship"
+                    value={member.relationship}
+                  />
+                  <Detail label="common:maya_card" value={member.mayaId} />
+                  <Detail
+                    label="web-family:email_address_c94d31"
+                    value={member.email}
+                  />
+                  <Detail label="common:phone" value={member.phone} />
+                  <Detail
+                    label="common:date_of_birth"
+                    value={member.dateOfBirth?.slice(0, 10)}
+                  />
                 </View>
               ))
             )}
@@ -189,18 +211,15 @@ export default function FamilyScreen() {
                   />
                 </View>
               ))}
-              <Pressable
-                accessibilityRole="button"
-                disabled={saving}
-                onPress={() => void save()}
-                style={[styles.button, saving && styles.disabled]}
-              >
-                <Text style={styles.buttonText}>
-                  {saving
+              <Action
+                loading={saving}
+                label={
+                  saving
                     ? "web-family:saving_profile"
-                    : "web-family:create_family_maya_id_9dad54"}
-                </Text>
-              </Pressable>
+                    : "web-family:create_family_maya_id_9dad54"
+                }
+                onPress={() => void save()}
+              />
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -211,18 +230,16 @@ export default function FamilyScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { padding: 16, paddingBottom: 128, gap: 16 },
-  back: { color: colors.textOnNavy, fontFamily: fontFamilies.latin.semiBold },
-  title: {
-    fontSize: 28,
-    color: colors.textOnNavy,
-    fontFamily: fontFamilies.latin.bold,
+  content: {
+    padding: 20,
+    gap: 20,
+    width: "100%",
+    maxWidth: MaxMobileContentWidth,
+    alignSelf: "center",
   },
-  subtitle: {
-    color: colors.textOnNavy,
-    fontFamily: fontFamilies.latin.regular,
-  },
-  message: { color: colors.textOnNavy },
+  title: textStyles.title,
+  subtitle: textStyles.supporting,
+  message: { ...textStyles.body, ...uiStyles.notice },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -235,20 +252,5 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.latin.semiBold,
   },
   field: { gap: 8 },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: 12,
-    color: colors.text,
-    fontFamily: fontFamilies.latin.regular,
-  },
-  button: {
-    backgroundColor: colors.accent,
-    borderRadius: radius.md,
-    padding: 14,
-    alignItems: "center",
-  },
-  buttonText: { color: colors.primary, fontFamily: fontFamilies.latin.bold },
-  disabled: { opacity: 0.6 },
+  input: uiStyles.input,
 });

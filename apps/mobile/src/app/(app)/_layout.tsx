@@ -3,13 +3,16 @@ import { semanticColors } from "@mayahealth/theme/tokens";
 import { fontFamilies } from "@mayahealth/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import { Platform, StyleSheet, View } from "react-native";
+import { StyleSheet, View, type ColorValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LocalizedText as Text } from "@/components/localized-text";
+import { useTabBarHeight } from "@/hooks/use-tab-bar-height";
 
 import { colors } from "@/constants/theme";
 
 export default function AppLayout() {
   const { t } = useLanguage();
+  const tabBarHeight = useTabBarHeight();
   const bottomInset = useSafeAreaInsets().bottom;
 
   return (
@@ -22,13 +25,21 @@ export default function AppLayout() {
 
         tabBarShowLabel: true,
 
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: "600",
-          marginBottom: Platform.OS === "ios" ? 0 : 6,
-
-          fontFamily: fontFamilies.latin.semiBold,
-        },
+        tabBarLabel: ({ color, children }) => (
+          <Text
+            numberOfLines={2}
+            style={{
+              color,
+              fontSize: 12,
+              lineHeight: 16,
+              fontFamily: fontFamilies.latin.semiBold,
+              textAlign: "center",
+              flexShrink: 1,
+            }}
+          >
+            {children}
+          </Text>
+        ),
 
         tabBarItemStyle: {
           paddingTop: 4,
@@ -40,7 +51,7 @@ export default function AppLayout() {
           right: 0,
           bottom: 0,
 
-          height: 64 + bottomInset,
+          height: tabBarHeight,
 
           backgroundColor: colors.primary,
 
@@ -69,6 +80,9 @@ export default function AppLayout() {
         name="index"
         options={{
           title: t("common:overview"),
+          tabBarLabel: ({ color }) => (
+            <NavigationLabel label="common:home_tab" color={color} />
+          ),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? "home" : "home-outline"}
@@ -83,6 +97,20 @@ export default function AppLayout() {
         name="records"
         options={{
           title: t("common:health_records"),
+          tabBarLabel: ({ color }) => (
+            <Text
+              numberOfLines={2}
+              style={{
+                color,
+                fontSize: 12,
+                lineHeight: 16,
+                fontFamily: fontFamilies.latin.semiBold,
+                textAlign: "center",
+              }}
+            >
+              {t("common:records_tab")}
+            </Text>
+          ),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? "checkmark-circle" : "checkmark-circle-outline"}
@@ -97,6 +125,9 @@ export default function AppLayout() {
         name="medications"
         options={{
           title: t("common:medications"),
+          tabBarLabel: ({ color }) => (
+            <NavigationLabel label="common:medicines_tab" color={color} />
+          ),
           tabBarIcon: ({ color }) => (
             <Ionicons name="medical-outline" size={22} color={color} />
           ),
@@ -107,6 +138,9 @@ export default function AppLayout() {
         name="maya"
         options={{
           title: t("common:ask_maya"),
+          tabBarLabel: ({ color }) => (
+            <NavigationLabel label="common:maya_tab" color={color} />
+          ),
           // The sparkles glyph always sits inside the gold pill (goldSoft when
           // idle, gold when focused), never on the navy bar -- so it must NOT
           // inherit tabBarInactiveTintColor (cream), which is only legible on
@@ -147,3 +181,27 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
 });
+
+function NavigationLabel({
+  label,
+  color,
+}: {
+  label: string;
+  color: ColorValue;
+}) {
+  return (
+    <Text
+      numberOfLines={2}
+      style={{
+        color,
+        fontSize: 12,
+        lineHeight: 16,
+        fontFamily: fontFamilies.latin.semiBold,
+        textAlign: "center",
+        flexShrink: 1,
+      }}
+    >
+      {label}
+    </Text>
+  );
+}

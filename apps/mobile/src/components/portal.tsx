@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useTabBarHeight } from "@/hooks/use-tab-bar-height";
+import { useCallback, useState, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -7,23 +8,38 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Screen } from "@mayahealth/theme/components";
-import { fontFamilies } from "@mayahealth/theme";
-import { colors, radius } from "@/constants/theme";
+import { Screen, textStyles, uiStyles } from "@mayahealth/theme/components";
+import { MaxMobileContentWidth } from "@/constants/theme";
+import { StatusBar } from "expo-status-bar";
+import { useFocusEffect } from "expo-router";
 import {
   LocalizedText as Text,
   LocalizedTextInput as TextInput,
-  LocalizedPressable as Pressable,
 } from "@/components/localized-text";
+import { Action } from "./ui";
+export { Action } from "./ui";
 export function PortalPage({
   title,
   children,
+  actions,
+  onBack,
 }: {
   title: string;
   children: ReactNode;
+  actions?: ReactNode;
+  onBack?: () => void;
 }) {
+  const tabBarHeight = useTabBarHeight();
+  const [focused, setFocused] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
   return (
-    <Screen fullBleed>
+    <Screen fullBleed tone="light">
+      {focused && <StatusBar style="dark" />}
       <SafeAreaView style={{ flex: 1 }} edges={["top", "left", "right"]}>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
@@ -31,34 +47,36 @@ export function PortalPage({
         >
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={portalStyles.content}
+            contentContainerStyle={[
+              portalStyles.content,
+              { paddingBottom: tabBarHeight + 24 },
+            ]}
           >
-            <Text style={portalStyles.title}>{title}</Text>
+            <View style={portalStyles.row}>
+              <Text
+                accessibilityRole="header"
+                style={[
+                  portalStyles.title,
+                  { flexGrow: 1, flexShrink: 1, flexBasis: 180 },
+                ]}
+              >
+                {title}
+              </Text>
+              {onBack && (
+                <Action
+                  compact
+                  variant="secondary"
+                  label="common:back"
+                  onPress={onBack}
+                />
+              )}
+              {actions}
+            </View>
             {children}
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
     </Screen>
-  );
-}
-export function Action({
-  label,
-  onPress,
-  disabled = false,
-}: {
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      disabled={disabled}
-      onPress={onPress}
-      style={[portalStyles.button, disabled && { opacity: 0.5 }]}
-    >
-      <Text style={portalStyles.buttonText}>{label}</Text>
-    </Pressable>
   );
 }
 export function Input({
@@ -93,54 +111,27 @@ export function Input({
   );
 }
 export const portalStyles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, gap: 16 },
-  title: {
-    fontFamily: fontFamilies.latin.semiBold,
-    fontSize: 30,
-    color: colors.text,
+  content: {
+    padding: 20,
+    gap: 20,
+    width: "100%",
+    maxWidth: MaxMobileContentWidth,
+    alignSelf: "center",
   },
-  card: {
-    padding: 16,
-    gap: 12,
-    borderRadius: radius.lg,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
+  title: textStyles.title,
+  card: uiStyles.card,
   row: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 12,
     alignItems: "center",
     justifyContent: "space-between",
   },
-  label: { fontFamily: fontFamilies.latin.medium, color: colors.text },
-  text: { fontFamily: fontFamilies.latin.regular, color: colors.text },
-  muted: {
-    fontFamily: fontFamilies.latin.regular,
-    color: colors.textSecondary,
-    fontSize: 13,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    minHeight: 48,
-    padding: 12,
-    fontFamily: fontFamilies.latin.regular,
-    color: colors.text,
-    backgroundColor: colors.card,
-  },
-  button: {
-    minHeight: 44,
-    padding: 12,
-    borderRadius: radius.md,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  buttonText: {
-    fontFamily: fontFamilies.latin.semiBold,
-    color: colors.primaryForeground,
-  },
-  error: { fontFamily: fontFamilies.latin.regular, color: colors.error },
+  label: textStyles.label,
+  text: textStyles.body,
+  muted: textStyles.supporting,
+  input: uiStyles.input,
+  button: uiStyles.button,
+  buttonText: textStyles.button,
+  error: { ...textStyles.body, ...uiStyles.error },
 });

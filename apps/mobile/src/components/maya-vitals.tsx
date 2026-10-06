@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   },
   date: {
     fontFamily: fontFamilies.latin.regular,
-    fontSize: 10,
+    fontSize: 12,
     color: colors.textSecondary,
   },
   error: {

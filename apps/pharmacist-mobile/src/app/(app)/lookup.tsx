@@ -221,6 +221,7 @@ export default function LookupScreen() {
     <Screen>
       <SafeAreaView style={styles.safe}>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
@@ -265,7 +266,7 @@ export default function LookupScreen() {
                   : "pharmacist-lookup:search_customer_da5949"
               }
               onPress={search}
-              disabled={busy}
+              loading={busy}
             />
           </View>
 
@@ -472,8 +473,8 @@ const styles = StyleSheet.create({
 
   kicker: {
     color: palette.textOnNavy,
-    fontSize: 13,
-    fontWeight: "800",
+    fontSize: 14,
+    fontWeight: "700",
     letterSpacing: 1,
     marginTop: 4,
 
@@ -484,7 +485,7 @@ const styles = StyleSheet.create({
     color: palette.textOnNavy,
     fontSize: 30,
     lineHeight: 36,
-    fontWeight: "800",
+    fontWeight: "700",
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -523,7 +524,7 @@ const styles = StyleSheet.create({
   enrollTitle: {
     color: palette.text,
     fontSize: 26,
-    fontWeight: "800",
+    fontWeight: "700",
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -638,7 +639,7 @@ const styles = StyleSheet.create({
     color: palette.text,
     fontSize: 22,
     lineHeight: 28,
-    fontWeight: "800",
+    fontWeight: "700",
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -672,7 +673,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: palette.textOnNavy,
     fontSize: 17,
-    fontWeight: "800",
+    fontWeight: "700",
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -721,7 +722,7 @@ const styles = StyleSheet.create({
 
   medActionText: {
     color: palette.text,
-    fontSize: 13,
+    fontSize: 14,
     fontFamily: fontFamilies.latin.bold,
     flexShrink: 1,
   },

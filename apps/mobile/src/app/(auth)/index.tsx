@@ -1,5 +1,6 @@
+import { Action } from "@/components/ui";
 import { fontFamilies } from "@mayahealth/theme";
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { whiteLogo } from "@mayahealth/brand-assets";
 import { Colors, Spacing } from "@/constants/theme";
@@ -14,7 +15,7 @@ export default function WelcomeScreen() {
     <View style={styles.container}>
       <SafeAreaView style={styles.safe}>
         <LanguageToggle />
-        <View style={styles.content}>
+        <ScrollView contentContainerStyle={styles.content}>
           <Image
             source={whiteLogo}
             style={styles.logo}
@@ -22,18 +23,21 @@ export default function WelcomeScreen() {
             accessibilityLabel="mobile-auth:maya_pharmacy_remembers_you_521db6"
           />
           <Text style={styles.title}>{"mobile-auth:maya_health_8a2f15"}</Text>
-          <Text style={styles.subtitle}>{"mobile-auth:your_care_connected_ea824d"}</Text>
+          <Text style={styles.subtitle}>
+            {"mobile-auth:your_care_connected_ea824d"}
+          </Text>
           <Text style={styles.description}>
-            {"mobile-auth:your_personal_health_space_for_staying_connected_with_your_care_a_4dc08f"}</Text>
+            {
+              "mobile-auth:your_personal_health_space_for_staying_connected_with_your_care_a_4dc08f"
+            }
+          </Text>
 
-          <Pressable
-            style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+          <Action
+            label="mobile-auth:sign_in_ada2e9"
             onPress={() => router.push("/(auth)/login")}
-            accessibilityRole="button"
-          >
-            <Text style={styles.buttonText}>{"mobile-auth:sign_in_ada2e9"}</Text>
-          </Pressable>
-        </View>
+            style={{ marginTop: 24 }}
+          />
+        </ScrollView>
       </SafeAreaView>
     </View>
   );
@@ -50,7 +54,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.three,
   },
   content: {
-    flex: 1,
+    flexGrow: 1,
     width: "100%",
     maxWidth: 560,
     alignSelf: "center",
@@ -58,7 +62,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.five,
   },
   logo: {
-    width: 350,
+    width: "100%",
+    maxWidth: 350,
     height: 130,
     alignSelf: "center",
     marginBottom: Spacing.five,
@@ -83,21 +88,5 @@ const styles = StyleSheet.create({
     color: palette.textOnNavy,
     marginTop: Spacing.two,
     fontFamily: fontFamilies.latin.regular,
-  },
-  button: {
-    minHeight: 58,
-    borderRadius: 14,
-    backgroundColor: palette.accent,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: Spacing.four,
-    paddingHorizontal: Spacing.four,
-  },
-  pressed: { opacity: 0.75 },
-  buttonText: {
-    color: palette.textOnAccent,
-    fontSize: 17,
-    fontWeight: "700",
-    fontFamily: fontFamilies.latin.bold,
   },
 });

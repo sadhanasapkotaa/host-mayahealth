@@ -1,7 +1,7 @@
 import { translateText } from "@/lib/language-context";
 import { errorKey, message } from "@mayahealth/i18n/core";
 import { normalizePhone } from "@mayahealth/types/phone";
-import { LocalizedPressable as Pressable } from "@/components/localized-text";
+import { Action } from "@/components/ui";
 import { fontFamilies, brandColors } from "@mayahealth/theme";
 import { useEffect, useState } from "react";
 import {
@@ -230,27 +230,18 @@ export default function LoginScreen() {
                     </Text>
                   </View>
                 ) : null}
-                <Pressable
-                  disabled={
-                    loading || (codeRequested ? expired : remaining > 0)
-                  }
-                  style={({ pressed }) => [
-                    styles.button,
-                    pressed && styles.pressed,
-                    (loading || (codeRequested ? expired : remaining > 0)) &&
-                      styles.disabled,
-                  ]}
-                  onPress={() => void submit()}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.buttonText}>
-                    {loading
+                <Action
+                  label={
+                    loading
                       ? "common:otp_working"
                       : codeRequested
                         ? "common:otp_verify"
-                        : "common:otp_send"}
-                  </Text>
-                </Pressable>
+                        : "common:otp_send"
+                  }
+                  loading={loading}
+                  disabled={codeRequested ? expired : remaining > 0}
+                  onPress={() => void submit()}
+                />
                 {remaining > 0 && (
                   <Text
                     style={styles.description}
@@ -261,27 +252,22 @@ export default function LoginScreen() {
                 )}
                 {codeRequested && (
                   <>
-                    <Pressable
+                    <Action
+                      variant="secondary"
+                      label="common:otp_resend"
                       onPress={() => void sendCode()}
                       disabled={loading || remaining > 0}
-                      style={(loading || remaining > 0) && styles.disabled}
-                      accessibilityRole="button"
-                    >
-                      <Text style={styles.label}>{"common:otp_resend"}</Text>
-                    </Pressable>
-                    <Pressable
+                    />
+                    <Action
+                      variant="secondary"
+                      label="common:otp_edit_phone"
+                      disabled={loading}
                       onPress={() => {
                         setCodeRequested(false);
                         setOtp("");
                         setError("");
                       }}
-                      disabled={loading}
-                      accessibilityRole="button"
-                    >
-                      <Text style={styles.label}>
-                        {"common:otp_edit_phone"}
-                      </Text>
-                    </Pressable>
+                    />
                   </>
                 )}
               </View>
@@ -320,7 +306,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.five,
   },
   logo: {
-    width: 350,
+    width: "100%",
+    maxWidth: 350,
     height: 130,
     alignSelf: "center",
     marginBottom: Spacing.five,
@@ -368,21 +355,5 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     fontFamily: fontFamilies.latin.regular,
-  },
-  button: {
-    minHeight: 58,
-    borderRadius: 14,
-    backgroundColor: palette.accent,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: Spacing.four,
-  },
-  pressed: { opacity: 0.82 },
-  disabled: { opacity: 0.5 },
-  buttonText: {
-    color: palette.textOnAccent,
-    fontSize: 17,
-    fontWeight: "700",
-    fontFamily: fontFamilies.latin.bold,
   },
 });

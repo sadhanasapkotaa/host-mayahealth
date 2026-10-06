@@ -2,7 +2,6 @@ import { LocalizedText as Text } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import {
   Header,
-  PrimaryButton,
   Screen,
   SecondaryButton,
 } from "@/components/enrollment-primitives";
@@ -24,23 +23,29 @@ export default function ProfileScreen() {
     <Screen>
       <SafeAreaView style={styles.safe}>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <Header
-            onBack={() => router.back()}
-          />
+          <Header onBack={() => router.back()} />
           <LanguageToggle />
-          <Text style={styles.kicker}>{"pharmacist-profile:staff_profile_9e7031"}</Text>
+          <Text style={styles.kicker}>
+            {"pharmacist-profile:staff_profile_9e7031"}
+          </Text>
           <Text style={styles.title}>
             {auth.user?.fullName ?? "pharmacist-profile:staff_member_6d975f"}
           </Text>
-          <Text style={styles.sectionTitle}>{"pharmacist-profile:profile_information_53910b"}</Text>
+          <Text style={styles.sectionTitle}>
+            {"pharmacist-profile:profile_information_53910b"}
+          </Text>
           <View style={styles.card}>
             {[
               ["pharmacist-profile:full_name_64346b", auth.user?.fullName],
               ["pharmacist-profile:staff_id_e46c7e", auth.user?.staffId],
-              ["pharmacist-profile:role_c3f104", auth.user?.role ?? "pharmacist-profile:staff_a4730a"],
+              [
+                "pharmacist-profile:role_c3f104",
+                auth.user?.role ?? "pharmacist-profile:staff_a4730a",
+              ],
             ].map(([label, value]) => (
               <View key={label} style={styles.row}>
                 <Text style={styles.label}>{label}</Text>
@@ -50,14 +55,24 @@ export default function ProfileScreen() {
           </View>
           <View style={styles.card}>
             {[
-              ["pharmacist-profile:pharmacy_name_760bd8", auth.user?.pharmacyName],
+              [
+                "pharmacist-profile:pharmacy_name_760bd8",
+                auth.user?.pharmacyName,
+              ],
               ["pharmacist-profile:pharmacy_id_99c7dd", auth.user?.pharmacyId],
-              ["pharmacist-profile:status_bae7d5", "pharmacist-profile:active_a733b8"],
+              [
+                "pharmacist-profile:status_bae7d5",
+                "pharmacist-profile:active_a733b8",
+              ],
             ].map(([label, value]) => (
               <View key={label} style={styles.row}>
                 <Text style={styles.label}>{label}</Text>
                 <Text
-                  style={[styles.value, label === "Status" && styles.active]}
+                  style={[
+                    styles.value,
+                    label === "pharmacist-profile:status_bae7d5" &&
+                      styles.active,
+                  ]}
                 >
                   {value}
                 </Text>
@@ -69,7 +84,10 @@ export default function ProfileScreen() {
               label="pharmacist-profile:change_password_8c6842"
               onPress={() => router.push("/change-password")}
             />
-            <PrimaryButton label="pharmacist-profile:log_out_6e78c9" onPress={logout} />
+            <SecondaryButton
+              label="pharmacist-profile:log_out_6e78c9"
+              onPress={logout}
+            />
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -81,8 +99,8 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 40 },
   kicker: {
     color: palette.textOnNavy,
-    fontSize: 13,
-    fontWeight: "800",
+    fontSize: 14,
+    fontWeight: "700",
     letterSpacing: 1,
     marginTop: 24,
 
@@ -91,14 +109,14 @@ const styles = StyleSheet.create({
   title: {
     color: palette.textOnNavy,
     fontSize: 32,
-    fontWeight: "800",
+    fontWeight: "700",
     marginTop: 6,
     fontFamily: fontFamilies.latin.bold,
   },
   sectionTitle: {
     color: palette.textOnNavy,
     fontSize: 21,
-    fontWeight: "800",
+    fontWeight: "700",
     marginTop: 28,
     marginBottom: 12,
 
@@ -118,7 +136,7 @@ const styles = StyleSheet.create({
   },
   label: {
     color: palette.textSecondary,
-    fontSize: 13,
+    fontSize: 14,
     textTransform: "uppercase",
     letterSpacing: 0.6,
     fontFamily: fontFamilies.latin.regular,

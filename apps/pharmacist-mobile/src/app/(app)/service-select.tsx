@@ -64,6 +64,7 @@ export default function ServiceSelectScreen() {
     <Screen>
       <SafeAreaView style={styles.safe}>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
@@ -123,8 +124,8 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 40, gap: 16 },
   kicker: {
     color: palette.textOnNavy,
-    fontSize: 13,
-    fontWeight: "800",
+    fontSize: 14,
+    fontWeight: "700",
     letterSpacing: 1.4,
     marginTop: 10,
 
@@ -134,7 +135,7 @@ const styles = StyleSheet.create({
     color: palette.textOnNavy,
     fontSize: 30,
     lineHeight: 37,
-    fontWeight: "800",
+    fontWeight: "700",
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -168,7 +169,7 @@ const styles = StyleSheet.create({
   serviceTitle: {
     color: palette.text,
     fontSize: 20,
-    fontWeight: "800",
+    fontWeight: "700",
     fontFamily: fontFamilies.latin.bold,
   },
   serviceDescription: {
