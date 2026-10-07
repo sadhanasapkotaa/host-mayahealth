@@ -10,6 +10,7 @@ export type Member = {
   address?: string;
   preferredLanguage?: string;
   bloodGroup?: string;
+  allergiesConfirmed?: boolean;
   allergies?: Array<{ type: "medication" | "food" | "other"; value: string }>;
   avatarUrl?: string;
 };
@@ -71,17 +72,44 @@ export type HealthRecord = {
   prescriptionNotes?: string;
 };
 
-export type Rewards = {
+export type ProfileSection =
+  "identity" | "dateOfBirth" | "address" | "bloodGroup" | "allergies";
+export type RewardState = "available" | "pending" | "redeemed" | "expired";
+export type RewardType =
+  | "profile"
+  | "family"
+  | "hospital"
+  | "medication"
+  | "healthCheck"
+  | "pharmacyPurchase"
+  | "redemption";
+export type RewardActivity = {
+  _id: string;
+  type: RewardType | "expiry";
+  title: string;
+  description?: string;
   points: number;
-  tier: string;
-  nextTier: string;
-  nextTierAt: number;
-  activities: Array<{
-    title: string;
-    description: string;
-    points: number;
-    createdAt?: string;
+  state: RewardState;
+  createdAt: string;
+  expiresAt?: string;
+  referenceId?: string;
+  pharmacyId?: string;
+  profileSection?: ProfileSection;
+};
+export type Rewards = {
+  /** Compatibility alias for available points. */
+  points: number;
+  available: number;
+  pending: number;
+  redeemed: number;
+  expired: number;
+  nextExpiry: { points: number; expiresAt: string } | null;
+  profileSections: Array<{
+    section: ProfileSection;
+    completed: boolean;
+    rewarded: boolean;
   }>;
+  activities: RewardActivity[];
 };
 
 export type Medication = {
@@ -122,6 +150,7 @@ export type ProfileUpdate = {
   preferredLanguage?: string;
   bloodGroup?: string;
   allergies?: Member["allergies"];
+  allergiesConfirmed?: boolean;
 };
 
 export type RecordPayload = {

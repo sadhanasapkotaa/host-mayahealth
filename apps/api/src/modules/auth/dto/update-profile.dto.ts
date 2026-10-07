@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
   Matches,
   IsIn,
   IsOptional,
@@ -52,6 +53,10 @@ export class UpdateProfileDto {
   @ValidateNested({ each: true })
   @Type(() => AllergyDto)
   allergies?: AllergyDto[];
+
+  @IsOptional()
+  @IsBoolean()
+  allergiesConfirmed?: boolean;
 
   @IsOptional()
   @IsString()

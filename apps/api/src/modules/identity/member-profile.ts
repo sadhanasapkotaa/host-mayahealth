@@ -32,6 +32,7 @@ export function memberProfile(member: Member & { _id?: unknown }) {
     preferredLanguage: member.preferredLanguage,
     bloodGroup: member.bloodGroup,
     allergies: member.allergies ?? [],
+    allergiesConfirmed: Boolean(member.allergiesConfirmedAt),
     avatarUrl: member.avatarUrl,
   };
 }

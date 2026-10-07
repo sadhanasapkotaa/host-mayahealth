@@ -152,6 +152,15 @@ export class MembersService {
       update.allergies = updateProfileDto.allergies;
     }
 
+    if (updateProfileDto.allergiesConfirmed !== undefined) {
+      update.allergiesConfirmedAt = updateProfileDto.allergiesConfirmed
+        ? new Date()
+        : null;
+    } else if (updateProfileDto.allergies !== undefined) {
+      // Editing the list requires a new explicit confirmation.
+      update.allergiesConfirmedAt = null;
+    }
+
     if (updateProfileDto.avatarUrl !== undefined) {
       update.avatarUrl = updateProfileDto.avatarUrl;
     }
@@ -169,20 +178,7 @@ export class MembersService {
       throw new NotFoundException('Member not found');
     }
 
-    const profileFields = [
-      member.fullName,
-      member.email,
-      member.phone,
-      member.dateOfBirth,
-    ];
-
-    if (profileFields.every(Boolean)) {
-      await this.rewardsService.award(
-        memberId,
-        'profile',
-        `profile:${memberId}`,
-      );
-    }
+    await this.rewardsService.evaluateProfile(memberId);
 
     return memberProfile(member);
   }
@@ -246,7 +242,6 @@ export class MembersService {
         );
       throw error;
     }
-    await this.rewardsService.award(memberId, 'family', `family:${member._id}`);
     return this.familyProfile(member);
   }
 

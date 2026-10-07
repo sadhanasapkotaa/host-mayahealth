@@ -1,3 +1,4 @@
+import { RewardsService } from '../rewards/rewards.service.js';
 import { memberProfile } from '../identity/member-profile.js';
 import {
   GoneException,
@@ -30,6 +31,8 @@ export class AuthService implements OnModuleInit {
     private readonly jwtService: JwtService,
 
     private readonly refreshTokenService: RefreshTokenService,
+
+    private readonly rewardsService: RewardsService,
   ) {}
 
   async onModuleInit() {
@@ -135,6 +138,8 @@ export class AuthService implements OnModuleInit {
     );
     if (!member)
       throw new UnauthorizedException('Unable to continue with this account.');
+
+    await this.rewardsService.evaluateProfile(member._id.toString());
 
     await this.refreshTokenService.revokeAllForMember(member._id.toString());
 

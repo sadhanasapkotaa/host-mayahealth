@@ -75,11 +75,7 @@ describe('saved family profiles', () => {
     expect(result.mayaId).toMatch(/^MAYA-/);
     expect(result).not.toHaveProperty('passwordHash');
     expect(result).not.toHaveProperty('inviteToken');
-    expect(rewards.award).toHaveBeenCalledWith(
-      'parent-a',
-      'family',
-      'family:family-a',
-    );
+    expect(rewards.award).not.toHaveBeenCalled();
     await expect(service.getFamily('parent-a')).resolves.toEqual([result]);
     expect(model.find).toHaveBeenCalledWith({ primaryMemberId: 'parent-a' });
     expect(select).toHaveBeenCalledWith(
@@ -197,7 +193,12 @@ describe('saved family profiles', () => {
         .fn<() => Promise<object>>()
         .mockResolvedValue({ memberId: 'family-a', sessionId: 'session-a' }),
     };
-    const auth = new AuthService(model as never, {} as never, refresh as never);
+    const auth = new AuthService(
+      model as never,
+      {} as never,
+      refresh as never,
+      { evaluateProfile: async () => {} } as never,
+    );
     await expect(
       auth.login({
         phoneNumber: '9812345678',

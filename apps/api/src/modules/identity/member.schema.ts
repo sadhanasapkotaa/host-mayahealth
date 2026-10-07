@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
+import { isControlMember } from '../rewards/points-policy.js';
 import { normalizePhone } from '../../common/phone.util.js';
 
 export type MemberDocument = HydratedDocument<Member>;
@@ -39,6 +40,23 @@ export class Member {
   @Prop({ unique: true, sparse: true })
   enrollmentRequestId?: string;
 
+  @Prop({
+    immutable: true,
+    default: function (this: Member) {
+      return isControlMember(this.mayaId);
+    },
+  })
+  pointsControlGroup: boolean;
+
+  @Prop({ immutable: true, default: 'sha256-mod100-v1' })
+  pointsCohortVersion: string;
+
+  @Prop({ immutable: true, default: false })
+  pointsPreviouslyExposed: boolean;
+
+  @Prop({ type: Date })
+  allergiesConfirmedAt?: Date;
+
   @Prop()
   enrollmentPharmacyId?: string;
 
@@ -76,6 +94,7 @@ export class Member {
     unique: true,
     index: true,
     trim: true,
+    immutable: true,
   })
   mayaId: string;
 

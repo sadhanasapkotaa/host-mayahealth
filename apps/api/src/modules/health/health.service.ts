@@ -211,6 +211,9 @@ export class HealthService {
       diagnosticNotes?: string;
       prescriptionNotes?: string;
       recordDate?: Date;
+      staffId?: string;
+      pharmacyId?: string;
+      clinicalEligible?: boolean;
     },
   ) {
     const record = await this.medicalRecordModel.create({
@@ -230,20 +233,12 @@ export class HealthService {
       diagnosticNotes: data.diagnosticNotes,
       prescriptionNotes: data.prescriptionNotes,
       recordDate: data.recordDate,
+      staffId: data.staffId,
+      pharmacyId: data.pharmacyId,
+      clinicalEligible: data.clinicalEligible === true,
     });
-    if (data.type?.toLowerCase().includes('hospital')) {
-      await this.rewardsService.award(
-        memberId,
-        'hospital',
-        `hospital:${record._id}`,
-      );
-    }
-    if (data.type === 'health-check') {
-      await this.rewardsService.award(
-        memberId,
-        'healthCheck',
-        `health-check:${record._id}`,
-      );
+    if (data.type === 'health-check' && data.staffId) {
+      await this.rewardsService.awardHealthCheck(memberId, String(record._id));
     }
     return record;
   }
@@ -262,7 +257,7 @@ export class HealthService {
 
   async createMedication(memberId: string, data: Record<string, unknown>) {
     data = validateMedicineDetails(data);
-    if (!data.name) throw new BadRequestException("MEDICINE_NAME_REQUIRED");
+    if (!data.name) throw new BadRequestException('MEDICINE_NAME_REQUIRED');
     const medicine = await this.medicineModel.create({
       ...data,
       memberId,
@@ -273,12 +268,6 @@ export class HealthService {
       startDate: data.startDate ? new Date(String(data.startDate)) : undefined,
       endDate: data.endDate ? new Date(String(data.endDate)) : undefined,
     });
-
-    await this.rewardsService.award(
-      memberId,
-      'medication',
-      `medication:${medicine._id}`,
-    );
 
     return medicine;
   }
@@ -294,7 +283,10 @@ export class HealthService {
     }
 
     return this.medicineModel
-      .findOneAndUpdate({ _id: id, memberId }, updates, { new: true, runValidators: true })
+      .findOneAndUpdate({ _id: id, memberId }, updates, {
+        new: true,
+        runValidators: true,
+      })
       .select('-memberId')
       .lean();
   }

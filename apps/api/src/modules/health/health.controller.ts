@@ -194,6 +194,7 @@ export class HealthController {
   @UseGuards(StaffJwtGuard)
   @Post('screenings')
   async createScreening(
+    @Req() request: StaffRequest,
     @Body()
     body: {
       memberId: string;
@@ -202,6 +203,7 @@ export class HealthController {
       doctorName?: string;
       diagnosticNotes?: string;
       prescriptionNotes?: string;
+      clinicalEligible?: boolean;
       measurements?: Record<string, string>;
       vitals?: import('@mayahealth/types/customer').VitalsUpdate;
     },
@@ -235,6 +237,9 @@ export class HealthController {
     await this.vitals.update(body.memberId, values, 'pharmacist');
     return this.healthService.createRecord(body.memberId, {
       title: 'Pharmacist health screening',
+      staffId: request.user.staffId,
+      pharmacyId: request.user.pharmacyId,
+      clinicalEligible: body.clinicalEligible === true,
       type: 'health-check',
       notes,
       hospitalId: body.hospitalId,

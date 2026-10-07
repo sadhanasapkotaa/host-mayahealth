@@ -1,3 +1,4 @@
+import { RewardsModule } from '../rewards/reward.module.js';
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -24,6 +25,7 @@ import { SparrowOtpChannel } from './sparrow-otp.channel.js';
 
 @Module({
   imports: [
+    RewardsModule,
     ConfigModule,
 
     PassportModule,

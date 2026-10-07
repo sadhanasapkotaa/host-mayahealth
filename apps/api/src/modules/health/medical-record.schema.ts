@@ -8,6 +8,10 @@ export type MedicalRecordDocument = HydratedDocument<MedicalRecord>;
   collection: 'medical_records',
 })
 export class MedicalRecord {
+  @Prop() staffId?: string;
+  @Prop() pharmacyId?: string;
+  @Prop({ default: false }) clinicalEligible: boolean;
+
   @Prop({
     type: Types.ObjectId,
     ref: 'Member',
@@ -71,5 +75,4 @@ export class MedicalRecord {
   recordDate?: Date;
 }
 
-export const MedicalRecordSchema =
-  SchemaFactory.createForClass(MedicalRecord);
+export const MedicalRecordSchema = SchemaFactory.createForClass(MedicalRecord);

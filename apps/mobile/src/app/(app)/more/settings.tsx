@@ -40,6 +40,7 @@ export default function SettingsScreen() {
   const [allergies, setAllergies] = useState<NonNullable<Member["allergies"]>>(
     [],
   );
+  const [allergiesConfirmed, setAllergiesConfirmed] = useState(false);
   const [allergy, setAllergy] = useState("");
   const [type, setType] = useState<"medication" | "food" | "other">(
     "medication",
@@ -55,6 +56,7 @@ export default function SettingsScreen() {
       setAddress(profile.data.address ?? "");
       setBloodGroup(profile.data.bloodGroup ?? "Unknown");
       setAllergies(profile.data.allergies ?? []);
+      setAllergiesConfirmed(profile.data.allergiesConfirmed ?? false);
     }
   }, [profile.data, dirty]);
   async function persistMember(member: Member) {
@@ -76,6 +78,7 @@ export default function SettingsScreen() {
         address,
         bloodGroup,
         allergies,
+        allergiesConfirmed,
         preferredLanguage: language,
       });
       await persistMember(member);
@@ -221,6 +224,20 @@ export default function SettingsScreen() {
       </View>
       <View style={s.card}>
         <SectionHeading>{"common:allergies"}</SectionHeading>
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: allergiesConfirmed }}
+          onPress={() => {
+            setAllergiesConfirmed(!allergiesConfirmed);
+            setDirty(true);
+          }}
+          style={s.input}
+        >
+          <Text>
+            {allergiesConfirmed ? "☑" : "☐"}{" "}
+            <Text>{"common:points_confirm_allergies"}</Text>
+          </Text>
+        </Pressable>
         {allergies.map((item, i) => (
           <View key={`${item.type}:${item.value}`} style={s.row}>
             <View style={{ flex: 1 }}>
@@ -231,6 +248,7 @@ export default function SettingsScreen() {
               variant="destructive"
               label="common:delete"
               onPress={() => {
+                setAllergiesConfirmed(false);
                 setAllergies(allergies.filter((_, index) => index !== i));
                 setDirty(true);
               }}
@@ -274,6 +292,7 @@ export default function SettingsScreen() {
                   item.value.toLowerCase() === value.toLowerCase(),
               )
             ) {
+              setAllergiesConfirmed(false);
               setAllergies([...allergies, { type, value }]);
               setDirty(true);
               setAllergy("");

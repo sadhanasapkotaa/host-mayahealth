@@ -38,6 +38,7 @@ const measurements = [
 export default function HealthSnapshotScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<Record<string, string>>();
+  const [clinicalEligible, setClinicalEligible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [showCompletion, setShowCompletion] = useState(false);
@@ -57,6 +58,7 @@ export default function HealthSnapshotScreen() {
       await apiClient.request("/health/screenings", {
         method: "POST",
         body: JSON.stringify({
+          clinicalEligible,
           memberId: params.memberId,
           hospitalId: params.hospitalId,
           hospitalName: params.hospitalName,
@@ -185,6 +187,15 @@ export default function HealthSnapshotScreen() {
             }
           </Notice>
 
+          <SecondaryButton
+            label={
+              clinicalEligible
+                ? "common:points_check_eligible_confirmed"
+                : "common:points_confirm_check_eligible"
+            }
+            onPress={() => setClinicalEligible(!clinicalEligible)}
+            disabled={busy}
+          />
           {error ? <Notice>{error}</Notice> : null}
 
           <PrimaryButton
