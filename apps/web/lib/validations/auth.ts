@@ -1,3 +1,4 @@
+import { validNewPassword } from "@mayahealth/types/password";
 import { normalizePhone } from "@mayahealth/types/phone";
 
 export function validateEmail(value: string) {
@@ -9,5 +10,5 @@ export function validatePhone(value: string) {
 }
 
 export function validatePassword(value: string) {
-  return value.length >= 8;
+  return validNewPassword(value);
 }

@@ -1,8 +1,5 @@
-import {
-  IsNotEmpty,
-  IsString,
-  MinLength,
-} from 'class-validator';
+import { IsNotEmpty, IsString } from 'class-validator';
+import { SecurePassword } from './password-action.dto.js';
 
 export class ChangePasswordDto {
   @IsString()
@@ -10,6 +7,6 @@ export class ChangePasswordDto {
   currentPassword: string;
 
   @IsString()
-  @MinLength(8)
+  @SecurePassword()
   newPassword: string;
 }

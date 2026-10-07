@@ -25,7 +25,7 @@
 
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
-Customer authentication uses passwordless SMS verification. See [customer SMS setup and API contract](docs/customer-sms-otp.md).
+Customers sign in with phone number and password; SMS verification is used for registration, first-time password setup and password reset. See [customer SMS setup and API contract](docs/customer-sms-otp.md).
 
 ## Project setup
 

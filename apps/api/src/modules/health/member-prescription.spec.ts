@@ -15,6 +15,7 @@ import {
 } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
+import { getModelToken } from '@nestjs/mongoose';
 import { ConfigService } from '@nestjs/config';
 import sharp from 'sharp';
 import type { Model } from 'mongoose';
@@ -91,6 +92,12 @@ const unreadable = {
   providers: [
     MemberPrescriptionLimitGuard,
     JwtStrategy,
+    {
+      provide: getModelToken('Member'),
+      useValue: {
+        findById: async () => ({ isActive: true, passwordVersion: 0 }),
+      },
+    },
     { provide: PrescriptionService, useValue: service },
     { provide: ConfigService, useValue: config },
     {

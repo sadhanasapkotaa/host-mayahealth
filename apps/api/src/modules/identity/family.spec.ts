@@ -71,7 +71,7 @@ describe('saved family profiles', () => {
       'invitationExpiresAt',
     ])
       expect(stored).not.toHaveProperty(key);
-    expect(stored.passwordHash).toMatch(/^\$2/);
+    expect(stored).not.toHaveProperty('passwordHash');
     expect(result.mayaId).toMatch(/^MAYA-/);
     expect(result).not.toHaveProperty('passwordHash');
     expect(result).not.toHaveProperty('inviteToken');
@@ -89,14 +89,14 @@ describe('saved family profiles', () => {
       fullName: 'Relative',
       relationship: 'Parent',
       email: ' PERSON@example.com ',
-      phone: '+977 1234567890',
+      phone: '+9779812345678',
       dateOfBirth: '1980-02-01',
     });
     expect(await validate(dto)).toHaveLength(0);
     const result = await service.createFamilyMember('parent-a', dto);
     expect(result).toMatchObject({
       email: 'person@example.com',
-      phone: '1234567890',
+      phone: '9812345678',
       dateOfBirth: '1980-02-01T00:00:00.000Z',
     });
   });
@@ -198,6 +198,7 @@ describe('saved family profiles', () => {
       {} as never,
       refresh as never,
       { evaluateProfile: async () => {} } as never,
+      {} as never,
     );
     await expect(
       auth.login({

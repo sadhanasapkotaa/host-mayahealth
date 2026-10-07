@@ -57,4 +57,4 @@ Join our community of developers creating universal apps.
 
 ## Customer sign-in
 
-Customer accounts use full name and mobile number followed by SMS verification. Configure the API's Sparrow environment before signing in; see [customer SMS setup](../api/docs/customer-sms-otp.md). Password login and password settings have been retired for customers.
+Customers sign in with mobile number and password. Registration, first-time password setup for existing passwordless customers, and password reset require SMS verification before setting a password. Password changes in settings require the current password and sign out all devices. Configure the API's Sparrow environment for verification; see [customer authentication setup](../api/docs/customer-sms-otp.md). Family invitations are deferred to the future WhatsApp consent flow.

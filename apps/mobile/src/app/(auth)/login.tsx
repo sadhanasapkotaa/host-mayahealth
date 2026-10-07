@@ -1,6 +1,10 @@
-import { translateText } from "@/lib/language-context";
 import { errorKey, message } from "@mayahealth/i18n/core";
 import { normalizePhone } from "@mayahealth/types/phone";
+import { validNewPassword } from "@mayahealth/types/password";
+import type {
+  OtpPurpose,
+  PasswordActionResponse,
+} from "@mayahealth/types/customer";
 import { Action } from "@/components/ui";
 import { fontFamilies, brandColors } from "@mayahealth/theme";
 import { useEffect, useState } from "react";
@@ -14,9 +18,15 @@ import {
 } from "react-native";
 import { isAxiosError } from "axios";
 import { router } from "expo-router";
-import { requestOtp, verifyOtp } from "@/services/auth.service";
-import { saveSession } from "@/lib/auth-storage";
+import {
+  requestOtp,
+  verifyOtp,
+  login,
+  completePassword,
+} from "@/services/auth.service";
+import { saveSession, clearSession } from "@/lib/auth-storage";
 import { customerSessionStore } from "@/lib/session-store";
+import { queryClient } from "@/lib/query-client";
 import { Colors, Spacing, radius } from "@/constants/theme";
 import { whiteLogo } from "@mayahealth/brand-assets";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -25,34 +35,59 @@ import {
   LocalizedTextInput as TextInput,
 } from "@/components/localized-text";
 import { LanguageToggle } from "@/components/language-toggle";
-
 const palette = Colors.light;
-
+type Mode = "login" | OtpPurpose;
+const titles = {
+  login: "common:customer_login",
+  register: "common:customer_register",
+  password_setup: "common:customer_setup",
+  password_reset: "common:customer_reset",
+} as const;
 export default function LoginScreen() {
+  const [mode, setMode] = useState<Mode>("login");
+  const [step, setStep] = useState<"details" | "otp" | "password">("details");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [fullName, setFullName] = useState("");
   const [otp, setOtp] = useState("");
-  const [codeRequested, setCodeRequested] = useState(false);
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [grant, setGrant] = useState<PasswordActionResponse | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
   const [resendAt, setResendAt] = useState(0);
   const [expiresAt, setExpiresAt] = useState(0);
   const [now, setNow] = useState(0);
-
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1_000);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-
-  const remaining = Math.max(0, Math.ceil((resendAt - now) / 1_000));
-  const expired = codeRequested && now >= expiresAt;
-
+  const remaining = Math.max(0, Math.ceil((resendAt - now) / 1000));
+  const expired = step !== "details" && now >= expiresAt;
+  function changeMode(next: Mode) {
+    setMode(next);
+    setStep("details");
+    setOtp("");
+    setPassword("");
+    setConfirmation("");
+    setGrant(null);
+    setError("");
+    setNotice("");
+    setShowPassword(false);
+  }
   function showError(cause: unknown) {
     if (isAxiosError(cause)) {
       const body = cause.response?.data;
       if (typeof body?.retryAfter === "number") {
-        setResendAt(Date.now() + body.retryAfter * 1_000);
+        setResendAt(Date.now() + body.retryAfter * 1000);
         setNow(Date.now());
+      }
+      if (step === "password" && cause.response?.status === 401) {
+        setStep("details");
+        setGrant(null);
+        setPassword("");
+        setConfirmation("");
       }
       const detail = Array.isArray(body?.message)
         ? body.message[0]
@@ -64,68 +99,115 @@ export default function LoginScreen() {
       );
     } else setError("common:otp_connection_error");
   }
-
   async function sendCode() {
-    if (loading || remaining > 0) return;
+    if (loading || remaining > 0 || mode === "login") return;
     const phone = normalizePhone(phoneNumber);
     if (!phone) {
       setError("common:otp_invalid_phone");
       return;
     }
-    if (!fullName.trim() || fullName.trim().length > 120) {
+    if (
+      mode === "register" &&
+      (!fullName.trim() || fullName.trim().length > 120)
+    ) {
       setError("common:otp_invalid_name");
       return;
     }
     setError("");
     setLoading(true);
     setNow(Date.now());
-    setResendAt(Date.now() + 60_000);
-    if (codeRequested) setExpiresAt(0);
+    setResendAt(Date.now() + 60000);
+    if (step === "otp") setExpiresAt(0);
     try {
       const result = await requestOtp({
         phoneNumber: phone,
-        fullName: fullName.trim(),
+        purpose: mode,
+        ...(mode === "register" ? { fullName: fullName.trim() } : {}),
       });
       setPhoneNumber(phone);
-      setCodeRequested(true);
+      setStep("otp");
       setOtp("");
-      setExpiresAt(Date.now() + result.expiresIn * 1_000);
-      setResendAt(Date.now() + result.retryAfter * 1_000);
+      setExpiresAt(Date.now() + result.expiresIn * 1000);
+      setResendAt(Date.now() + result.retryAfter * 1000);
     } catch (cause) {
       showError(cause);
     } finally {
       setLoading(false);
     }
   }
-
   async function submit() {
-    if (!codeRequested) {
+    if (loading) return;
+    if (mode !== "login" && step === "details") {
       await sendCode();
       return;
     }
-    if (loading) return;
-    if (expired) {
-      setError("common:otp_expired");
+    if (mode === "login" && (!normalizePhone(phoneNumber) || !password)) {
+      setError("common:invalidCredentials");
       return;
     }
-    if (!/^\d{6}$/.test(otp)) {
+    if (mode !== "login" && expired) {
+      setError(
+        step === "otp"
+          ? "common:otp_expired"
+          : "common:password_action_expired",
+      );
+      return;
+    }
+    if (step === "otp" && !/^\d{6}$/.test(otp)) {
       setError("common:otp_invalid_format");
+      return;
+    }
+    if (
+      step === "password" &&
+      (!validNewPassword(password) || password !== confirmation)
+    ) {
+      setError(
+        password !== confirmation
+          ? "common:password_mismatch"
+          : "common:password_rule",
+      );
       return;
     }
     setError("");
     setLoading(true);
     try {
-      const session = await verifyOtp({ phoneNumber, otp });
-      await saveSession(session);
-      customerSessionStore.getState().setUser(session.member);
-      router.replace("/(app)");
+      if (mode !== "login" && step === "otp") {
+        const result = await verifyOtp({ phoneNumber, otp, purpose: mode });
+        setGrant(result);
+        setStep("password");
+        setOtp("");
+        setExpiresAt(Date.now() + result.expiresIn * 1000);
+      } else {
+        const result =
+          mode === "login"
+            ? await login({
+                phoneNumber: normalizePhone(phoneNumber)!,
+                password,
+              })
+            : await completePassword(mode, {
+                actionToken: grant!.actionToken,
+                password,
+              });
+        if ("accessToken" in result) {
+          queryClient.clear();
+          await saveSession(result);
+          customerSessionStore.getState().setUser(result.member);
+          router.replace("/(app)");
+        } else {
+          await clearSession();
+          customerSessionStore.getState().clear();
+          queryClient.clear();
+          changeMode("login");
+          setNotice("common:password_reset_success");
+        }
+      }
     } catch (cause) {
       showError(cause);
     } finally {
       setLoading(false);
     }
   }
-
+  const passwordFields = mode === "login" || step === "password";
   return (
     <KeyboardAvoidingView
       style={styles.screen}
@@ -144,48 +226,67 @@ export default function LoginScreen() {
                 source={whiteLogo}
                 style={styles.logo}
                 resizeMode="contain"
-                accessibilityLabel={translateText("common:otp_title")}
+                accessibilityLabel="MayaHealth"
               />
-              <Text style={styles.title}>{"common:otp_title"}</Text>
-              <Text style={styles.description}>{"common:otp_description"}</Text>
+              <Text style={styles.title}>
+                {step === "password"
+                  ? "common:customer_set_password"
+                  : titles[mode]}
+              </Text>
+              <Text style={styles.description}>
+                {mode === "login"
+                  ? "common:customer_login_help"
+                  : step === "password"
+                    ? "common:password_rule"
+                    : "common:customer_verify_help"}
+              </Text>
+              {notice ? (
+                <Text
+                  style={styles.description}
+                  accessibilityLiveRegion="polite"
+                >
+                  {notice}
+                </Text>
+              ) : null}
               <View style={styles.form}>
-                {!codeRequested ? (
+                {step === "details" && (
                   <>
-                    <Text style={styles.label}>{"common:otp_name"}</Text>
-                    <TextInput
-                      value={fullName}
-                      onChangeText={(value) => {
-                        setFullName(value);
-                        setError("");
-                      }}
-                      maxLength={120}
-                      autoComplete="name"
-                      textContentType="name"
-                      style={styles.input}
-                      editable={!loading}
-                      accessibilityLabel="common:otp_name"
-                    />
+                    {mode === "register" && (
+                      <>
+                        <Text style={styles.label}>{"common:otp_name"}</Text>
+                        <TextInput
+                          value={fullName}
+                          onChangeText={setFullName}
+                          maxLength={120}
+                          autoComplete="name"
+                          textContentType="name"
+                          style={styles.input}
+                          editable={!loading}
+                          accessibilityLabel="common:otp_name"
+                        />
+                      </>
+                    )}
                     <Text style={styles.label}>{"common:otp_phone"}</Text>
                     <TextInput
                       value={phoneNumber}
-                      onChangeText={(value) => {
-                        setPhoneNumber(value);
-                        setError("");
-                      }}
+                      onChangeText={setPhoneNumber}
                       placeholder="98XXXXXXXX"
                       placeholderTextColor={palette.textSecondary}
                       keyboardType="phone-pad"
                       autoCapitalize="none"
                       autoCorrect={false}
-                      autoComplete="tel"
-                      textContentType="telephoneNumber"
+                      autoComplete={mode === "login" ? "username" : "tel"}
+                      textContentType={
+                        mode === "login" ? "username" : "telephoneNumber"
+                      }
                       style={styles.input}
                       maxLength={20}
                       editable={!loading}
                       accessibilityLabel="common:otp_phone"
                     />
                   </>
-                ) : (
+                )}
+                {step === "otp" && (
                   <>
                     <Text
                       style={styles.description}
@@ -193,13 +294,11 @@ export default function LoginScreen() {
                     >
                       {"common:otp_check_sms"}
                     </Text>
+                    <Text style={styles.description}>{phoneNumber}</Text>
                     <Text style={styles.label}>{"common:otp_code"}</Text>
                     <TextInput
                       value={otp}
-                      onChangeText={(value) => {
-                        setOtp(value);
-                        setError("");
-                      }}
+                      onChangeText={setOtp}
                       maxLength={6}
                       keyboardType="number-pad"
                       autoComplete={
@@ -213,15 +312,68 @@ export default function LoginScreen() {
                       accessibilityLabel="common:otp_code"
                       autoFocus
                     />
-                    {expired && (
-                      <Text
-                        style={styles.description}
-                        accessibilityLiveRegion="polite"
-                      >
-                        {"common:otp_expired"}
-                      </Text>
-                    )}
                   </>
+                )}
+                {passwordFields && (
+                  <>
+                    <Text style={styles.label}>
+                      {"common:customer_password"}
+                    </Text>
+                    <TextInput
+                      value={password}
+                      onChangeText={setPassword}
+                      secureTextEntry={!showPassword}
+                      autoComplete={
+                        mode === "login" ? "current-password" : "new-password"
+                      }
+                      textContentType={
+                        mode === "login" ? "password" : "newPassword"
+                      }
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      style={styles.input}
+                      editable={!loading && !(step === "password" && expired)}
+                      accessibilityLabel="common:customer_password"
+                    />
+                    {step === "password" && (
+                      <>
+                        <Text style={styles.label}>
+                          {"common:password_confirm"}
+                        </Text>
+                        <TextInput
+                          value={confirmation}
+                          onChangeText={setConfirmation}
+                          secureTextEntry={!showPassword}
+                          autoComplete="new-password"
+                          textContentType="newPassword"
+                          autoCapitalize="none"
+                          autoCorrect={false}
+                          style={styles.input}
+                          editable={!loading && !expired}
+                          accessibilityLabel="common:password_confirm"
+                        />
+                      </>
+                    )}
+                    <Action
+                      variant="secondary"
+                      label={
+                        showPassword
+                          ? "common:password_hide"
+                          : "common:password_show"
+                      }
+                      onPress={() => setShowPassword(!showPassword)}
+                    />
+                  </>
+                )}
+                {expired && (
+                  <Text
+                    style={styles.description}
+                    accessibilityLiveRegion="polite"
+                  >
+                    {step === "otp"
+                      ? "common:otp_expired"
+                      : "common:password_action_expired"}
+                  </Text>
                 )}
                 {error ? (
                   <View style={styles.notice}>
@@ -234,39 +386,62 @@ export default function LoginScreen() {
                   label={
                     loading
                       ? "common:otp_working"
-                      : codeRequested
-                        ? "common:otp_verify"
-                        : "common:otp_send"
+                      : mode === "login"
+                        ? "common:customer_login"
+                        : step === "otp"
+                          ? "common:otp_verify"
+                          : step === "password"
+                            ? "common:customer_save_password"
+                            : "common:otp_send"
                   }
                   loading={loading}
-                  disabled={codeRequested ? expired : remaining > 0}
+                  disabled={
+                    loading ||
+                    (mode !== "login" &&
+                      (step === "details" ? remaining > 0 : expired))
+                  }
                   onPress={() => void submit()}
                 />
-                {remaining > 0 && (
-                  <Text
-                    style={styles.description}
-                    accessibilityLiveRegion="polite"
-                  >
+                {mode !== "login" && step !== "password" && remaining > 0 && (
+                  <Text style={styles.description}>
                     {message("common:otp_resend_in", { seconds: remaining })}
                   </Text>
                 )}
-                {codeRequested && (
-                  <>
+                {step === "otp" && (
+                  <Action
+                    variant="secondary"
+                    label="common:otp_resend"
+                    disabled={loading || remaining > 0}
+                    onPress={() => void sendCode()}
+                  />
+                )}
+                {mode === "login" ? (
+                  (
+                    ["register", "password_setup", "password_reset"] as const
+                  ).map((next) => (
                     <Action
+                      key={next}
                       variant="secondary"
-                      label="common:otp_resend"
-                      onPress={() => void sendCode()}
-                      disabled={loading || remaining > 0}
-                    />
-                    <Action
-                      variant="secondary"
-                      label="common:otp_edit_phone"
+                      label={titles[next]}
                       disabled={loading}
-                      onPress={() => {
-                        setCodeRequested(false);
-                        setOtp("");
-                        setError("");
-                      }}
+                      onPress={() => changeMode(next)}
+                    />
+                  ))
+                ) : (
+                  <>
+                    {step !== "details" && (
+                      <Action
+                        variant="secondary"
+                        label="common:customer_start_again"
+                        disabled={loading}
+                        onPress={() => changeMode(mode)}
+                      />
+                    )}
+                    <Action
+                      variant="secondary"
+                      label="common:customer_back_login"
+                      disabled={loading}
+                      onPress={() => changeMode("login")}
                     />
                   </>
                 )}

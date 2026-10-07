@@ -1,3 +1,4 @@
+import { AuthModule } from '../auth/auth.module.js';
 import { VitalsService } from './vitals.service.js';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
@@ -9,6 +10,7 @@ import { MembersService } from './members.service.js';
 import { RewardsModule } from '../rewards/reward.module.js';
 @Module({
   imports: [
+    AuthModule,
     PassportModule.register({
       defaultStrategy: 'jwt',
     }),

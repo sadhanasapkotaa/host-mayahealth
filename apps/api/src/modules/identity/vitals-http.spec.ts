@@ -20,14 +20,18 @@ const snapshots = new Map<string, CurrentVitals>([
   [other, { pulse: 60 }],
 ]);
 const model = {
-  findById: (memberId: string) => ({
-    select: () => ({
-      lean: async () =>
-        snapshots.has(memberId)
-          ? { currentVitals: structuredClone(snapshots.get(memberId)) }
-          : null,
-    }),
-  }),
+  findById: (memberId: string) => {
+    const member = snapshots.has(memberId)
+      ? {
+          isActive: true,
+          passwordVersion: 0,
+          currentVitals: structuredClone(snapshots.get(memberId)),
+        }
+      : null;
+    return Object.assign(Promise.resolve(member), {
+      select: () => ({ lean: async () => member }),
+    });
+  },
   findByIdAndUpdate: (
     memberId: string,
     update: { $set: Record<string, any> },

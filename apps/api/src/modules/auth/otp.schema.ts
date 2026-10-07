@@ -20,6 +20,9 @@ export class OtpChallenge {
   @Prop({ type: String })
   fullName?: string;
 
+  @Prop({ enum: ['register', 'password_setup', 'password_reset'] })
+  purpose: string;
+
   @Prop({ type: String, select: false })
   digest?: string;
 

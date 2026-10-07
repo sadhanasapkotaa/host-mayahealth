@@ -132,6 +132,9 @@ export class Member {
   })
   passwordHash?: string;
 
+  @Prop({ default: 0 })
+  passwordVersion: number;
+
   @Prop({
     default: 'en',
     enum: ['en', 'ne'],

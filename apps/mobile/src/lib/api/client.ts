@@ -6,6 +6,13 @@ import type { TokenRefreshResponse } from "@/types/auth";
 import { resolveApiBaseUrl } from "@mayahealth/api";
 import axios from "axios";
 
+function publicAuth(path?: string) {
+  return Boolean(
+    path?.startsWith("/auth/") &&
+    !["/auth/refresh", "/auth/logout", "/auth/password/change"].includes(path),
+  );
+}
+
 const API_URL = resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL);
 
 export const api = axios.create({
@@ -19,7 +26,7 @@ export const api = axios.create({
 api.interceptors.request.use(async (config) => {
   const session = await getSession();
 
-  if (session?.accessToken && !config.url?.startsWith("/auth/otp/")) {
+  if (session?.accessToken && !publicAuth(config.url)) {
     config.headers.Authorization = `Bearer ${session.accessToken}`;
   }
 
@@ -59,11 +66,13 @@ api.interceptors.response.use(
   async (error) => {
     const request = error.config;
 
-    // otp guesses must never be replayed by the session refresh interceptor.
+    // Public authentication requests must never be replayed by session refresh.
     if (
       error.response?.status !== 401 ||
       request?._retry ||
-      request?.url?.startsWith("/auth/otp/")
+      publicAuth(request?.url) ||
+      request?.url === "/auth/password/change" ||
+      request?.url === "/members/me/change-password"
     ) {
       return Promise.reject(error);
     }

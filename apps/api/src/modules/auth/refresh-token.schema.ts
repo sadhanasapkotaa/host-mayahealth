@@ -1,8 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
 
-export type RefreshTokenDocument =
-  HydratedDocument<RefreshToken>;
+export type RefreshTokenDocument = HydratedDocument<RefreshToken>;
 
 @Schema({
   timestamps: true,
@@ -16,9 +15,12 @@ export class RefreshToken {
   })
   memberId: Types.ObjectId;
 
+  @Prop({ default: 0 })
+  passwordVersion: number;
+
   @Prop({
-  required: true,
-  index: true,
+    required: true,
+    index: true,
   })
   sessionId: string;
 
@@ -29,12 +31,12 @@ export class RefreshToken {
   })
   tokenHash: string;
 
-@Prop({
-  required: true,
-  type: Date,
-  expires: 0,
-})
-expiresAt: Date;
+  @Prop({
+    required: true,
+    type: Date,
+    expires: 0,
+  })
+  expiresAt: Date;
 
   @Prop({
     default: null,
@@ -49,5 +51,4 @@ expiresAt: Date;
   replacedByTokenHash: string | null;
 }
 
-export const RefreshTokenSchema =
-  SchemaFactory.createForClass(RefreshToken);
+export const RefreshTokenSchema = SchemaFactory.createForClass(RefreshToken);

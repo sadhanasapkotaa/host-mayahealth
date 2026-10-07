@@ -52,11 +52,14 @@ function duplicateKey(error: unknown): boolean {
 }
 
 export class OtpRateLimitException extends HttpException {
-  constructor(retryAfter: number) {
+  constructor(
+    retryAfter: number,
+    message = 'Too many code requests. Please try again later.',
+  ) {
     super(
       {
         statusCode: HttpStatus.TOO_MANY_REQUESTS,
-        message: 'Too many code requests. Please try again later.',
+        message,
         retryAfter,
       },
       HttpStatus.TOO_MANY_REQUESTS,
@@ -186,7 +189,69 @@ export class OtpService implements OnModuleInit {
     throw new OtpRateLimitException(Math.max(1, Math.ceil(wait / 1_000)));
   }
 
-  async request(input: RequestOtpDto, ip: string) {
+  async reserveLogin(phone: string, ip: string) {
+    // Separate persistent budgets from SMS; password login never calls the channel.
+    const now = new Date();
+    const window = 15 * MINUTE;
+    const since = new Date(now.getTime() - window);
+    for (const [identity, budget] of [
+      [`phone:${phone}`, 10],
+      [`ip:${ip.replace(/^::ffff:/, '')}`, 30],
+    ] as const) {
+      const key = createHmac('sha256', this.secret)
+        .update(`password-login:${identity}`)
+        .digest('hex');
+      try {
+        await this.ipLimits.updateOne(
+          { key },
+          {
+            $setOnInsert: {
+              key,
+              requestedAt: [],
+              deleteAfter: new Date(now.getTime() + window),
+            },
+          },
+          { upsert: true },
+        );
+      } catch (error) {
+        if (!duplicateKey(error)) this.failStorage();
+      }
+      try {
+        const reserved = await this.ipLimits.findOneAndUpdate(
+          { key, $expr: { $lt: [{ $size: recent(since) }, budget] } },
+          [
+            {
+              $set: {
+                requestedAt: { $concatArrays: [recent(since), [now]] },
+                deleteAfter: new Date(now.getTime() + window),
+              },
+            },
+          ],
+          { updatePipeline: true },
+        );
+        if (reserved) continue;
+        const row = await this.ipLimits.findOne({ key });
+        const oldest = (row?.requestedAt ?? [])
+          .filter((at) => at > since)
+          .sort((a, b) => a.getTime() - b.getTime())[0];
+        throw new OtpRateLimitException(
+          Math.max(
+            1,
+            Math.ceil(
+              ((oldest?.getTime() ?? now.getTime()) + window - now.getTime()) /
+                1000,
+            ),
+          ),
+          'Too many login attempts. Please try again later.',
+        );
+      } catch (error) {
+        if (error instanceof HttpException) throw error;
+        this.failStorage();
+      }
+    }
+  }
+
+  async request(input: RequestOtpDto, ip: string, eligible = true) {
     const phone = normalizePhone(input.phoneNumber);
     if (!phone)
       throw new BadRequestException('Enter a valid Nepal mobile number');
@@ -232,7 +297,8 @@ export class OtpService implements OnModuleInit {
               deleteAfter: new Date(now.getTime() + HOUR + MINUTE),
               expiresAt: new Date(now.getTime() + TTL),
               generation,
-              fullName: { $literal: input.fullName },
+              fullName: { $literal: input.fullName ?? '' },
+              purpose: { $literal: input.purpose },
               attempts: 0,
               state: 'pending',
             },
@@ -260,6 +326,23 @@ export class OtpService implements OnModuleInit {
         times.length >= 5 ? times[times.length - 5]! + HOUR - now.getTime() : 0,
       );
       throw new OtpRateLimitException(Math.max(1, Math.ceil(wait / 1_000)));
+    }
+
+    if (!eligible) {
+      // Preserve budgets and a neutral response without spending SMS on ineligible identities.
+      try {
+        await this.challenges.updateOne(
+          { phone, generation },
+          { $set: { state: 'burned' }, $unset: { fullName: 1 } },
+        );
+      } catch {
+        this.failStorage();
+      }
+      return {
+        message: 'A verification code has been requested. Check your SMS.',
+        expiresIn: 300,
+        retryAfter: 60,
+      };
     }
 
     const otp = randomInt(0, 1_000_000).toString().padStart(6, '0');
@@ -326,6 +409,7 @@ export class OtpService implements OnModuleInit {
         challenge = await this.challenges
           .findOne({
             phone,
+            purpose: input.purpose,
             state: 'active',
             expiresAt: { $gt: new Date() },
             attempts: { $lt: 5 },
@@ -338,7 +422,7 @@ export class OtpService implements OnModuleInit {
         !challenge?.digest ||
         !challenge.salt ||
         !challenge.generation ||
-        !challenge.fullName
+        !challenge.purpose
       ) {
         throw new UnauthorizedException(INVALID_CODE);
       }
@@ -377,6 +461,7 @@ export class OtpService implements OnModuleInit {
       return {
         phone,
         fullName: challenge.fullName,
+        purpose: input.purpose,
         verifiedVia: this.channel.verifiedVia,
       };
     }

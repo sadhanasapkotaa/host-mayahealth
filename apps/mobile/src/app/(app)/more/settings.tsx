@@ -1,3 +1,6 @@
+import { validNewPassword } from "@mayahealth/types/password";
+import { isAxiosError } from "axios";
+import { errorKey } from "@mayahealth/i18n/core";
 import { SectionHeading, Status } from "@/components/ui";
 import { VitalsPanel } from "@/components/vitals-panel";
 import { useEffect, useState } from "react";
@@ -47,6 +50,40 @@ export default function SettingsScreen() {
   );
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
+  async function changePassword() {
+    if (passwordBusy) return;
+    if (!validNewPassword(newPassword) || newPassword !== confirmation) {
+      setPasswordError(
+        newPassword !== confirmation
+          ? "common:password_mismatch"
+          : "common:password_rule",
+      );
+      return;
+    }
+    setPasswordBusy(true);
+    setPasswordError("");
+    try {
+      await api.post("/auth/password/change", { currentPassword, newPassword });
+      await clearSession();
+      customerSessionStore.getState().clear();
+      queryClient.clear();
+      router.replace("/(auth)/login");
+    } catch (cause) {
+      const detail = isAxiosError(cause)
+        ? cause.response?.data?.message
+        : undefined;
+      setPasswordError(
+        typeof detail === "string" ? errorKey(detail) : "common:retry_error",
+      );
+    } finally {
+      setPasswordBusy(false);
+    }
+  }
   const [dirty, setDirty] = useState(false);
   useEffect(() => {
     if (profile.data && !dirty) {
@@ -306,6 +343,39 @@ export default function SettingsScreen() {
         disabled={busy || !profile.data}
         onPress={save}
       />
+      <View style={s.card}>
+        <SectionHeading>{"common:customer_change_password"}</SectionHeading>
+        <Text style={s.muted}>{"common:password_change_help"}</Text>
+        <Text style={s.muted}>{"common:password_rule"}</Text>
+        <Input
+          label="common:customer_current_password"
+          value={currentPassword}
+          onChangeText={setCurrentPassword}
+          secure
+          disabled={passwordBusy}
+        />
+        <Input
+          label="common:customer_new_password"
+          value={newPassword}
+          onChangeText={setNewPassword}
+          secure
+          disabled={passwordBusy}
+        />
+        <Input
+          label="common:password_confirm"
+          value={confirmation}
+          onChangeText={setConfirmation}
+          secure
+          disabled={passwordBusy}
+        />
+        {passwordError ? <Status label={passwordError} error /> : null}
+        <Action
+          label="common:customer_change_password"
+          loading={passwordBusy}
+          disabled={passwordBusy}
+          onPress={changePassword}
+        />
+      </View>
       <VitalsPanel />
       <SectionHeading>{"common:account_actions"}</SectionHeading>
       <Action

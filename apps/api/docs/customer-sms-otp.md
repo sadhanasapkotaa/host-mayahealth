@@ -1,6 +1,8 @@
-# Customer SMS verification
+# Customer passwords and SMS verification
 
-Customer web and mobile use the same passwordless flow: enter full name and Nepal mobile number, request an SMS code, then enter the six-digit code. A new member is created only after successful verification. Active enrolled members are claimed in place; existing names, Maya IDs, and health records are preserved. Inactive accounts and family profiles cannot sign in. Staff passwords are unaffected.
+Customer web and mobile sign in with a normalized Nepal mobile number and password. SMS OTP is used only for registration, first-time password setup, and password reset. Staff authentication and managed family profiles are unchanged. Invitation delivery, WhatsApp consent, and family account activation are deferred until the future WhatsApp flow; this release sends no invitation SMS.
+
+New registration creates an account only after phone verification **and** password completion. Active enrolled customers and existing passwordless customers are claimed in place, preserving their name, member ID, Maya ID and health records. Inactive accounts and managed family profiles cannot authenticate. OTP verification alone never returns access or refresh tokens.
 
 ## Configuration
 
@@ -25,14 +27,24 @@ Use the sender and wording approved by Sparrow. Tokens are sent only in POST for
 
 ## API contract
 
-- `POST /auth/otp/request`: `{ "phoneNumber": "98xxxxxxxx", "fullName": "Customer Name" }`. HTTP 200 returns `{ message, expiresIn, retryAfter }` for registered and unregistered numbers. The remaining durations are in seconds (up to 300 and 60 respectively). This means queued, not delivered.
-- `POST /auth/otp/verify`: `{ "phoneNumber": "98xxxxxxxx", "otp": "012345" }`. HTTP 200 returns the existing `{ accessToken, refreshToken, member }` session shape, without an account-created indicator.
-- Invalid/expired codes return HTTP 401. After five wrong attempts the code is burned. Rate limits return HTTP 429 with `retryAfter` in the body and `Retry-After` in the headers.
-- Customer `/auth/login`, `/auth/register`, and `/members/me/change-password` return HTTP 410. Customer refresh/logout still work.
+- `POST /auth/login`: `{ phoneNumber, password }` → `{ accessToken, refreshToken, member }`. Routine login never calls the SMS provider. Unknown numbers, incorrect passwords, missing credentials, unverified phones and blocked accounts have the same credential error.
+- `POST /auth/otp/request`: `{ phoneNumber, purpose, fullName? }`. `purpose` is required: `register`, `password_setup`, or `password_reset`. Only registration requires a name. HTTP 200 returns `{ message, expiresIn, retryAfter }`. Ineligible numbers receive a neutral response without an SMS send; requests still consume SMS limiter reservations.
+- `POST /auth/otp/verify`: `{ phoneNumber, purpose, otp }` → `{ actionToken, expiresIn: 600 }`. The OTP must match the requested purpose. No customer session is issued here.
+- `POST /auth/register`, `POST /auth/password/setup`, and `POST /auth/password/reset` accept `{ actionToken, password }`. The endpoint must match the verified purpose. Registration/setup return a session after successful completion; reset returns `{ success: true }` and requires a fresh password login. Setup/reset never create accounts, and registration/setup never overwrite an established verified password.
+- `POST /auth/password/change`: authenticated `{ currentPassword, newPassword }` → `{ success: true }`. `/members/me/change-password` remains an authenticated alias. No OTP is sent. Successful changes require a fresh login.
+- Customer refresh/logout keep their existing interfaces. Existing sessions remain valid until expiry or a password operation. Customers with no password choose **Set up your first password** at their next login. Existing valid bcrypt credentials remain usable even if shorter than the new-password minimum; unverified customers must complete phone verification first.
 
-Phones accept only 97/98 followed by eight digits, optionally prefixed by `977` or `+977`. Outer whitespace is trimmed; other punctuation, embedded whitespace, letters, and leading zeroes are rejected. `phone_number` remains the unique normalized identity; profile contact numbers are separate. Verification updates `phoneVerified`, `phone_verified_at`, and `verified_via`.
+New passwords require at least 12 Unicode characters and at most 72 UTF-8 bytes, allow spaces, and are never trimmed. Confirmation is checked in the customer UI. Passwords are bcrypt-hashed with cost 12 and excluded from member responses. Both web and mobile support showing/hiding passwords and password-manager/autofill fields.
 
-SMS requests are limited to five per rolling hour per phone, plus 20/hour and five/minute per IP. Verification has a 60/minute IP budget. MongoDB stores atomic reservations and challenge digests; TTL cleanup retains hourly limiter state after the code's five-minute expiry. Resends invalidate the previous challenge. No plaintext OTP is stored.
+Action tokens are random 32-byte values; MongoDB stores only SHA-256 hashes with a ten-minute TTL. Each token is bound to the verified phone, purpose, existing member (if any), and credential snapshot. Atomic consumption prevents replay and concurrent completion; conditional account updates prevent an older reset grant overwriting a newer password. If a completion fails after consuming its token, verify the phone again or use password login if credentials were already saved.
+
+Password setup, reset and changes revoke refresh sessions and increment the member's credential version. Access-token validation and refresh compare this version, rejecting old credentials even when password login overlaps a reset. Existing accounts/tokens without a version are treated as version zero, requiring no data migration.
+
+OTP codes expire after five minutes and are burned after five wrong attempts. Resends invalidate the previous challenge, including when the purpose changes. Phone reservations remain shared across purposes: 60-second cooldown and five requests/hour. Send IP budgets remain 20/hour and five/minute; verification remains 60/minute. Codes are stored only as HMAC digests, never plaintext. Invalid/expired codes return HTTP 401; rate limits return HTTP 429 with `retryAfter` and `Retry-After`.
+
+Password login and current-password changes use separate database-backed rolling 15-minute budgets: 10 attempts per phone (or authenticated member for changes), and 30 per IP. These budgets do not spend SMS credits. All public authentication failures bypass customer API clients' automatic refresh/retry logic; current-password failures are also never replayed.
+
+Phones accept only 97/98 followed by eight digits, optionally prefixed by `977` or `+977`. Outer whitespace is trimmed; other punctuation, embedded whitespace, letters and leading zeroes are rejected. `phone_number` remains the unique normalized identity; profile contact numbers are separate. Verified password completion updates `phoneVerified`, `phone_verified_at` and `verified_via`.
 
 ## Existing identities and hosting
 
@@ -53,64 +65,14 @@ Structured `otp_send` logs include only masked phone, outcome, channel, and resp
 
 WhatsApp has no UI or consent handling yet. A future `OtpChannel` implementation can replace the SMS transport while keeping verification unchanged; WhatsApp consent must be implemented before enabling that channel.
 
-## Manual UI verification
+## Validation and rollout
 
-No automated tests or live SMS sends were run for this change, as requested. TypeScript compilation was checked without executing the application.
+Deploy the API and updated customer web/mobile clients together. Older clients expecting `/auth/otp/verify` to return a session require an update; do not preserve an OTP-only login fallback.
 
-Start the API and customer web/mobile normally, open the customer sign-in screen, enter your name and owned phone number, and request the code. Verify the code from the SMS to create/claim/sign in to the account. You can manually exercise resend, incorrect codes, expiry, and limits through the same screen. There is no mock or test-code bypass in the UI.
+Automated auth tests use mocked SMS delivery, real bcrypt and mocked storage. They cover purpose isolation, OTP expiry/attempt limits, resend invalidation, single-use grants, concurrent completion, enrolled-account preservation, password login, reset/change revocation, credential-version checks, blocked family/inactive accounts, password validation and limiter responses. No live SMS is sent by these tests.
 
-The local customer seed script takes `LOCAL_CUSTOMER_PHONE`; use a number you own when you want to claim that seeded profile. It does not issue credentials or send an SMS.
+Implementation validation: 53 auth/family tests and 14 authenticated HTTP regressions pass; API, web and mobile TypeScript checks pass. Browser checks with mocked responses pass login, registration, first-time setup and reset on web and the mobile web preview, including confirmation validation and no-session-before-password checks. Native device/live-provider checks remain manual. The complete API suite reports 140 passing, 21 skipped and six failing tests; those six failures were reproduced against the original code (demo enrollment/profile phone fixtures and prescription environment validation). Full frontend lint also has existing effect-rule errors; new authentication screens pass lint.
 
-## Changed files
+For manual checks on both clients, use a number you own: register → verify → set password; sign out → password login without SMS; reset → verify → set password → log in again. Repeat with an existing passwordless/enrolled account through first-time setup, and check mismatched passwords, incorrect/expired codes, resend cooldown, expired setup tokens and incorrect current-password errors. Confirm reset/change invalidates another device's session.
 
-The complete file list for this implementation is recorded below; local credentials remain untracked.
-
-- `README.md`
-- `apps/api/.env.example`
-- `apps/api/README.md`
-- `apps/api/docs/customer-sms-otp.md`
-- `apps/api/package.json`
-- `apps/api/scripts/normalize-member-phones.ts`
-- `apps/api/scripts/seed-local-customer.ts`
-- `apps/api/src/common/phone.util.ts`
-- `apps/api/src/modules/auth/auth.controller.ts`
-- `apps/api/src/modules/auth/auth.module.ts`
-- `apps/api/src/modules/auth/auth.service.ts`
-- `apps/api/src/modules/auth/dto/login.dto.ts`
-- `apps/api/src/modules/auth/dto/otp.dto.ts`
-- `apps/api/src/modules/auth/dto/register.dto.ts`
-- `apps/api/src/modules/auth/otp-channel.ts`
-- `apps/api/src/modules/auth/otp.schema.ts`
-- `apps/api/src/modules/auth/otp.service.ts`
-- `apps/api/src/modules/auth/sparrow-otp.channel.ts`
-- `apps/api/src/modules/identity/create-family-member.dto.ts`
-- `apps/api/src/modules/identity/member.schema.ts`
-- `apps/api/src/modules/identity/members.controller.ts`
-- `apps/api/src/modules/identity/members.service.ts`
-- `apps/api/src/otp.config.ts`
-- `apps/api/src/prescription.config.ts`
-- `apps/mobile/README.md`
-- `apps/mobile/src/app/(app)/more/settings.tsx`
-- `apps/mobile/src/app/(auth)/login.tsx`
-- `apps/mobile/src/lib/api/client.ts`
-- `apps/mobile/src/services/auth.service.ts`
-- `apps/pharmacist-mobile/src/app/(app)/enrollment-vitals.tsx`
-- `apps/pharmacist-mobile/src/app/(app)/lookup.tsx`
-- `apps/web/app/(protected)/settings/page.tsx`
-- `apps/web/components/auth/auth-form.tsx`
-- `apps/web/lib/api/client.ts`
-- `apps/web/lib/validations/auth.ts`
-- `packages/i18n/locales/en/common.json`
-- `packages/i18n/locales/en/mobile-login.json`
-- `packages/i18n/locales/en/web-auth-form.json`
-- `packages/i18n/locales/en/web-settings.json`
-- `packages/i18n/locales/ne/common.json`
-- `packages/i18n/locales/ne/mobile-login.json`
-- `packages/i18n/locales/ne/web-auth-form.json`
-- `packages/i18n/locales/ne/web-settings.json`
-- `packages/i18n/locales/review-status.json`
-- `packages/i18n/src/core.ts`
-- `packages/types/package.json`
-- `packages/types/src/customer.ts`
-- `packages/types/src/phone.ts`
-- `apps/api/.env` (local configuration only; ignored by git)
+The local customer seed script takes `LOCAL_CUSTOMER_PHONE`; use an owned number to claim that profile through first-time password setup. It does not issue credentials or send an SMS.

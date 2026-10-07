@@ -107,9 +107,11 @@ export async function api<T>(
   headers.set("Content-Type", "application/json");
 
   const accessToken = tokenStore.access;
-  const otpRequest = path.startsWith("/auth/otp/");
+  const publicAuthRequest =
+    path.startsWith("/auth/") &&
+    !["/auth/refresh", "/auth/logout", "/auth/password/change"].includes(path);
 
-  if (accessToken && !otpRequest) {
+  if (accessToken && !publicAuthRequest) {
     headers.set("Authorization", `Bearer ${accessToken}`);
   }
 
@@ -119,7 +121,16 @@ export async function api<T>(
   });
 
   // Access token expired
-  if (response.status === 401 && retry && !otpRequest) {
+  const passwordChangeRequest = [
+    "/auth/password/change",
+    "/members/me/change-password",
+  ].includes(path);
+  if (
+    response.status === 401 &&
+    retry &&
+    !publicAuthRequest &&
+    !passwordChangeRequest
+  ) {
     const refreshed = await refresh();
 
     if (refreshed) {

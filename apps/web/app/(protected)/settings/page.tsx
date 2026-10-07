@@ -6,7 +6,8 @@ import {
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { api, logout } from "@/lib/api/client";
+import { api, logout, tokenStore } from "@/lib/api/client";
+import { validNewPassword } from "@mayahealth/types/password";
 import { getMember, updateStoredMember } from "@/lib/auth/session";
 import type { Member } from "@/types";
 
@@ -18,6 +19,44 @@ export default function SettingsPage() {
   const [name, setName] = useState(member?.fullName || "");
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMessage, setProfileMessage] = useState("");
+
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
+  async function changePassword(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (passwordBusy) return;
+    if (!validNewPassword(newPassword) || newPassword !== confirmation) {
+      setPasswordError(
+        newPassword !== confirmation
+          ? "common:password_mismatch"
+          : "common:password_rule",
+      );
+      return;
+    }
+    setPasswordBusy(true);
+    setPasswordError("");
+    try {
+      await api(
+        "/auth/password/change",
+        {
+          method: "POST",
+          body: JSON.stringify({ currentPassword, newPassword }),
+        },
+        false,
+      );
+      tokenStore.clear();
+      router.replace("/login");
+    } catch (cause) {
+      setPasswordError(
+        cause instanceof Error ? cause.message : "common:retry_error",
+      );
+    } finally {
+      setPasswordBusy(false);
+    }
+  }
 
   const [deactivating, setDeactivating] = useState(false);
 
@@ -208,6 +247,73 @@ export default function SettingsPage() {
                 }
               />
             </div>
+          </form>
+        </section>
+
+        <section className="surface p-7">
+          <h2 className="font-display text-2xl">
+            <LocalizedValue value="common:customer_change_password" />
+          </h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            <LocalizedValue value="common:password_change_help" />
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            <LocalizedValue value="common:password_rule" />
+          </p>
+          <form onSubmit={changePassword} className="mt-5 flex flex-col gap-4">
+            <label className="flex flex-col gap-2 text-sm">
+              <LocalizedValue value="common:customer_current_password" />
+              <input
+                type="password"
+                name="currentPassword"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="field"
+                required
+                disabled={passwordBusy}
+              />
+            </label>
+            <label className="flex flex-col gap-2 text-sm">
+              <LocalizedValue value="common:customer_new_password" />
+              <input
+                type="password"
+                name="newPassword"
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="field"
+                required
+                disabled={passwordBusy}
+              />
+            </label>
+            <label className="flex flex-col gap-2 text-sm">
+              <LocalizedValue value="common:password_confirm" />
+              <input
+                type="password"
+                name="confirmation"
+                autoComplete="new-password"
+                value={confirmation}
+                onChange={(e) => setConfirmation(e.target.value)}
+                className="field"
+                required
+                disabled={passwordBusy}
+              />
+            </label>
+            {passwordError && (
+              <p role="alert" className="text-sm text-destructive">
+                <LocalizedValue value={passwordError} />
+              </p>
+            )}
+            <button className="button-primary" disabled={passwordBusy}>
+              <LocalizedValue
+                value={
+                  passwordBusy
+                    ? "common:saving"
+                    : "common:customer_change_password"
+                }
+              />
+            </button>
           </form>
         </section>
 
