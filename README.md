@@ -6,7 +6,7 @@ Requires Node.js 22, pnpm 10 and Docker Compose.
 
 ```powershell
 pnpm install
-docker compose up -d
+docker compose up -d mongodb
 ```
 
 Create missing app env files from their `.env.example` files. Keep existing populated files. Configure server credentials only in `apps/api/.env`.
@@ -18,11 +18,37 @@ Create missing app env files from their `.env.example` files. Keep existing popu
 | `apps/mobile`            | Customer Expo app                                          | Metro port 8082 |
 | `apps/web`               | Customer Next.js app                                       | port 3000       |
 
+Start each server manually from its app directory in a separate terminal. Normally, run the API and only the frontend you are working on to keep RAM usage lower. There is no root `pnpm dev` command.
+
+Run these commands from the repository root in each terminal:
+
 ```powershell
+# API
+cd apps/api
 pnpm dev
 ```
 
-API and seed scripts use `apps/api/.env`. Docker exposes MongoDB at `mongodb://127.0.0.1:27017/mayahealth`. Compose preserves data in a named volume. Redis also runs in Compose but currently has no application env configuration.
+```powershell
+# Customer mobile
+cd apps/mobile
+pnpm dev
+```
+
+```powershell
+# Pharmacist mobile
+cd apps/pharmacist-mobile
+pnpm dev
+```
+
+```powershell
+# Web
+cd apps/web
+pnpm dev
+```
+
+Press `Ctrl+C` in a server's terminal to stop it.
+
+API and seed scripts use `apps/api/.env`. Docker exposes MongoDB at `mongodb://127.0.0.1:27017/mayahealth`. Compose preserves data in a named volume. Redis currently has no application env configuration; start it only if needed with `docker compose up -d redis` from the repository root. The root `pnpm dev:infra` command starts both MongoDB and Redis.
 
 ## Environment files
 
@@ -45,9 +71,9 @@ pnpm --filter api seed:local-customer
 
 Seed defaults:
 
-| Account  | Identifier                                               | Sign-in method                           |
-| -------- | -------------------------------------------------------- | ---------------------------------------- |
-| Staff    | `maya-pharma-01`                                         | `MayaLocal-2026!`                        |
+| Account  | Identifier                                               | Sign-in method                                                    |
+| -------- | -------------------------------------------------------- | ----------------------------------------------------------------- |
+| Staff    | `maya-pharma-01`                                         | `MayaLocal-2026!`                                                 |
 | Customer | `MAYA-LOCAL-CUSTOMER`, phone from `LOCAL_CUSTOMER_PHONE` | One-time SMS verification and password setup, then password login |
 
 Optional `LOCAL_PHARMACIST_*` and `LOCAL_CUSTOMER_*` overrides belong in `apps/api/.env`. These accounts are local demo fixtures.
