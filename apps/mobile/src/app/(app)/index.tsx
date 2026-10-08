@@ -10,7 +10,7 @@ import {
 } from "@/components/localized-text";
 import { message as uiMessage } from "@mayahealth/i18n/core";
 import { semanticColors, Colors } from "@mayahealth/theme/tokens";
-import { fontFamilies } from "@mayahealth/theme";
+import { fontFamilies, withAlpha } from "@mayahealth/theme";
 import { Screen } from "@mayahealth/theme/components";
 import {
   logoHorizontal,
@@ -191,9 +191,12 @@ export default function HomeScreen() {
                 {"mobile-app:recent_activity_72d561"}
               </Text>
               <Text style={styles.sectionHint}>
-                {uiMessage("mobile-app:value_records_26f499", {
-                  v0: overview?.recentActivity.length ?? 0,
-                })}
+                {uiMessage(
+                  overview?.recentActivity.length === 1
+                    ? "mobile-app:value_record"
+                    : "mobile-app:value_records_26f499",
+                  { v0: overview?.recentActivity.length ?? 0 },
+                )}
               </Text>
             </View>
             <View style={styles.card}>
@@ -387,10 +390,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     zIndex: 1,
     elevation: 3,
-    shadowColor: Colors.light.black,
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
+    boxShadow: `0px 4px 10px ${withAlpha(Colors.light.black, 0.12)}`,
   },
   heroHeader: {
     flexDirection: "row",

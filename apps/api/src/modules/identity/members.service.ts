@@ -169,7 +169,7 @@ export class MembersService {
       memberId,
       { $set: update },
       {
-        new: true,
+        returnDocument: 'after',
         runValidators: true,
       },
     );
@@ -265,7 +265,7 @@ export class MembersService {
         },
       },
       {
-        new: true,
+        returnDocument: 'after',
       },
     );
 

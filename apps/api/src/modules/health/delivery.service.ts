@@ -267,7 +267,7 @@ export class DeliveryService {
           $set: { status, ...(estimatedDelivery ? { estimatedDelivery } : {}) },
           $push: { history: { status, at: new Date(), note: note.trim() } },
         },
-        { new: true },
+        { returnDocument: 'after' },
       )
       .lean();
     if (!updated)

@@ -328,17 +328,9 @@ export default function MedicationsScreen() {
   return (
     <PortalPage
       title="common:medications"
+      onRefresh={() => query.refetch()}
       actions={
         <View style={s.row}>
-          <Action
-            compact
-            variant="secondary"
-            label="common:refresh"
-            disabled={busy}
-            onPress={() => {
-              void query.refetch();
-            }}
-          />
           <Action
             compact
             label="common:add"

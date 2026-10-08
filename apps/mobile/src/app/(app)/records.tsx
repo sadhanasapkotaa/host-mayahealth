@@ -41,19 +41,7 @@ export default function RecordsScreen() {
     }
   }
   return (
-    <PortalPage
-      title="common:health_records"
-      actions={
-        <Action
-          compact
-          variant="secondary"
-          label="common:refresh"
-          onPress={() => {
-            void query.refetch();
-          }}
-        />
-      }
-    >
+    <PortalPage title="common:health_records" onRefresh={() => query.refetch()}>
       <VitalsPanel />
       <Input label="common:search" value={search} onChangeText={setSearch} />
       <Action label="common:check_in" onPress={checkIn} disabled={busy} />

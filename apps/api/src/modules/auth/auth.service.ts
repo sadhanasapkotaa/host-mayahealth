@@ -203,7 +203,7 @@ export class AuthService implements OnModuleInit {
           },
           $inc: { passwordVersion: 1 },
         },
-        { new: true, runValidators: true },
+        { returnDocument: 'after', runValidators: true },
       );
       if (!member)
         throw new UnauthorizedException(

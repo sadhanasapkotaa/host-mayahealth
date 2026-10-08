@@ -5,7 +5,9 @@ import type {
   OtpPurpose,
   PasswordActionResponse,
 } from "@mayahealth/types/customer";
+import { Ionicons } from "@expo/vector-icons";
 import { Action } from "@/components/ui";
+import type { ComponentProps } from "react";
 import { fontFamilies, brandColors } from "@mayahealth/theme";
 import { useEffect, useState } from "react";
 import {
@@ -31,6 +33,7 @@ import { Colors, Spacing, radius } from "@/constants/theme";
 import { whiteLogo } from "@mayahealth/brand-assets";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
+  LocalizedPressable as Pressable,
   LocalizedText as Text,
   LocalizedTextInput as TextInput,
 } from "@/components/localized-text";
@@ -43,6 +46,23 @@ const titles = {
   password_setup: "common:customer_setup",
   password_reset: "common:customer_reset",
 } as const;
+function AuthLink({
+  label,
+  disabled,
+  onPress,
+}: Pick<ComponentProps<typeof Action>, "label" | "disabled" | "onPress">) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityState={{ disabled: Boolean(disabled) }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.link, disabled && styles.disabled]}
+    >
+      <Text style={styles.linkText}>{label}</Text>
+    </Pressable>
+  );
+}
 export default function LoginScreen() {
   const [mode, setMode] = useState<Mode>("login");
   const [step, setStep] = useState<"details" | "otp" | "password">("details");
@@ -52,6 +72,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmation, setShowConfirmation] = useState(false);
   const [grant, setGrant] = useState<PasswordActionResponse | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -75,6 +96,7 @@ export default function LoginScreen() {
     setError("");
     setNotice("");
     setShowPassword(false);
+    setShowConfirmation(false);
   }
   function showError(cause: unknown) {
     if (isAxiosError(cause)) {
@@ -319,50 +341,83 @@ export default function LoginScreen() {
                     <Text style={styles.label}>
                       {"common:customer_password"}
                     </Text>
-                    <TextInput
-                      value={password}
-                      onChangeText={setPassword}
-                      secureTextEntry={!showPassword}
-                      autoComplete={
-                        mode === "login" ? "current-password" : "new-password"
-                      }
-                      textContentType={
-                        mode === "login" ? "password" : "newPassword"
-                      }
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      style={styles.input}
-                      editable={!loading && !(step === "password" && expired)}
-                      accessibilityLabel="common:customer_password"
-                    />
+                    <View style={styles.passwordField}>
+                      <TextInput
+                        value={password}
+                        onChangeText={setPassword}
+                        secureTextEntry={!showPassword}
+                        autoComplete={
+                          mode === "login" ? "current-password" : "new-password"
+                        }
+                        textContentType={
+                          mode === "login" ? "password" : "newPassword"
+                        }
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        style={[styles.input, styles.passwordInput]}
+                        editable={!loading && !(step === "password" && expired)}
+                        accessibilityLabel="common:customer_password"
+                      />
+                      <Pressable
+                        style={styles.eye}
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          showPassword
+                            ? "common:password_hide"
+                            : "common:password_show"
+                        }
+                        accessibilityState={{ disabled: loading }}
+                        disabled={loading}
+                        onPress={() => setShowPassword(!showPassword)}
+                      >
+                        <Ionicons
+                          name={showPassword ? "eye" : "eye-off"}
+                          size={24}
+                          color={palette.textSecondary}
+                        />
+                      </Pressable>
+                    </View>
                     {step === "password" && (
                       <>
                         <Text style={styles.label}>
                           {"common:password_confirm"}
                         </Text>
-                        <TextInput
-                          value={confirmation}
-                          onChangeText={setConfirmation}
-                          secureTextEntry={!showPassword}
-                          autoComplete="new-password"
-                          textContentType="newPassword"
-                          autoCapitalize="none"
-                          autoCorrect={false}
-                          style={styles.input}
-                          editable={!loading && !expired}
-                          accessibilityLabel="common:password_confirm"
-                        />
+                        <View style={styles.passwordField}>
+                          <TextInput
+                            value={confirmation}
+                            onChangeText={setConfirmation}
+                            secureTextEntry={!showConfirmation}
+                            autoComplete="new-password"
+                            textContentType="newPassword"
+                            autoCapitalize="none"
+                            autoCorrect={false}
+                            style={[styles.input, styles.passwordInput]}
+                            editable={!loading && !expired}
+                            accessibilityLabel="common:password_confirm"
+                          />
+                          <Pressable
+                            style={styles.eye}
+                            accessibilityRole="button"
+                            accessibilityLabel={
+                              showConfirmation
+                                ? "common:password_hide"
+                                : "common:password_show"
+                            }
+                            accessibilityState={{ disabled: loading }}
+                            disabled={loading}
+                            onPress={() =>
+                              setShowConfirmation(!showConfirmation)
+                            }
+                          >
+                            <Ionicons
+                              name={showConfirmation ? "eye" : "eye-off"}
+                              size={24}
+                              color={palette.textSecondary}
+                            />
+                          </Pressable>
+                        </View>
                       </>
                     )}
-                    <Action
-                      variant="secondary"
-                      label={
-                        showPassword
-                          ? "common:password_hide"
-                          : "common:password_show"
-                      }
-                      onPress={() => setShowPassword(!showPassword)}
-                    />
                   </>
                 )}
                 {expired && (
@@ -408,20 +463,16 @@ export default function LoginScreen() {
                   </Text>
                 )}
                 {step === "otp" && (
-                  <Action
-                    variant="secondary"
+                  <AuthLink
                     label="common:otp_resend"
                     disabled={loading || remaining > 0}
                     onPress={() => void sendCode()}
                   />
                 )}
                 {mode === "login" ? (
-                  (
-                    ["register", "password_setup", "password_reset"] as const
-                  ).map((next) => (
-                    <Action
+                  (["password_reset", "register"] as const).map((next) => (
+                    <AuthLink
                       key={next}
-                      variant="secondary"
                       label={titles[next]}
                       disabled={loading}
                       onPress={() => changeMode(next)}
@@ -430,15 +481,13 @@ export default function LoginScreen() {
                 ) : (
                   <>
                     {step !== "details" && (
-                      <Action
-                        variant="secondary"
+                      <AuthLink
                         label="common:customer_start_again"
                         disabled={loading}
                         onPress={() => changeMode(mode)}
                       />
                     )}
-                    <Action
-                      variant="secondary"
+                    <AuthLink
                       label="common:customer_back_login"
                       disabled={loading}
                       onPress={() => changeMode("login")}
@@ -518,6 +567,24 @@ const styles = StyleSheet.create({
     fontSize: 19,
     fontFamily: fontFamilies.latin.regular,
   },
+  passwordField: { position: "relative" },
+  passwordInput: { paddingRight: 58 },
+  eye: {
+    position: "absolute",
+    right: 4,
+    top: 0,
+    bottom: 0,
+    width: 48,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  link: { minHeight: 44, justifyContent: "center", alignItems: "center" },
+  linkText: {
+    color: palette.textOnNavy,
+    fontSize: 16,
+    textDecorationLine: "underline",
+  },
+  disabled: { opacity: 0.5 },
   notice: {
     backgroundColor: brandColors.dangerSoft,
     borderColor: brandColors.danger,

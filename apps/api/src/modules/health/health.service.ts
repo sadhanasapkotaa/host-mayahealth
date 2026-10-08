@@ -284,7 +284,7 @@ export class HealthService {
 
     return this.medicineModel
       .findOneAndUpdate({ _id: id, memberId }, updates, {
-        new: true,
+        returnDocument: 'after',
         runValidators: true,
       })
       .select('-memberId')

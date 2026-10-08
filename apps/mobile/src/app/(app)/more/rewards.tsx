@@ -1,7 +1,7 @@
 import { Detail, SectionHeading, Status } from "@/components/ui";
 import { View } from "react-native";
 import { router } from "expo-router";
-import { PortalPage, Action, portalStyles as s } from "@/components/portal";
+import { PortalPage, portalStyles as s } from "@/components/portal";
 import { LocalizedText as Text } from "@/components/localized-text";
 import { getRewards } from "@/services/health.service";
 import { useCustomerQuery } from "@/lib/customer-query";
@@ -21,16 +21,7 @@ export default function RewardsScreen() {
     <PortalPage
       title="common:maya_points"
       onBack={() => router.back()}
-      actions={
-        <Action
-          compact
-          variant="secondary"
-          label="common:refresh"
-          onPress={() => {
-            void query.refetch();
-          }}
-        />
-      }
+      onRefresh={() => query.refetch()}
     >
       {query.isError && <Text style={s.error}>{"common:retry_error"}</Text>}
       {rewards ? (

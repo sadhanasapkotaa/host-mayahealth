@@ -1,6 +1,6 @@
 import { useLanguage } from "@/lib/language-context";
 import { semanticColors } from "@mayahealth/theme/tokens";
-import { fontFamilies } from "@mayahealth/theme";
+import { fontFamilies, withAlpha } from "@mayahealth/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { StyleSheet, View, type ColorValue } from "react-native";
@@ -61,13 +61,7 @@ export default function AppLayout() {
           paddingTop: 6,
           paddingBottom: 8 + bottomInset,
 
-          shadowColor: colors.primary,
-          shadowOffset: {
-            width: 0,
-            height: -4,
-          },
-          shadowOpacity: 0.08,
-          shadowRadius: 20,
+          boxShadow: `0px -4px 20px ${withAlpha(colors.primary, 0.08)}`,
           elevation: 8,
         },
       }}

@@ -3,6 +3,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   View,
@@ -23,13 +24,25 @@ export function PortalPage({
   children,
   actions,
   onBack,
+  onRefresh,
 }: {
   title: string;
   children: ReactNode;
   actions?: ReactNode;
   onBack?: () => void;
+  onRefresh?: () => Promise<unknown>;
 }) {
   const tabBarHeight = useTabBarHeight();
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = async () => {
+    if (!onRefresh || refreshing) return;
+    setRefreshing(true);
+    try {
+      await onRefresh();
+    } finally {
+      setRefreshing(false);
+    }
+  };
   const [focused, setFocused] = useState(false);
   useFocusEffect(
     useCallback(() => {
@@ -46,6 +59,15 @@ export function PortalPage({
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
           <ScrollView
+            alwaysBounceVertical={Boolean(onRefresh)}
+            refreshControl={
+              onRefresh ? (
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={() => void refresh()}
+                />
+              ) : undefined
+            }
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={[
               portalStyles.content,

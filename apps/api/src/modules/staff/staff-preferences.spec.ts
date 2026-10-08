@@ -26,7 +26,7 @@ describe('staff language preference', () => {
     expect(model.findOneAndUpdate).toHaveBeenCalledWith(
       { staffId: 'staff-a', isActive: true },
       { $set: { preferredLanguage: 'ne' } },
-      { new: true, runValidators: true },
+      { returnDocument: 'after', runValidators: true },
     );
   });
 

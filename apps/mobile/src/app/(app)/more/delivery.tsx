@@ -126,15 +126,7 @@ export default function DeliveryScreen() {
     <PortalPage
       title="delivery:title"
       onBack={() => router.back()}
-      actions={
-        <Action
-          compact
-          variant="secondary"
-          label="delivery:refresh"
-          disabled={busy || query.isFetching}
-          onPress={() => void query.refetch()}
-        />
-      }
+      onRefresh={() => query.refetch()}
     >
       {validation && <Status label={validation} error />}
       {(error || query.isError) && <Status label="delivery:error" error />}

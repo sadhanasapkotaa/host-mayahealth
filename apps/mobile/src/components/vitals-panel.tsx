@@ -138,13 +138,6 @@ export function VitalsPanel() {
     <View style={styles.card}>
       <View style={styles.row}>
         <Text style={styles.title}>{"common:vitals"}</Text>
-        <Action
-          compact
-          variant="secondary"
-          label="common:refresh"
-          onPress={load}
-          disabled={busy}
-        />
       </View>
       <View style={styles.grid}>
         {VITAL_KEYS.map((key) => (
