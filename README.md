@@ -95,3 +95,11 @@ Detailed setup: [prescription workflow](apps/pharmacist-mobile/PRESCRIPTIONS.md)
 Customer web/mobile Health Records and pharmacist customer lookup use the same `Member.currentVitals` snapshot. Visible vitals screens refresh every 15 seconds. Edits update only changed measurements; both blood pressure values must be supplied together. Direct edits do not create history or award screening points.
 
 For existing databases, run `pnpm --filter api backfill:current-vitals --dry-run`, then `pnpm --filter api backfill:current-vitals`. The backfill only initializes missing measurements from valid enrollment/screening data and can be run repeatedly. Existing medical records remain intact.
+
+### Report text uploads
+
+Members can upload PDF, JPEG, or PNG reports from web/mobile health records (10 MB, up to 20 PDF pages). `POST /health/reports/extract` accepts multipart `file`, UUID `clientRequestId`, and `sampleKind=synthetic`, then returns the saved health record. MongoDB `medical_records` stores `extractedText` and extraction provenance; source files are processed in memory and are never stored by the API. Mobile picker cache copies are removed after each attempt.
+
+Report extraction shares `PRESCRIPTION_ENABLED`, `GEMINI_API_KEY`, `GEMINI_PRESCRIPTION_MODEL`, and the existing prescription upload/rate limits. Enable extraction using the existing prescription configuration above; synthetic samples only. Digital PDFs with a complete text layer are read locally; scanned/image-containing PDFs and photos use Gemini. Empty, failed, and truncated extractions create no record. Retry an upload with the same request ID and bytes to return the saved record without duplicates; the record schema declares a unique member/request index. `GET /health/records` includes the saved text for display and search. No review UI, clinical interpretation, original-file retrieval, or file hosting is included.
+
+Deployment note: the API currently includes Vercel configuration. Vercel Functions impose a [4.5 MB request-body limit](https://vercel.com/docs/functions/limitations), including multipart overhead, so the 10 MB application limit applies when hosting the API on a server that accepts that size. Larger uploads cannot reach this endpoint on Vercel without a future upload architecture change.

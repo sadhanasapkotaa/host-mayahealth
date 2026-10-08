@@ -73,6 +73,9 @@ export type HealthRecord = {
   weight?: number;
   diagnosticNotes?: string;
   prescriptionNotes?: string;
+  extractedText?: string;
+  extractionProvider?: string;
+  extractionModel?: string;
 };
 
 export type ProfileSection =

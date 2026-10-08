@@ -176,7 +176,7 @@ export class HealthService {
       .find({ memberId })
       .sort({ recordDate: -1, createdAt: -1 })
       .select(
-        '_id title type notes hospitalId hospitalName doctorName systolic diastolic pulse randomBloodSugar spo2 weight diagnosticNotes prescriptionNotes recordDate createdAt updatedAt',
+        '_id title type notes hospitalId hospitalName doctorName systolic diastolic pulse randomBloodSugar spo2 weight diagnosticNotes prescriptionNotes extractedText extractionProvider extractionModel recordDate createdAt updatedAt',
       )
       .lean();
   }

@@ -74,6 +74,9 @@ export type HealthRecord = {
 
   diagnosticNotes?: string;
   prescriptionNotes?: string;
+  extractedText?: string;
+  extractionProvider?: string;
+  extractionModel?: string;
 
   recordDate: string;
   createdAt: string;

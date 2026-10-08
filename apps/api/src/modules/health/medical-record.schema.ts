@@ -8,6 +8,12 @@ export type MedicalRecordDocument = HydratedDocument<MedicalRecord>;
   collection: 'medical_records',
 })
 export class MedicalRecord {
+  @Prop() extractedText?: string;
+  @Prop() extractionProvider?: string;
+  @Prop() extractionModel?: string;
+  @Prop() reportRequestId?: string;
+  @Prop() reportSourceHash?: string;
+
   @Prop() staffId?: string;
   @Prop() pharmacyId?: string;
   @Prop({ default: false }) clinicalEligible: boolean;
@@ -76,3 +82,10 @@ export class MedicalRecord {
 }
 
 export const MedicalRecordSchema = SchemaFactory.createForClass(MedicalRecord);
+MedicalRecordSchema.index(
+  { memberId: 1, reportRequestId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { reportRequestId: { $type: 'string' } },
+  },
+);

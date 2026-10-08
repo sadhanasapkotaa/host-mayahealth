@@ -11,6 +11,8 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { PassportModule } from '@nestjs/passport';
 
+import { ReportController } from './report.controller.js';
+import { ReportService } from './report.service.js';
 import { HealthController } from './health.controller.js';
 import { HealthService } from './health.service.js';
 import { MedicationOcrService } from './medication-ocr.service.js';
@@ -89,6 +91,7 @@ import { IdentityModule } from '../identity/identity.module.js';
   controllers: [
     DeliveryController,
     HealthController,
+    ReportController,
     PrescriptionController,
     MemberPrescriptionController,
   ],
@@ -100,6 +103,7 @@ import { IdentityModule } from '../identity/identity.module.js';
     PrescriptionLimitGuard,
     MemberPrescriptionLimitGuard,
     HealthService,
+    ReportService,
     VisitService,
     MedicationOcrService,
   ],
