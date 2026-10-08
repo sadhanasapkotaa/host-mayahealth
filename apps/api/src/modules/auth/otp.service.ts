@@ -189,68 +189,6 @@ export class OtpService implements OnModuleInit {
     throw new OtpRateLimitException(Math.max(1, Math.ceil(wait / 1_000)));
   }
 
-  async reserveLogin(phone: string, ip: string) {
-    // Separate persistent budgets from SMS; password login never calls the channel.
-    const now = new Date();
-    const window = 15 * MINUTE;
-    const since = new Date(now.getTime() - window);
-    for (const [identity, budget] of [
-      [`phone:${phone}`, 10],
-      [`ip:${ip.replace(/^::ffff:/, '')}`, 30],
-    ] as const) {
-      const key = createHmac('sha256', this.secret)
-        .update(`password-login:${identity}`)
-        .digest('hex');
-      try {
-        await this.ipLimits.updateOne(
-          { key },
-          {
-            $setOnInsert: {
-              key,
-              requestedAt: [],
-              deleteAfter: new Date(now.getTime() + window),
-            },
-          },
-          { upsert: true },
-        );
-      } catch (error) {
-        if (!duplicateKey(error)) this.failStorage();
-      }
-      try {
-        const reserved = await this.ipLimits.findOneAndUpdate(
-          { key, $expr: { $lt: [{ $size: recent(since) }, budget] } },
-          [
-            {
-              $set: {
-                requestedAt: { $concatArrays: [recent(since), [now]] },
-                deleteAfter: new Date(now.getTime() + window),
-              },
-            },
-          ],
-          { updatePipeline: true },
-        );
-        if (reserved) continue;
-        const row = await this.ipLimits.findOne({ key });
-        const oldest = (row?.requestedAt ?? [])
-          .filter((at) => at > since)
-          .sort((a, b) => a.getTime() - b.getTime())[0];
-        throw new OtpRateLimitException(
-          Math.max(
-            1,
-            Math.ceil(
-              ((oldest?.getTime() ?? now.getTime()) + window - now.getTime()) /
-                1000,
-            ),
-          ),
-          'Too many login attempts. Please try again later.',
-        );
-      } catch (error) {
-        if (error instanceof HttpException) throw error;
-        this.failStorage();
-      }
-    }
-  }
-
   async request(input: RequestOtpDto, ip: string, eligible = true) {
     const phone = normalizePhone(input.phoneNumber);
     if (!phone)

@@ -9,10 +9,6 @@ import { Member, MemberSchema } from '../identity/member.schema.js';
 
 import { RefreshToken, RefreshTokenSchema } from './refresh-token.schema.js';
 
-import {
-  PasswordAction,
-  PasswordActionSchema,
-} from './password-action.schema.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { RefreshTokenService } from './refresh-token.service.js';
@@ -35,7 +31,6 @@ import { SparrowOtpChannel } from './sparrow-otp.channel.js';
     PassportModule,
 
     MongooseModule.forFeature([
-      { name: PasswordAction.name, schema: PasswordActionSchema },
       { name: OtpChallenge.name, schema: OtpChallengeSchema },
       { name: OtpIpLimit.name, schema: OtpIpLimitSchema },
       {

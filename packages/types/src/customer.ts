@@ -21,15 +21,12 @@ export type Session = {
   member: Member;
 };
 
-export type OtpPurpose = "register" | "password_setup" | "password_reset";
+export type OtpPurpose = "login" | "register";
 export type OtpRequestPayload = {
   phoneNumber: string;
   purpose: OtpPurpose;
   fullName?: string;
 };
-export type PasswordActionResponse = { actionToken: string; expiresIn: number };
-export type PasswordActionPayload = { actionToken: string; password: string };
-export type PasswordLoginPayload = { phoneNumber: string; password: string };
 
 export type OtpRequestResponse = {
   message: string;

@@ -1,7 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { UnauthorizedException } from '@nestjs/common';
 import { OtpService, OtpRateLimitException } from './otp.service.js';
-import { AuthController } from './auth.controller.js';
 import type { OtpPurpose } from '@mayahealth/types/customer';
 
 const phone = '9812345678';
@@ -122,8 +121,8 @@ function setup() {
 }
 
 describe('purpose-bound customer OTPs', () => {
-  it.each(['register', 'password_setup', 'password_reset'] as const)(
-    'verifies %s without requiring a name for password operations',
+  it.each(['register', 'login'] as const)(
+    'verifies %s without requiring a name for login',
     async (purpose) => {
       const { service, getCode, getStored } = setup();
       await service.request(
@@ -144,7 +143,7 @@ describe('purpose-bound customer OTPs', () => {
       expect(getStored()).not.toHaveProperty('digest');
     },
   );
-  it('cannot use a registration OTP for password reset', async () => {
+  it('cannot use a registration OTP for login', async () => {
     const { service, getCode, getStored } = setup();
     await service.request(
       { phoneNumber: phone, purpose: 'register', fullName: 'Name' },
@@ -152,7 +151,7 @@ describe('purpose-bound customer OTPs', () => {
     );
     await expect(
       service.verify(
-        { phoneNumber: phone, purpose: 'password_reset', otp: getCode() },
+        { phoneNumber: phone, purpose: 'login', otp: getCode() },
         'ip',
       ),
     ).rejects.toThrow(UnauthorizedException);
@@ -166,15 +165,12 @@ describe('purpose-bound customer OTPs', () => {
   });
   it('rejects expired codes and burns a code after five wrong guesses', async () => {
     const { service, getCode, getStored } = setup();
-    await service.request(
-      { phoneNumber: phone, purpose: 'password_setup' },
-      'ip',
-    );
+    await service.request({ phoneNumber: phone, purpose: 'login' }, 'ip');
     const expiry = getStored().expiresAt;
     getStored().expiresAt = new Date(0);
     await expect(
       service.verify(
-        { phoneNumber: phone, purpose: 'password_setup', otp: getCode() },
+        { phoneNumber: phone, purpose: 'login', otp: getCode() },
         'ip',
       ),
     ).rejects.toThrow(UnauthorizedException);
@@ -183,27 +179,24 @@ describe('purpose-bound customer OTPs', () => {
     for (let attempt = 0; attempt < 5; attempt++)
       await expect(
         service.verify(
-          { phoneNumber: phone, purpose: 'password_setup', otp: wrong },
+          { phoneNumber: phone, purpose: 'login', otp: wrong },
           'ip',
         ),
       ).rejects.toThrow(UnauthorizedException);
     expect(getStored().state).toBe('burned');
     await expect(
       service.verify(
-        { phoneNumber: phone, purpose: 'password_setup', otp: getCode() },
+        { phoneNumber: phone, purpose: 'login', otp: getCode() },
         'ip',
       ),
     ).rejects.toThrow(UnauthorizedException);
   });
   it('allows only one concurrent verification and rejects replay', async () => {
     const { service, getCode } = setup();
-    await service.request(
-      { phoneNumber: phone, purpose: 'password_reset' },
-      'ip',
-    );
+    await service.request({ phoneNumber: phone, purpose: 'login' }, 'ip');
     const input = {
       phoneNumber: phone,
-      purpose: 'password_reset' as const,
+      purpose: 'login' as const,
       otp: getCode(),
     };
     const results = await Promise.allSettled([
@@ -225,12 +218,9 @@ describe('purpose-bound customer OTPs', () => {
     );
     const old = { ...getStored() };
     const code = getCode();
-    await service.request(
-      { phoneNumber: phone, purpose: 'password_setup' },
-      'ip',
-    );
+    await service.request({ phoneNumber: phone, purpose: 'login' }, 'ip');
     expect(getStored().generation).not.toBe(old.generation);
-    expect(getStored().purpose).toBe('password_setup');
+    expect(getStored().purpose).toBe('login');
     // Even if a resend happens to produce the same six digits, the old purpose is invalid.
     await expect(
       service.verify(
@@ -256,13 +246,13 @@ describe('purpose-bound customer OTPs', () => {
     expect(filter).not.toHaveProperty('purpose');
     challenges.findOneAndUpdate.mockResolvedValueOnce(null as never);
     await expect(
-      service.request({ phoneNumber: phone, purpose: 'password_reset' }, 'ip'),
+      service.request({ phoneNumber: phone, purpose: 'login' }, 'ip'),
     ).rejects.toThrow(OtpRateLimitException);
   });
   it('does not spend SMS credits on ineligible identities and keeps a neutral response', async () => {
     const { service, channel, getStored, ipLimits } = setup();
     const result = await service.request(
-      { phoneNumber: phone, purpose: 'password_reset' },
+      { phoneNumber: phone, purpose: 'login' },
       'ip',
       false,
     );
@@ -275,57 +265,10 @@ describe('purpose-bound customer OTPs', () => {
     const { service, channel, getStored } = setup();
     channel.send.mockRejectedValueOnce(new Error('provider failed'));
     await expect(
-      service.request({ phoneNumber: phone, purpose: 'password_setup' }, 'ip'),
+      service.request({ phoneNumber: phone, purpose: 'login' }, 'ip'),
     ).rejects.toThrow('provider failed');
     expect(getStored().state).toBe('burned');
     expect(getStored()).not.toHaveProperty('digest');
     expect(getStored().resendAfter).toBeInstanceOf(Date);
-  });
-  it('uses persistent 10/phone and 30/IP password budgets without sending SMS', async () => {
-    const { service, ipLimits, channel } = setup();
-    await service.reserveLogin(phone, '::ffff:127.0.0.1');
-    expect(
-      ipLimits.findOneAndUpdate.mock.calls.map(
-        ([filter]) => (filter as { $expr: { $lt: unknown[] } }).$expr.$lt[1],
-      ),
-    ).toEqual([10, 30]);
-    expect(channel.send).not.toHaveBeenCalled();
-    ipLimits.findOneAndUpdate.mockResolvedValueOnce(null);
-    await expect(service.reserveLogin(phone, '127.0.0.1')).rejects.toThrow(
-      OtpRateLimitException,
-    );
-  });
-});
-
-describe('authentication controller', () => {
-  it('password login reserves a budget but never requests an OTP', async () => {
-    const otp = {
-      reserveLogin: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
-      request: jest.fn(),
-    };
-    const auth = {
-      login: jest
-        .fn<() => Promise<object>>()
-        .mockResolvedValue({ accessToken: 'session' }),
-    };
-    const controller = new AuthController(auth as never, otp as never);
-    const response = { setHeader: jest.fn() };
-    await controller.login(
-      { phoneNumber: phone, password: 'password' },
-      { socket: { remoteAddress: 'ip' } } as never,
-      response as never,
-    );
-    expect(auth.login).toHaveBeenCalled();
-    expect(otp.request).not.toHaveBeenCalled();
-    otp.reserveLogin.mockRejectedValueOnce(new OtpRateLimitException(60));
-    await expect(
-      controller.login(
-        { phoneNumber: phone, password: 'password' },
-        { socket: { remoteAddress: 'ip' } } as never,
-        response as never,
-      ),
-    ).rejects.toThrow(OtpRateLimitException);
-    expect(response.setHeader).toHaveBeenCalledWith('Retry-After', '60');
-    expect(auth.login).toHaveBeenCalledTimes(1);
   });
 });

@@ -6,14 +6,9 @@ import {
   Post,
   Req,
   Res,
-  UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { RefreshTokenDto } from './dto/refresh-token.dto.js';
-import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
-import { ChangePasswordDto } from './dto/change-password.dto.js';
-import { LoginDto } from './dto/login.dto.js';
-import { PasswordActionDto } from './dto/password-action.dto.js';
 import { LogoutDto } from './dto/logout.dto.js';
 
 import { AuthService } from './auth.service.js';
@@ -74,57 +69,7 @@ export class AuthController {
         body,
         request.socket.remoteAddress ?? 'unknown',
       );
-      return this.authService.authorizePassword(verified);
-    });
-  }
-
-  @Post('register')
-  register(@Body() body: PasswordActionDto) {
-    return this.authService.completePassword(body, 'register');
-  }
-
-  @HttpCode(HttpStatus.OK)
-  @Post('password/setup')
-  setupPassword(@Body() body: PasswordActionDto) {
-    return this.authService.completePassword(body, 'password_setup');
-  }
-
-  @HttpCode(HttpStatus.OK)
-  @Post('password/reset')
-  resetPassword(@Body() body: PasswordActionDto) {
-    return this.authService.completePassword(body, 'password_reset');
-  }
-
-  @HttpCode(HttpStatus.OK)
-  @Post('login')
-  login(
-    @Body() body: LoginDto,
-    @Req() request: Request,
-    @Res({ passthrough: true }) response: Response,
-  ) {
-    return this.withRetryAfter(response, async () => {
-      await this.otpService.reserveLogin(
-        body.phoneNumber,
-        request.socket.remoteAddress ?? 'unknown',
-      );
-      return this.authService.login(body);
-    });
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @HttpCode(HttpStatus.OK)
-  @Post('password/change')
-  changePassword(
-    @Body() body: ChangePasswordDto,
-    @Req() request: Request & { user: { memberId: string } },
-    @Res({ passthrough: true }) response: Response,
-  ) {
-    return this.withRetryAfter(response, async () => {
-      await this.otpService.reserveLogin(
-        `member:${request.user.memberId}`,
-        request.socket.remoteAddress ?? 'unknown',
-      );
-      return this.authService.changePassword(request.user.memberId, body);
+      return this.authService.authenticateOtp(verified);
     });
   }
 

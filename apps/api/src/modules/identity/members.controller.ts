@@ -7,15 +7,11 @@ import {
   Post,
   Query,
   Req,
-  Res,
   UseGuards,
 } from '@nestjs/common';
-import { AuthService } from '../auth/auth.service.js';
-import { ChangePasswordDto } from '../auth/dto/change-password.dto.js';
 import { StaffJwtGuard } from '../staff/staff-jwt.guard.js';
 
-import type { Request, Response } from 'express';
-import { OtpService, OtpRateLimitException } from '../auth/otp.service.js';
+import type { Request } from 'express';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 
@@ -42,11 +38,7 @@ export class MembersController {
   ) {
     return this.membersService.enrollDemo(request.user, body);
   }
-  constructor(
-    private readonly membersService: MembersService,
-    private readonly authService: AuthService,
-    private readonly otpService: OtpService,
-  ) {}
+  constructor(private readonly membersService: MembersService) {}
 
   @UseGuards(JwtAuthGuard)
   @Get('family')
@@ -88,37 +80,6 @@ export class MembersController {
       request.user.memberId,
       updateProfileDto,
     );
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @Post('me/change-password')
-  changePassword(
-    @Req() request: AuthenticatedRequest,
-    @Body() body: ChangePasswordDto,
-    @Res({ passthrough: true }) response: Response,
-  ) {
-    return this.changePasswordWithLimits(request, body, response);
-  }
-
-  private async changePasswordWithLimits(
-    request: AuthenticatedRequest,
-    body: ChangePasswordDto,
-    response: Response,
-  ) {
-    try {
-      await this.otpService.reserveLogin(
-        `member:${request.user.memberId}`,
-        request.socket.remoteAddress ?? 'unknown',
-      );
-      return await this.authService.changePassword(request.user.memberId, body);
-    } catch (error) {
-      if (error instanceof OtpRateLimitException)
-        response.setHeader(
-          'Retry-After',
-          String((error.getResponse() as { retryAfter: number }).retryAfter),
-        );
-      throw error;
-    }
   }
 
   @UseGuards(JwtAuthGuard)

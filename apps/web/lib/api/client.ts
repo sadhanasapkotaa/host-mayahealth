@@ -109,7 +109,7 @@ export async function api<T>(
   const accessToken = tokenStore.access;
   const publicAuthRequest =
     path.startsWith("/auth/") &&
-    !["/auth/refresh", "/auth/logout", "/auth/password/change"].includes(path);
+    !["/auth/refresh", "/auth/logout"].includes(path);
 
   if (accessToken && !publicAuthRequest) {
     headers.set("Authorization", `Bearer ${accessToken}`);
@@ -121,16 +121,7 @@ export async function api<T>(
   });
 
   // Access token expired
-  const passwordChangeRequest = [
-    "/auth/password/change",
-    "/members/me/change-password",
-  ].includes(path);
-  if (
-    response.status === 401 &&
-    retry &&
-    !publicAuthRequest &&
-    !passwordChangeRequest
-  ) {
+  if (response.status === 401 && retry && !publicAuthRequest) {
     const refreshed = await refresh();
 
     if (refreshed) {

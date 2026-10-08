@@ -5,7 +5,7 @@ import { JwtAuthGuard } from './jwt-auth.guard.js';
 import { StaffJwtGuard } from '../../staff/staff-jwt.guard.js';
 
 /**
- * Accepts either a member token (`JWT_SECRET`, issued by `/auth/login`)
+ * Accepts either a member token (`JWT_SECRET`, issued by `/auth/otp/verify`)
  * or a staff token (`JWT_ACCESS_SECRET`, issued by `/staff-auth/login`).
  *
  * `AuthGuard#canActivate` rejects with `UnauthorizedException` instead of

@@ -1,4 +1,3 @@
-import { validNewPassword } from "@mayahealth/types/password";
 import { normalizePhone } from "@mayahealth/types/phone";
 
 export function validateEmail(value: string) {
@@ -7,8 +6,4 @@ export function validateEmail(value: string) {
 
 export function validatePhone(value: string) {
   return normalizePhone(value) !== null;
-}
-
-export function validatePassword(value: string) {
-  return validNewPassword(value);
 }

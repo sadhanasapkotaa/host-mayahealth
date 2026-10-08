@@ -74,7 +74,7 @@ Seed defaults:
 | Account  | Identifier                                               | Sign-in method                                                    |
 | -------- | -------------------------------------------------------- | ----------------------------------------------------------------- |
 | Staff    | `maya-pharma-01`                                         | `MayaLocal-2026!`                                                 |
-| Customer | `MAYA-LOCAL-CUSTOMER`, phone from `LOCAL_CUSTOMER_PHONE` | One-time SMS verification and password setup, then password login |
+| Customer | `MAYA-LOCAL-CUSTOMER`, phone from `LOCAL_CUSTOMER_PHONE` | SMS verification for login and registration |
 
 Optional `LOCAL_PHARMACIST_*` and `LOCAL_CUSTOMER_*` overrides belong in `apps/api/.env`. These accounts are local demo fixtures.
 

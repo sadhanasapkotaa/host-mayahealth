@@ -179,13 +179,13 @@ describe('saved family profiles', () => {
     ).rejects.toThrow(GoneException);
   });
 
-  it('blocks login even with a known matching password and blocks refresh', async () => {
+  it('blocks SMS login and refresh for inactive accounts', async () => {
     const member = {
       isActive: false,
       passwordHash: await bcrypt.hash('Known-test-password!', 4),
     };
     const model = {
-      findOne: jest.fn().mockReturnValue({ select: async () => member }),
+      findOne: jest.fn<() => Promise<object>>().mockResolvedValue(member),
       findById: jest.fn<() => Promise<object>>().mockResolvedValue(member),
     };
     const refresh = {
@@ -198,12 +198,12 @@ describe('saved family profiles', () => {
       {} as never,
       refresh as never,
       { evaluateProfile: async () => {} } as never,
-      {} as never,
     );
     await expect(
-      auth.login({
-        phoneNumber: '9812345678',
-        password: 'Known-test-password!',
+      auth.authenticateOtp({
+        phone: '9812345678',
+        purpose: 'login',
+        verifiedVia: 'sms',
       }),
     ).rejects.toThrow(UnauthorizedException);
     await expect(auth.refresh('test-refresh')).rejects.toThrow(

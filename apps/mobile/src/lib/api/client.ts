@@ -9,7 +9,7 @@ import axios from "axios";
 function publicAuth(path?: string) {
   return Boolean(
     path?.startsWith("/auth/") &&
-    !["/auth/refresh", "/auth/logout", "/auth/password/change"].includes(path),
+    !["/auth/refresh", "/auth/logout"].includes(path),
   );
 }
 
@@ -70,9 +70,7 @@ api.interceptors.response.use(
     if (
       error.response?.status !== 401 ||
       request?._retry ||
-      publicAuth(request?.url) ||
-      request?.url === "/auth/password/change" ||
-      request?.url === "/members/me/change-password"
+      publicAuth(request?.url)
     ) {
       return Promise.reject(error);
     }

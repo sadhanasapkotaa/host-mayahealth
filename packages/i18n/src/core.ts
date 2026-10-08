@@ -22,22 +22,15 @@ export function resolveLanguage(saved: unknown, device?: string): AppLanguage {
 export function errorKey(value: string): string {
   const known: Record<string, MessageKey> = {
     "Invalid staff credentials": "common:invalidCredentials",
-    "Invalid phone number or password": "common:invalidCredentials",
     "Invalid refresh token": "common:sessionExpired",
     "Invalid staff token": "common:sessionExpired",
     "Current password is incorrect": "common:password_current_incorrect",
-    "Use at least 12 characters and no more than 72 UTF-8 bytes.":
-      "common:password_rule",
-    "Password verification expired or already used. Please verify your phone again.":
-      "common:password_action_expired",
     Unauthorized: "common:sessionExpired",
     "Enter a valid Nepal mobile number": "common:otp_invalid_phone",
     "Enter your full name": "common:otp_invalid_name",
     "Enter the 6-digit code": "common:otp_invalid_format",
     "Invalid or expired code. Please request a new code if needed.":
       "common:otp_invalid_code",
-    "Too many login attempts. Please try again later.":
-      "common:password_login_limit",
     "Too many code requests. Please try again later.": "common:otp_rate_limit",
     "Unable to send a code. Please try again later.": "common:otp_send_error",
     "SMS is temporarily unavailable. Please try again later.":
@@ -45,7 +38,7 @@ export function errorKey(value: string): string {
     "Verification is temporarily unavailable. Please try again later.":
       "common:otp_unavailable",
     "Unable to continue with this account.": "common:otp_account_error",
-    "Use SMS verification to continue.": "common:otp_description",
+    "SMS verification is required.": "common:otp_description",
   };
   return known[value] ?? value;
 }

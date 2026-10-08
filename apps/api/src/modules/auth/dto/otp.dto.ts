@@ -11,7 +11,7 @@ import type { OtpPurpose } from '@mayahealth/types/customer';
 import { normalizePhone } from '../../../common/phone.util.js';
 
 class OtpPhoneDto {
-  @IsIn(['register', 'password_setup', 'password_reset'])
+  @IsIn(['login', 'register'])
   purpose: OtpPurpose;
 
   @Transform(({ value }) => normalizePhone(value))
