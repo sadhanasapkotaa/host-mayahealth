@@ -21,6 +21,7 @@ import {
 } from './otp.schema.js';
 import { OtpService } from './otp.service.js';
 import { OTP_CHANNEL } from './otp-channel.js';
+import { SparrowSmsService } from './sparrow-sms.service.js';
 import { SparrowOtpChannel } from './sparrow-otp.channel.js';
 
 @Module({
@@ -59,12 +60,13 @@ import { SparrowOtpChannel } from './sparrow-otp.channel.js';
 
   providers: [
     OtpService,
+    SparrowSmsService,
     { provide: OTP_CHANNEL, useClass: SparrowOtpChannel },
     AuthService,
     JwtStrategy,
     RefreshTokenService,
   ],
 
-  exports: [AuthService, RefreshTokenService, OtpService],
+  exports: [AuthService, RefreshTokenService, OtpService, SparrowSmsService],
 })
 export class AuthModule {}

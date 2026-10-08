@@ -1,3 +1,6 @@
+import { FamilyService } from './family.service.js';
+import { FamilyController } from './family.controller.js';
+import { FamilyLinkSchema, FamilySendLimitSchema } from './family.schema.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { VitalsService } from './vitals.service.js';
 import { Module } from '@nestjs/common';
@@ -18,6 +21,8 @@ import { RewardsModule } from '../rewards/reward.module.js';
     RewardsModule,
 
     MongooseModule.forFeature([
+      { name: 'FamilyLink', schema: FamilyLinkSchema },
+      { name: 'FamilySendLimit', schema: FamilySendLimitSchema },
       {
         name: Member.name,
         schema: MemberSchema,
@@ -25,9 +30,9 @@ import { RewardsModule } from '../rewards/reward.module.js';
     ]),
   ],
 
-  controllers: [MembersController],
+  controllers: [MembersController, FamilyController],
 
-  providers: [MembersService, VitalsService],
+  providers: [MembersService, VitalsService, FamilyService],
 
   exports: [MongooseModule, MembersService, VitalsService],
 })

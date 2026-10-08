@@ -153,6 +153,8 @@ export class Member {
   @Prop({ default: true })
   isActive: boolean;
 
+  // Legacy inactive profiles only. New family links live outside accounts and
+  // never confer permissions or allow account impersonation.
   @Prop({ type: String, index: true })
   primaryMemberId?: string;
 

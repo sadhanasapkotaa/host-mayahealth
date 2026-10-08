@@ -1,4 +1,5 @@
 export type Member = {
+  memberId?: string;
   mayaId: string;
   fullName: string;
   email: string;

@@ -1,3 +1,4 @@
+import { FamilyService } from './family.service.js';
 import { memberProfile, todayInNepal } from './member-profile.js';
 import { vitalSnapshot, validateVitals } from './vitals.service.js';
 import {
@@ -29,6 +30,7 @@ export class MembersService {
     @InjectModel(Member.name)
     private readonly memberModel: Model<MemberDocument>,
     private readonly rewardsService: RewardsService,
+    private readonly family: FamilyService,
   ) {}
 
   async enrollDemo(
@@ -183,76 +185,22 @@ export class MembersService {
     return memberProfile(member);
   }
 
-  private familyProfile(member: MemberDocument): FamilyMember {
-    return {
-      _id: String(member._id),
-      mayaId: member.mayaId,
-      fullName: member.fullName,
-      relationship: member.relationship,
-      ...(member.email ? { email: member.email } : {}),
-      ...(member.phone ? { phone: member.phone } : {}),
-      ...(member.dateOfBirth
-        ? { dateOfBirth: member.dateOfBirth.toISOString() }
-        : {}),
-      familyStatus: member.familyStatus,
-    };
-  }
-
   async getFamily(memberId: string): Promise<FamilyMember[]> {
-    const members = await this.memberModel
-      .find({ primaryMemberId: memberId })
-      .select(
-        '_id mayaId fullName relationship email phone dateOfBirth familyStatus',
-      )
-      .sort({ fullName: 1 });
-    return members.map((member) => this.familyProfile(member));
+    return this.family.getFamily(memberId);
   }
 
   async createFamilyMember(
-    memberId: string,
-    data: CreateFamilyMemberDto,
+    _memberId: string,
+    _data: CreateFamilyMemberDto,
   ): Promise<FamilyMember> {
-    const email = data.email?.trim().toLowerCase();
-    const phone = data.phone ? normalizePhone(data.phone) : undefined;
-    if (data.phone && !phone)
-      throw new BadRequestException('Enter a valid Nepal mobile number');
-    if (email && (await this.memberModel.exists({ email })))
-      throw new ConflictException('An account with this email already exists');
-
-    let member: MemberDocument;
-    try {
-      member = await this.memberModel.create({
-        mayaId: generateMayaId(),
-        fullName: data.fullName.trim(),
-        ...(email ? { email } : {}),
-        primaryMemberId: memberId,
-        relationship: data.relationship.trim(),
-        ...(phone ? { phone } : {}),
-        ...(data.dateOfBirth
-          ? { dateOfBirth: new Date(data.dateOfBirth) }
-          : {}),
-        familyStatus: 'active',
-        isActive: false,
-        phoneVerified: false,
-      });
-    } catch (error) {
-      if ((error as { code?: number }).code === 11000)
-        throw new ConflictException(
-          'A family profile with these details already exists',
-        );
-      throw error;
-    }
-    return this.familyProfile(member);
+    throw new GoneException(
+      'Family profile creation has retired. Update the app to invite an independent account.',
+    );
   }
 
-  async resendFamilyInvite(memberId: string, familyMemberId: string) {
-    const member = await this.memberModel.findOne({
-      _id: familyMemberId,
-      primaryMemberId: memberId,
-    });
-    if (!member) throw new NotFoundException('Family member not found');
+  async resendFamilyInvite(_memberId: string, _familyMemberId: string) {
     throw new GoneException(
-      'Family profiles do not support invitations or login',
+      'Legacy family profiles cannot receive invitations. Update the app to send a new phone invitation.',
     );
   }
 

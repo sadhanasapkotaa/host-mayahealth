@@ -41,16 +41,7 @@ export type HealthOverview = {
   family: FamilyMember[];
 };
 
-export type FamilyMember = {
-  _id: string;
-  fullName: string;
-  relationship: string;
-  dob?: string;
-  age?: number;
-  bloodGroup?: string;
-  phone?: string;
-  address?: string;
-};
+export type FamilyMember = import("@mayahealth/types/family").FamilyMember;
 
 export type HealthRecord = {
   _id: string;

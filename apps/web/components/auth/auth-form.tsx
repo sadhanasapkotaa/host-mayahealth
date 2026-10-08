@@ -124,7 +124,7 @@ export default function AuthForm() {
         body: JSON.stringify({ phoneNumber, otp, purpose: mode }),
       });
       saveSession(result);
-      router.push("/dashboard");
+      router.push(new URLSearchParams(window.location.search).get("next") === "family" ? "/family" : "/dashboard");
     } catch (cause) {
       showError(cause);
     } finally {

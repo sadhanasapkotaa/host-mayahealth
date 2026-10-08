@@ -33,6 +33,7 @@ function setup() {
       {} as never,
       model as never,
       { evaluateProfile: async () => {} } as never,
+      {} as never,
     ),
   };
 }
