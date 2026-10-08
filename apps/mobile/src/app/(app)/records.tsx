@@ -1,5 +1,13 @@
-import { useState } from "react";
-import { View } from "react-native";
+import { useRef, useState } from "react";
+import { randomUUID as cryptoId } from "expo-crypto";
+import * as DocumentPicker from "expo-document-picker";
+import {
+  chooseReport,
+  uploadReport,
+  discardReport,
+} from "@/services/report.service";
+import { useLanguage } from "@/lib/language-context";
+import { Alert, Platform, Text as NativeText, View } from "react-native";
 import {
   PortalPage,
   Action,
@@ -19,6 +27,58 @@ import { useCustomerQuery, refreshCustomerData } from "@/lib/customer-query";
 import { Detail, SectionHeading, Status } from "@/components/ui";
 import type { HealthRecord } from "@/types/auth";
 export default function RecordsScreen() {
+  const { t: localize } = useLanguage();
+  const pendingReport = useRef<{ key: string; requestId: string } | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState("");
+  async function upload() {
+    setUploading(true);
+    setUploadStatus("");
+    let asset: DocumentPicker.DocumentPickerAsset | null = null;
+    try {
+      asset = await chooseReport();
+      if (!asset) return;
+      const key = `${asset.name}:${asset.size}`;
+      if (pendingReport.current?.key !== key)
+        pendingReport.current = { key, requestId: cryptoId() };
+      const record = await uploadReport(
+        asset,
+        pendingReport.current!.requestId,
+      );
+      pendingReport.current = null;
+      setSelected(record);
+      setUploadStatus("web-records:report_saved");
+      await refreshCustomerData();
+    } catch (error) {
+      setUploadStatus(
+        error instanceof Error &&
+          error.message === "web-records:report_too_large"
+          ? error.message
+          : "web-records:report_failed",
+      );
+    } finally {
+      if (asset) await discardReport(asset);
+      setUploading(false);
+    }
+  }
+  function confirmUpload() {
+    if (Platform.OS === "web") {
+      if (window.confirm(localize("web-records:report_synthetic")))
+        void upload();
+      return;
+    }
+    Alert.alert(
+      localize("web-records:upload_report"),
+      localize("web-records:report_synthetic"),
+      [
+        { text: localize("common:cancel"), style: "cancel" },
+        {
+          text: localize("web-records:upload_report"),
+          onPress: () => void upload(),
+        },
+      ],
+    );
+  }
   const query = useCustomerQuery("records", getHealthRecords);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<HealthRecord | null>(null);
@@ -43,6 +103,21 @@ export default function RecordsScreen() {
   return (
     <PortalPage title="common:health_records" onRefresh={() => query.refetch()}>
       <VitalsPanel />
+      <Action
+        label={
+          uploading
+            ? "web-records:extracting_report"
+            : "web-records:upload_report"
+        }
+        onPress={confirmUpload}
+        disabled={uploading}
+      />
+      <Text style={s.muted}>{"web-records:report_limits"}</Text>
+      {uploadStatus ? (
+        <Text accessibilityLiveRegion="polite" style={s.muted}>
+          {uploadStatus}
+        </Text>
+      ) : null}
       <Input label="common:search" value={search} onChangeText={setSearch} />
       <Action label="common:check_in" onPress={checkIn} disabled={busy} />
       {error || query.isError ? (
@@ -56,6 +131,7 @@ export default function RecordsScreen() {
         [
           record.title,
           record.notes,
+          record.extractedText,
           record.hospitalName,
           record.doctorName,
           record.type,
@@ -71,6 +147,7 @@ export default function RecordsScreen() {
           [
             record.title,
             record.notes,
+            record.extractedText,
             record.hospitalName,
             record.doctorName,
             record.type,
@@ -83,9 +160,11 @@ export default function RecordsScreen() {
           <Pressable
             key={record._id ?? index}
             accessibilityRole="button"
-            accessibilityState={{ expanded: selected === record }}
+            accessibilityState={{ expanded: selected?._id === record._id }}
             style={({ pressed }) => [s.card, pressed && { opacity: 0.76 }]}
-            onPress={() => setSelected(selected === record ? null : record)}
+            onPress={() =>
+              setSelected(selected?._id === record._id ? null : record)
+            }
           >
             <Text style={s.label}>{record.title}</Text>
             <Text style={s.muted}>
@@ -94,9 +173,19 @@ export default function RecordsScreen() {
                 ? new Date(record.recordDate).toLocaleDateString()
                 : ""}
             </Text>
-            {selected === record ? (
+            {selected?._id === record._id ? (
               <View style={{ gap: 8 }}>
                 <SectionHeading>{"common:record_details"}</SectionHeading>
+                {record.extractedText ? (
+                  <>
+                    <SectionHeading>
+                      {"web-records:extracted_text"}
+                    </SectionHeading>
+                    <NativeText style={s.muted} selectable>
+                      {record.extractedText}
+                    </NativeText>
+                  </>
+                ) : null}
                 <Detail label="common:hospital" value={record.hospitalName} />
                 <Detail label="common:doctor" value={record.doctorName} />
                 <Detail label="common:notes" value={record.notes} />
