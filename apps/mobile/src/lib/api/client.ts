@@ -13,7 +13,7 @@ function publicAuth(path?: string) {
   );
 }
 
-const API_URL = resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL);
+const API_URL = resolveApiBaseUrl();
 
 export const api = axios.create({
   baseURL: API_URL,

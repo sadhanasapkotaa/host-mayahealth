@@ -58,3 +58,7 @@ Join our community of developers creating universal apps.
 ## Customer sign-in
 
 Customers sign in with mobile number and password. Registration, first-time password setup for existing passwordless customers, and password reset require SMS verification before setting a password. Password changes in settings require the current password and sign out all devices. Configure the API's Sparrow environment for verification; see [customer authentication setup](../api/docs/customer-sms-otp.md). Family invitations are deferred to the future WhatsApp consent flow.
+
+## Android tester APKs
+
+See [the EAS APK setup guide](../../docs/eas-apk.md) for one-time Expo project linking, backend configuration, and build commands.
