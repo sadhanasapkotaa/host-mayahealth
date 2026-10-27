@@ -5,12 +5,20 @@ import {
   LocalizedText as Text,
 } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
-import { Header, Notice, Screen } from "@/components/enrollment-primitives";
+import {
+  Header,
+  Notice,
+  Screen,
+  SecondaryButton,
+} from "@/components/enrollment-primitives";
 import { Colors } from "@/constants/theme";
 import { apiClient } from "@/lib/api-client";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@/components/icon";
 import { useRouter } from "expo-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { queryKeys } from "@mayahealth/api";
+import { useAuth } from "@/lib/auth-context";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -46,16 +54,17 @@ const formatTime = (value: string, language: string) =>
 export default function ActivityScreen() {
   const { language } = useLanguage();
   const router = useRouter();
-  const [activity, setActivity] = useState<Activity | null>(null);
-  const [error, setError] = useState(false);
+  const auth = useAuth();
+  const activityQuery = useQuery({
+    queryKey: queryKeys.pharmacist.dashboardActivity(
+      auth.user?.staffId ?? "anonymous",
+    ),
+    queryFn: () => apiClient.request<Activity>("/health/dashboard/activity"),
+    enabled: Boolean(auth.user),
+  });
+  const activity = activityQuery.data;
+  const error = activityQuery.isError;
   const [selectedTab, setSelectedTab] = useState<ActivityTab>("purchases");
-
-  useEffect(() => {
-    apiClient
-      .request<Activity>("/health/dashboard/activity")
-      .then(setActivity)
-      .catch(() => setError(true));
-  }, []);
 
   const memberName = (memberId: string) =>
     activity?.customers.find((customer) => customer._id === memberId)
@@ -83,9 +92,18 @@ export default function ActivityScreen() {
           </Text>
 
           {error ? (
-            <Notice>
-              {"pharmacist-activity:unable_to_load_today_s_activity_91495c"}
-            </Notice>
+            <View>
+              <Notice>
+                {"pharmacist-activity:unable_to_load_today_s_activity_91495c"}
+              </Notice>
+              <SecondaryButton
+                label="pharmacist-activity:retry"
+                onPress={() => {
+                  void activityQuery.refetch();
+                }}
+                loading={activityQuery.isFetching}
+              />
+            </View>
           ) : null}
           {!activity && !error ? (
             <Text style={styles.loading}>
@@ -93,114 +111,123 @@ export default function ActivityScreen() {
             </Text>
           ) : null}
 
-          <View style={styles.tabs}>
-            <Tab
-              label="pharmacist-activity:purchases_6c4e94"
-              count={activity?.purchases.length ?? 0}
-              icon="briefcase-outline"
-              selected={selectedTab === "purchases"}
-              onPress={() => setSelectedTab("purchases")}
-            />
-            <Tab
-              label="pharmacist-activity:new_enrollments_e74c5a"
-              count={activity?.enrollments.length ?? 0}
-              icon="account-plus-outline"
-              selected={selectedTab === "enrollments"}
-              onPress={() => setSelectedTab("enrollments")}
-            />
-            <Tab
-              label="pharmacist-activity:customers_035eae"
-              count={activity?.customers.length ?? 0}
-              icon="account-check-outline"
-              selected={selectedTab === "customers"}
-              onPress={() => setSelectedTab("customers")}
-            />
-          </View>
+          {activity ? (
+            <>
+              <View style={styles.tabs}>
+                <Tab
+                  label="pharmacist-activity:purchases_6c4e94"
+                  count={activity?.purchases.length ?? 0}
+                  icon="briefcase-outline"
+                  selected={selectedTab === "purchases"}
+                  onPress={() => setSelectedTab("purchases")}
+                />
+                <Tab
+                  label="pharmacist-activity:new_enrollments_e74c5a"
+                  count={activity?.enrollments.length ?? 0}
+                  icon="account-plus-outline"
+                  selected={selectedTab === "enrollments"}
+                  onPress={() => setSelectedTab("enrollments")}
+                />
+                <Tab
+                  label="pharmacist-activity:customers_035eae"
+                  count={activity?.customers.length ?? 0}
+                  icon="account-check-outline"
+                  selected={selectedTab === "customers"}
+                  onPress={() => setSelectedTab("customers")}
+                />
+              </View>
 
-          {selectedTab === "purchases" ? (
-            <Section
-              icon="briefcase-outline"
-              title={uiMessage("pharmacist-activity:purchases_value_225066", {
-                v0: activity?.purchases.length ?? 0,
-              })}
-            >
-              {activity?.purchases.length ? (
-                activity.purchases.map((purchase) => (
-                  <Row
-                    key={purchase._id}
-                    title={memberName(purchase.memberId)}
-                    detail={uiMessage(
-                      "pharmacist-activity:value_medicationvalue_rs_value_c4ba80",
-                      {
-                        count: purchase.items.length,
-                        amount: purchase.customerPaidAmount,
-                      },
-                    )}
-                    time={formatTime(purchase.purchasedAt, language)}
-                  />
-                ))
+              {selectedTab === "purchases" ? (
+                <Section
+                  icon="briefcase-outline"
+                  title={uiMessage(
+                    "pharmacist-activity:purchases_value_225066",
+                    {
+                      v0: activity?.purchases.length ?? 0,
+                    },
+                  )}
+                >
+                  {activity?.purchases.length ? (
+                    activity.purchases.map((purchase) => (
+                      <Row
+                        key={purchase._id}
+                        title={memberName(purchase.memberId)}
+                        detail={uiMessage(
+                          "pharmacist-activity:value_medicationvalue_rs_value_c4ba80",
+                          {
+                            count: purchase.items.length,
+                            amount: purchase.customerPaidAmount,
+                          },
+                        )}
+                        time={formatTime(purchase.purchasedAt, language)}
+                      />
+                    ))
+                  ) : (
+                    <Empty label="pharmacist-activity:no_purchases_recorded_today_74bff8" />
+                  )}
+                </Section>
+              ) : selectedTab === "enrollments" ? (
+                <Section
+                  icon="account-plus-outline"
+                  title={uiMessage(
+                    "pharmacist-activity:new_enrollments_value_83f0d0",
+                    { v0: activity?.enrollments.length ?? 0 },
+                  )}
+                >
+                  {activity?.enrollments.length ? (
+                    activity.enrollments.map((member) => (
+                      <Row
+                        key={member._id}
+                        title={member.fullName}
+                        detail={uiMessage(
+                          "pharmacist-activity:value_value_1a640e",
+                          {
+                            v0: member.mayaId,
+                            v1:
+                              member.phone ?? member.phone_number ?? "No phone",
+                          },
+                        )}
+                        time={
+                          member.createdAt
+                            ? formatTime(member.createdAt, language)
+                            : ""
+                        }
+                      />
+                    ))
+                  ) : (
+                    <Empty label="pharmacist-activity:no_new_enrollments_today_8009f8" />
+                  )}
+                </Section>
               ) : (
-                <Empty label="pharmacist-activity:no_purchases_recorded_today_74bff8" />
+                <Section
+                  icon="account-check-outline"
+                  title={uiMessage(
+                    "pharmacist-activity:customers_today_value_990142",
+                    { v0: activity?.customers.length ?? 0 },
+                  )}
+                >
+                  {activity?.customers.length ? (
+                    activity.customers.map((member) => (
+                      <Row
+                        key={member._id}
+                        title={member.fullName}
+                        detail={uiMessage(
+                          "pharmacist-activity:value_value_1a640e",
+                          {
+                            v0: member.mayaId,
+                            v1:
+                              member.phone ?? member.phone_number ?? "No phone",
+                          },
+                        )}
+                      />
+                    ))
+                  ) : (
+                    <Empty label="pharmacist-activity:no_customers_recorded_today_a2ecca" />
+                  )}
+                </Section>
               )}
-            </Section>
-          ) : selectedTab === "enrollments" ? (
-            <Section
-              icon="account-plus-outline"
-              title={uiMessage(
-                "pharmacist-activity:new_enrollments_value_83f0d0",
-                { v0: activity?.enrollments.length ?? 0 },
-              )}
-            >
-              {activity?.enrollments.length ? (
-                activity.enrollments.map((member) => (
-                  <Row
-                    key={member._id}
-                    title={member.fullName}
-                    detail={uiMessage(
-                      "pharmacist-activity:value_value_1a640e",
-                      {
-                        v0: member.mayaId,
-                        v1: member.phone ?? member.phone_number ?? "No phone",
-                      },
-                    )}
-                    time={
-                      member.createdAt
-                        ? formatTime(member.createdAt, language)
-                        : ""
-                    }
-                  />
-                ))
-              ) : (
-                <Empty label="pharmacist-activity:no_new_enrollments_today_8009f8" />
-              )}
-            </Section>
-          ) : (
-            <Section
-              icon="account-check-outline"
-              title={uiMessage(
-                "pharmacist-activity:customers_today_value_990142",
-                { v0: activity?.customers.length ?? 0 },
-              )}
-            >
-              {activity?.customers.length ? (
-                activity.customers.map((member) => (
-                  <Row
-                    key={member._id}
-                    title={member.fullName}
-                    detail={uiMessage(
-                      "pharmacist-activity:value_value_1a640e",
-                      {
-                        v0: member.mayaId,
-                        v1: member.phone ?? member.phone_number ?? "No phone",
-                      },
-                    )}
-                  />
-                ))
-              ) : (
-                <Empty label="pharmacist-activity:no_customers_recorded_today_a2ecca" />
-              )}
-            </Section>
-          )}
+            </>
+          ) : null}
         </ScrollView>
       </SafeAreaView>
     </Screen>
@@ -314,6 +341,7 @@ const styles = StyleSheet.create({
   tabs: { marginTop: 26, gap: 9 },
   tab: {
     minHeight: 48,
+    paddingVertical: 10,
     borderRadius: 14,
     paddingHorizontal: 14,
     flexDirection: "row",
@@ -346,6 +374,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sectionTitle: {
+    flex: 1,
     color: palette.textOnNavy,
     fontSize: 20,
     fontWeight: "700",

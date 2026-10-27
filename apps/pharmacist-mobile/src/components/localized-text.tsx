@@ -1,5 +1,6 @@
 import { forwardRef, type ComponentRef } from "react";
 import {
+  Platform,
   StyleSheet,
   Text as NativeText,
   TextInput as NativeTextInput,
@@ -32,7 +33,11 @@ export const LocalizedTextInput = forwardRef<
   ComponentRef<typeof NativeTextInput>,
   TextInputProps
 >(function LocalizedTextInput({ style, ...props }, ref) {
-  return (
-    <LanguageInput {...props} ref={ref} style={[textStyles.body, style]} />
-  );
+  const inputStyle = { ...StyleSheet.flatten([textStyles.body, style]) };
+  // UITextField needs the font's natural ascent/descent for single-line text.
+  // Keep explicit line heights for multiline fields and other platforms.
+  if (Platform.OS === "ios" && !props.multiline) {
+    delete inputStyle.lineHeight;
+  }
+  return <LanguageInput {...props} ref={ref} style={inputStyle} />;
 });

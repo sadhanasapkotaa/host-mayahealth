@@ -9,7 +9,7 @@ import {
 } from "@/components/enrollment-primitives";
 import { Colors, radius } from "@/constants/theme";
 import { demoSkipOtp } from "@/lib/demo-mode";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@/components/icon";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -202,6 +202,7 @@ const styles = StyleSheet.create({
   benefitIcon: {
     width: 54,
     height: 54,
+    flexShrink: 0,
     borderRadius: 27,
     backgroundColor: palette.accentSoft,
     alignItems: "center",

@@ -14,5 +14,6 @@
   "value_value_1a640e": "{v0} · {v1}",
   "no_new_enrollments_today_8009f8": "No new enrollments today.",
   "customers_today_value_990142": "Customers today ({v0})",
-  "no_customers_recorded_today_a2ecca": "No customers recorded today."
+  "no_customers_recorded_today_a2ecca": "No customers recorded today.",
+  "retry": "Retry"
 }

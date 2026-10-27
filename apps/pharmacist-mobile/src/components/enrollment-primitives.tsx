@@ -13,7 +13,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@/components/icon";
 
 import { Colors, Spacing, radius } from "@/constants/theme";
 import { logoHorizontalInverse } from "@mayahealth/brand-assets";
@@ -158,7 +158,7 @@ export function Field({
       autoCorrect={secureTextEntry ? false : undefined}
       style={[
         styles.input,
-        compact && { minWidth: 0, width: "100%" },
+        compact && { minWidth: 0 },
         (leadingIcon || secureTextEntry) && styles.inputBare,
       ]}
     />
@@ -197,6 +197,7 @@ export function Field({
                 borderRadius: radius.sm,
                 minWidth: 48,
                 minHeight: 48,
+                flexShrink: 0,
                 alignItems: "center",
                 justifyContent: "center",
               }}
@@ -332,12 +333,12 @@ const styles = StyleSheet.create({
     color: palette.text,
   },
   input: {
-    minHeight: 48,
+    minHeight: Platform.OS === "ios" ? 52 : 48,
     borderWidth: 1,
     borderColor: reviewColors.inputBorder,
     borderRadius: radius.md,
     paddingHorizontal: 12,
-    paddingVertical: 12,
+    paddingVertical: Platform.OS === "ios" ? 14 : 12,
     color: palette.text,
     fontSize: 16,
     lineHeight: 24,
@@ -358,6 +359,7 @@ const styles = StyleSheet.create({
   },
   inputBare: {
     flex: 1,
+    minWidth: 0,
     borderWidth: 0,
     paddingHorizontal: 0,
     backgroundColor: "transparent",

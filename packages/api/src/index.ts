@@ -58,6 +58,8 @@ export const queryKeys = {
       ["customer", memberId, "health-overview"] as const,
   },
   pharmacist: {
+    dashboardActivity: (staffId: string) =>
+      ["pharmacist", staffId, "dashboard-activity"] as const,
     dashboardStats: (staffId: string) =>
       ["pharmacist", staffId, "dashboard-stats"] as const,
   },

@@ -317,7 +317,8 @@
     "value_value_1a640e": "draft",
     "no_new_enrollments_today_8009f8": "draft",
     "customers_today_value_990142": "draft",
-    "no_customers_recorded_today_a2ecca": "draft"
+    "no_customers_recorded_today_a2ecca": "draft",
+    "retry": "draft"
   },
   "pharmacist-add-staff": {
     "add_a_team_member_b06f7d": "draft",

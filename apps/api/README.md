@@ -35,6 +35,14 @@ $ pnpm install
 
 ## Compile and run the project
 
+With Docker running and this directory's `.env` configured, run from `apps/api`:
+
+```bash
+pnpm run dev
+```
+
+This starts MongoDB using the repository's Docker Compose configuration, then starts the API in watch mode. Existing database data is preserved. MongoDB stays running after you stop the API with `Ctrl+C`. If Docker startup fails, the API does not start. Redis and frontends are started separately.
+
 ```bash
 # development
 $ pnpm run start

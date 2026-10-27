@@ -6,7 +6,7 @@ import {
 import { fontFamilies } from "@mayahealth/theme";
 import { Header, Notice, Screen } from "@/components/enrollment-primitives";
 import { Colors, radius } from "@/constants/theme";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@/components/icon";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -160,6 +160,7 @@ const styles = StyleSheet.create({
   iconWrap: {
     width: 62,
     height: 62,
+    flexShrink: 0,
     borderRadius: radius.xl,
     alignItems: "center",
     justifyContent: "center",

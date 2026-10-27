@@ -115,6 +115,7 @@ export class HealthService {
       }),
 
       this.memberModel.countDocuments({
+        enrollmentPharmacyId: pharmacyId,
         createdAt: dateRange,
       }),
 
@@ -124,6 +125,7 @@ export class HealthService {
       }),
 
       this.medicalRecordModel.distinct('memberId', {
+        pharmacyId,
         type: 'health-check',
         recordDate: dateRange,
       }),
@@ -138,6 +140,45 @@ export class HealthService {
         ...healthCheckMembers.map(String),
       ]).size,
     };
+  }
+
+  async getDashboardActivity(pharmacyId: string) {
+    const { start, end } = getNepalDayBounds();
+    const dateRange = { $gte: start, $lt: end };
+    const memberFields = '_id fullName mayaId phone phone_number createdAt';
+    const [purchases, enrollments, healthCheckMembers] = await Promise.all([
+      this.purchaseModel
+        .find({ pharmacyId, purchasedAt: dateRange })
+        .sort({ purchasedAt: -1, _id: -1 })
+        .select(
+          '_id memberId items.name items.quantity customerPaidAmount purchasedAt',
+        )
+        .lean(),
+      this.memberModel
+        .find({ enrollmentPharmacyId: pharmacyId, createdAt: dateRange })
+        .sort({ createdAt: -1, _id: -1 })
+        .select(memberFields)
+        .lean(),
+      this.medicalRecordModel.distinct('memberId', {
+        pharmacyId,
+        type: 'health-check',
+        recordDate: dateRange,
+      }),
+    ]);
+    const customerIds = [
+      ...new Set([
+        ...purchases.map((purchase) => String(purchase.memberId)),
+        ...healthCheckMembers.map(String),
+      ]),
+    ].filter((id) => Types.ObjectId.isValid(id));
+    const customers = customerIds.length
+      ? await this.memberModel
+          .find({ _id: { $in: customerIds } })
+          .sort({ fullName: 1, _id: 1 })
+          .select(memberFields)
+          .lean()
+      : [];
+    return { purchases, enrollments, customers };
   }
 
   async getOverview(memberId: string) {

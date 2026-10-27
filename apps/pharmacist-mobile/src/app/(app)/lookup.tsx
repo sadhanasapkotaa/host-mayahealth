@@ -13,7 +13,7 @@ import {
 } from "@/components/enrollment-primitives";
 import { Colors, radius } from "@/constants/theme";
 import { apiClient } from "@/lib/api-client";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@/components/icon";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";

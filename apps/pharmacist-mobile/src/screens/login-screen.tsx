@@ -102,14 +102,6 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
                 resizeMode="contain"
                 accessibilityLabel="pharmacist-login-screen:maya_pharmacy_remembers_you_521db6"
               />
-              <Text style={styles.title}>
-                {"pharmacist-login-screen:serve_members_faster_95cd6f"}
-              </Text>
-              <Text style={styles.body}>
-                {
-                  "pharmacist-login-screen:sign_in_to_look_up_a_customer_enroll_a_new_member_and_record_toda_e20544"
-                }
-              </Text>
 
               <View style={styles.form}>
                 <Field

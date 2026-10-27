@@ -271,6 +271,12 @@ export class HealthController {
   }
 
   @UseGuards(StaffJwtGuard)
+  @Get('dashboard/activity')
+  getDashboardActivity(@Req() request: StaffRequest) {
+    return this.healthService.getDashboardActivity(request.user.pharmacyId);
+  }
+
+  @UseGuards(StaffJwtGuard)
   @Get('dashboard/stats')
   getDashboardStats(@Req() request: StaffRequest) {
     return this.healthService.getDashboardStats(request.user.pharmacyId);

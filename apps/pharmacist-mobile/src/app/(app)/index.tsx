@@ -11,7 +11,7 @@ import { Colors, Spacing, radius } from "@/constants/theme";
 import { apiClient } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { queryKeys } from "@mayahealth/api";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@/components/icon";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -298,8 +298,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   avatar: {
-    width: 48,
-    height: 48,
+    minWidth: 48,
+    minHeight: 48,
+    padding: 8,
+    flexShrink: 0,
     borderRadius: radius.pill,
     backgroundColor: palette.accent,
     alignItems: "center",
@@ -333,8 +335,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 0,
     marginTop: -30,
     paddingHorizontal: 0,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
+    borderRadius: radius.card,
     zIndex: 1,
   },
   customerCard: {
@@ -351,6 +352,7 @@ const styles = StyleSheet.create({
   customerIcon: {
     width: 60,
     height: 60,
+    flexShrink: 0,
     borderRadius: radius.xl,
     backgroundColor: palette.accentSoft,
     alignItems: "center",
@@ -470,6 +472,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-evenly",
     paddingHorizontal: 12,
+    paddingVertical: 20,
   },
   stat: { flex: 1, alignItems: "center", gap: 8 },
   statValue: {
@@ -522,6 +525,8 @@ const styles = StyleSheet.create({
   },
   promoArt: {
     width: 120,
+    flexShrink: 0,
+    paddingVertical: 16,
     backgroundColor: palette.accent,
     alignItems: "center",
     justifyContent: "center",
