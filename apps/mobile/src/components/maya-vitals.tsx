@@ -1,15 +1,19 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { AppState, StyleSheet, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { fontFamilies } from "@mayahealth/theme";
 import { colors } from "@/constants/theme";
-import { LocalizedText as Text } from "@/components/localized-text";
+import {
+  LocalizedText as Text,
+  LocalizedPressable as Pressable,
+} from "@/components/localized-text";
 import { api } from "@/lib/api/client";
 import { useCustomerQuery } from "@/lib/customer-query";
 import type { CurrentVitals } from "@mayahealth/types/customer";
 const getVitals = () =>
   api.get<CurrentVitals>("/health/vitals").then((response) => response.data);
-export function MayaVitals() {
+export function MayaVitals({ onAdd }: { onAdd: () => void }) {
+  const [focused, setFocused] = useState(false);
   const query = useCustomerQuery("vitals", getVitals);
   const refetch = query.refetch;
   useFocusEffect(
@@ -34,12 +38,12 @@ export function MayaVitals() {
       value:
         vitals.systolic !== undefined && vitals.diastolic !== undefined
           ? `${vitals.systolic}/${vitals.diastolic} mmHg`
-          : "—",
+          : null,
       date: vitals.metadata?.systolic?.updatedAt,
     },
     {
       label: "common:pulse",
-      value: vitals.pulse !== undefined ? `${vitals.pulse} bpm` : "—",
+      value: vitals.pulse !== undefined ? `${vitals.pulse} bpm` : null,
       date: vitals.metadata?.pulse?.updatedAt,
     },
     {
@@ -47,17 +51,17 @@ export function MayaVitals() {
       value:
         vitals.randomBloodSugar !== undefined
           ? `${vitals.randomBloodSugar} mg/dL`
-          : "—",
+          : null,
       date: vitals.metadata?.randomBloodSugar?.updatedAt,
     },
     {
       label: "common:spo2",
-      value: vitals.spo2 !== undefined ? `${vitals.spo2}%` : "—",
+      value: vitals.spo2 !== undefined ? `${vitals.spo2}%` : null,
       date: vitals.metadata?.spo2?.updatedAt,
     },
     {
       label: "common:weight",
-      value: vitals.weight !== undefined ? `${vitals.weight} kg` : "—",
+      value: vitals.weight !== undefined ? `${vitals.weight} kg` : null,
       date: vitals.metadata?.weight?.updatedAt,
     },
   ];
@@ -68,18 +72,36 @@ export function MayaVitals() {
         <Text style={styles.label}>{"common:loading"}</Text>
       ) : null}
       <View style={styles.grid}>
-        {readings.map((reading) => (
-          <View key={reading.label} style={styles.measurement}>
-            <Text style={styles.label}>{reading.label}</Text>
-            <Text style={styles.value}>{reading.value}</Text>
-            {reading.date ? (
-              <Text style={styles.date}>
-                {new Date(reading.date).toLocaleDateString()}
-              </Text>
-            ) : null}
-          </View>
-        ))}
+        {readings
+          .filter((reading) => reading.value !== null)
+          .map((reading) => (
+            <View key={reading.label} style={styles.measurement}>
+              <Text style={styles.label}>{reading.label}</Text>
+              <Text style={styles.value}>{reading.value}</Text>
+              {reading.date ? (
+                <Text style={styles.date}>
+                  {new Date(reading.date).toLocaleDateString()}
+                </Text>
+              ) : null}
+            </View>
+          ))}
       </View>
+      {!query.isLoading &&
+        !query.isError &&
+        readings.some((reading) => reading.value === null) && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={onAdd}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            style={[
+              styles.addLink,
+              focused && { outlineWidth: 2, outlineColor: colors.teal },
+            ]}
+          >
+            <Text style={styles.addText}>{"common:add_readings"}</Text>
+          </Pressable>
+        )}
       {query.isError ? (
         <Text accessibilityRole="alert" style={styles.error}>
           {"common:retry_error"}
@@ -89,6 +111,19 @@ export function MayaVitals() {
   );
 }
 const styles = StyleSheet.create({
+  addLink: {
+    alignSelf: "flex-start",
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    backgroundColor: colors.successSoft,
+  },
+  addText: {
+    fontFamily: fontFamilies.latin.semiBold,
+    color: colors.teal,
+    fontSize: 14,
+  },
   summary: { marginTop: 16, gap: 10 },
   title: {
     fontFamily: fontFamilies.latin.semiBold,

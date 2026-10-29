@@ -37,7 +37,11 @@ export async function uploadReport(
     form.append("file", {
       uri: asset.uri,
       name: asset.name,
-      type: asset.mimeType ?? inferredType,
+      type: ["application/pdf", "image/jpeg", "image/png"].includes(
+        asset.mimeType ?? "",
+      )
+        ? asset.mimeType
+        : inferredType,
     } as unknown as Blob);
   }
   form.append("clientRequestId", requestId);
@@ -46,7 +50,12 @@ export async function uploadReport(
     "/health/reports/extract",
     form,
     {
-      headers: { "Content-Type": "multipart/form-data" },
+      // The browser must add its own multipart boundary. Native Axios needs
+      // multipart explicitly because this client defaults to application/json.
+      headers: {
+        "Content-Type":
+          Platform.OS === "web" ? undefined : "multipart/form-data",
+      },
       timeout: 90_000,
     },
   );

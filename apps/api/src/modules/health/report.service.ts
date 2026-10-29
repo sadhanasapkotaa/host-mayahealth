@@ -198,7 +198,13 @@ export class ReportService {
           {
             $setOnInsert: {
               ...query,
-              title: 'Uploaded report',
+              title:
+                file.originalname
+                  ?.split(/[\\/]/)
+                  .pop()
+                  ?.replace(/\.(pdf|jpe?g|png)$/i, '')
+                  .replace(/[_-]+/g, ' ')
+                  .trim() || 'Uploaded report',
               type: 'report',
               recordDate: new Date(),
               extractedText: text,

@@ -292,7 +292,12 @@ export default function HomeScreen() {
                     {"common:address"}: {member?.address ?? "—"}
                   </Text>
                 </View>
-                <MayaVitals />
+                <MayaVitals
+                  onAdd={() => {
+                    setQrVisible(false);
+                    router.push("/(app)/records");
+                  }}
+                />
                 <Text style={styles.qrDescription}>
                   {
                     "mobile-app:show_this_code_to_securely_identify_your_mayahealth_profile_ddc970"

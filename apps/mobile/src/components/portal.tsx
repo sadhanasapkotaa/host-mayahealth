@@ -1,3 +1,4 @@
+import { NavigationHeader } from "./navigation-header";
 import { useTabBarHeight } from "@/hooks/use-tab-bar-height";
 import { useCallback, useState, type ReactNode } from "react";
 import {
@@ -17,7 +18,6 @@ import {
   LocalizedText as Text,
   LocalizedTextInput as TextInput,
 } from "@/components/localized-text";
-import { Action } from "./ui";
 export { Action } from "./ui";
 export function PortalPage({
   title,
@@ -74,26 +74,25 @@ export function PortalPage({
               { paddingBottom: tabBarHeight + 24 },
             ]}
           >
-            <View style={portalStyles.row}>
-              <Text
-                accessibilityRole="header"
-                style={[
-                  portalStyles.title,
-                  { flexGrow: 1, flexShrink: 1, flexBasis: 180 },
-                ]}
-              >
-                {title}
-              </Text>
-              {onBack && (
-                <Action
-                  compact
-                  variant="secondary"
-                  label="common:back"
-                  onPress={onBack}
-                />
-              )}
-              {actions}
-            </View>
+            {onBack ? (
+              <>
+                <NavigationHeader title={title} onBack={onBack} />
+                {actions}
+              </>
+            ) : (
+              <View style={portalStyles.row}>
+                <Text
+                  accessibilityRole="header"
+                  style={[
+                    portalStyles.title,
+                    { flexGrow: 1, flexShrink: 1, flexBasis: 180 },
+                  ]}
+                >
+                  {title}
+                </Text>
+                {actions}
+              </View>
+            )}
             {children}
           </ScrollView>
         </KeyboardAvoidingView>

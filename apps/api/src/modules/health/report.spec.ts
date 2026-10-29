@@ -10,6 +10,7 @@ import {
 import {
   BadGatewayException,
   GatewayTimeoutException,
+  ServiceUnavailableException,
   Module,
   type INestApplication,
 } from '@nestjs/common';
@@ -141,6 +142,7 @@ describe('report upload and persistence', () => {
       requestId?: string;
       kind?: string;
       omitFile?: boolean;
+      filename?: string;
     } = {},
   ) {
     const form = new FormData();
@@ -150,7 +152,7 @@ describe('report upload and persistence', () => {
         new Blob([new Uint8Array(options.bytes ?? jpeg)], {
           type: options.mime ?? 'image/jpeg',
         }),
-        'report',
+        options.filename ?? 'report',
       );
     form.append('clientRequestId', options.requestId ?? randomUUID());
     form.append('sampleKind', options.kind ?? 'synthetic');
@@ -188,6 +190,37 @@ describe('report upload and persistence', () => {
       ].sort(),
     );
     expect(release).toHaveBeenCalled();
+  });
+  it('returns a specific unavailable response when extraction is disabled', async () => {
+    reserve.mockRejectedValueOnce(
+      new ServiceUnavailableException('EXTRACTION_DISABLED'),
+    );
+    const response = await upload({ auth: token() });
+    expect(response.status).toBe(503);
+    expect(((await response.json()) as any).message).toBe(
+      'EXTRACTION_DISABLED',
+    );
+    expect(provider).not.toHaveBeenCalled();
+    expect(saved.size).toBe(0);
+  });
+  it('names reports from filenames and keeps the saved title on retry', async () => {
+    const requestId = randomUUID();
+    const first = await upload({
+      auth: token(),
+      requestId,
+      filename: 'Blood_test-October.PDF',
+    });
+    expect(((await first.json()) as any).title).toBe('Blood test October');
+    const retry = await upload({
+      auth: token(),
+      requestId,
+      filename: 'renamed.jpg',
+    });
+    expect(((await retry.json()) as any).title).toBe('Blood test October');
+  });
+  it('falls back when the filename has no usable title', async () => {
+    const response = await upload({ auth: token(), filename: '__.png' });
+    expect(((await response.json()) as any).title).toBe('Uploaded report');
   });
   it('accepts PNG and transcribes a normalized JPEG', async () => {
     expect(

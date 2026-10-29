@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, Image, View } from "react-native";
+import { Alert, Image, StyleSheet, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { colors } from "@/constants/theme";
 import type { ImagePickerAsset } from "expo-image-picker";
 import {
   PortalPage,
@@ -21,7 +23,13 @@ import { useCustomerQuery, refreshCustomerData } from "@/lib/customer-query";
 import { nextDose, validMedicineSchedule } from "@mayahealth/types/medication";
 import { translateText } from "@/lib/language-context";
 import { api } from "@/lib/api/client";
-import { Detail, SectionHeading, Status, uiStyles } from "@/components/ui";
+import {
+  Detail,
+  SectionHeading,
+  Status,
+  textStyles,
+  uiStyles,
+} from "@/components/ui";
 import type { Medication } from "@/types/auth";
 const fields = [
   "name",
@@ -112,7 +120,7 @@ function MedicineEditor({
   onChange: (draft: Draft) => void;
 }) {
   return (
-    <View style={s.card}>
+    <View style={styles.editor}>
       {draft.needsReview ? (
         <Text style={s.muted}>{"common:review"}</Text>
       ) : null}
@@ -167,6 +175,7 @@ export default function MedicationsScreen() {
     return () => clearInterval(timer);
   }, []);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [focusedMedicine, setFocusedMedicine] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -340,6 +349,7 @@ export default function MedicationsScreen() {
         </View>
       }
     >
+      <Text style={styles.intro}>{"common:medicines_description"}</Text>
       {message || query.isError ? (
         <Text style={s.error}>{message || "common:retry_error"}</Text>
       ) : null}
@@ -360,27 +370,43 @@ export default function MedicationsScreen() {
           />
         </>
       ) : null}
-      <View style={s.card}>
-        <SectionHeading>{"common:upload"}</SectionHeading>
-        <View style={s.row}>
+      <View style={styles.upload}>
+        <View style={styles.uploadHeading}>
+          <View style={styles.prescriptionIcon}>
+            <Ionicons
+              name="document-text-outline"
+              size={30}
+              color={colors.accent}
+            />
+          </View>
+          <View style={styles.flex}>
+            <Text accessibilityRole="header" style={styles.uploadTitle}>
+              {"common:upload"}
+            </Text>
+            <Text style={styles.uploadDescription}>
+              {"common:prescription_description"}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.uploadActions}>
           <Action
-            variant="secondary"
+            style={styles.uploadAction}
             label="common:camera"
             disabled={busy}
             onPress={() => pick(true)}
           />
           <Action
-            variant="secondary"
+            style={styles.uploadAction}
             label="common:library"
             disabled={busy}
             onPress={() => pick(false)}
           />
         </View>
         {asset ? (
-          <>
+          <View style={styles.uploadReview}>
             <Image
               source={{ uri: asset.uri }}
-              style={{ height: 240, width: "100%" }}
+              style={styles.preview}
               resizeMode="contain"
             />
             <Pressable
@@ -408,7 +434,7 @@ export default function MedicationsScreen() {
                 setConfirmed(false);
               }}
             />
-          </>
+          </View>
         ) : null}
       </View>
       {review.length ? (
@@ -444,10 +470,28 @@ export default function MedicationsScreen() {
         </>
       ) : null}
       {query.isLoading ? <Status label="common:loading" loading /> : null}
-      {query.data?.length === 0 ? <Status label="common:empty" /> : null}
       <SectionHeading>{"common:recorded_medicines"}</SectionHeading>
+      {!query.isLoading && !query.isError && query.data?.length === 0 ? (
+        <View style={styles.empty}>
+          <View style={styles.emptyIcon}>
+            <Ionicons name="medical-outline" size={30} color={colors.teal} />
+          </View>
+          <Text style={styles.emptyTitle}>
+            {"common:medicines_empty_title"}
+          </Text>
+          <Text style={styles.emptyBody}>
+            {"common:medicines_empty_description"}
+          </Text>
+        </View>
+      ) : null}
       {(query.data ?? []).map((medicine) => (
-        <View key={medicine._id} style={s.card}>
+        <View
+          key={medicine._id}
+          style={[
+            styles.medicine,
+            expanded === medicine._id && styles.medicineExpanded,
+          ]}
+        >
           <Pressable
             onPress={() =>
               setExpanded(
@@ -456,25 +500,73 @@ export default function MedicationsScreen() {
             }
             accessibilityRole="button"
             accessibilityState={{ expanded: expanded === medicine._id }}
-            style={{ minHeight: 48, gap: 4 }}
+            onFocus={() => setFocusedMedicine(medicine._id ?? null)}
+            onBlur={() => setFocusedMedicine(null)}
+            style={({ pressed }) => [
+              styles.medicineHeader,
+              pressed && styles.pressed,
+              focusedMedicine === medicine._id && styles.focus,
+            ]}
           >
-            <Text style={s.label}>
-              {medicine.name} {medicine.dosage}
-            </Text>
-            <Text style={s.muted}>
+            <View
+              style={[
+                styles.medicineIcon,
+                medicine.status === "inactive" && styles.inactiveIcon,
+              ]}
+            >
+              <Ionicons
+                name="medical-outline"
+                size={24}
+                color={
+                  medicine.status === "inactive"
+                    ? colors.textSecondary
+                    : colors.teal
+                }
+              />
+            </View>
+            <View style={styles.flex}>
+              <Text style={styles.medicineName}>{medicine.name}</Text>
+              {!!medicine.dosage && (
+                <Text style={styles.strength}>{medicine.dosage}</Text>
+              )}
               {[
                 medicine.form,
                 medicine.dose,
                 medicine.frequency,
                 medicine.duration,
-                medicine.status,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </Text>
+              ].some(Boolean) && (
+                <Text style={styles.schedule}>
+                  {[
+                    medicine.form,
+                    medicine.dose,
+                    medicine.frequency,
+                    medicine.duration,
+                  ]
+                    .filter(Boolean)
+                    .join(" • ")}
+                </Text>
+              )}
+              <View
+                style={[
+                  styles.status,
+                  medicine.status === "inactive" && styles.inactiveStatus,
+                ]}
+              >
+                <Text style={styles.statusText}>
+                  {medicine.status === "active"
+                    ? "common:medicine_active"
+                    : "common:inactive"}
+                </Text>
+              </View>
+            </View>
+            <Ionicons
+              name={expanded === medicine._id ? "chevron-up" : "chevron-down"}
+              size={20}
+              color={colors.textSecondary}
+            />
           </Pressable>
           {expanded === medicine._id ? (
-            <>
+            <View style={styles.medicineDetails}>
               <Detail label="common:status" value={medicine.status} />
               <Detail
                 label="common:instructions"
@@ -511,7 +603,7 @@ export default function MedicationsScreen() {
               />
               <Detail label="common:prescriber" value={medicine.prescriber} />
               <Detail label="common:pharmacy" value={medicine.pharmacy} />
-              <Detail label="common:notes" value={medicine.notes} />{" "}
+              <Detail label="common:notes" value={medicine.notes} />
               <Action
                 variant="secondary"
                 label="common:edit"
@@ -536,10 +628,133 @@ export default function MedicationsScreen() {
                 disabled={busy}
                 onPress={() => remove(medicine)}
               />
-            </>
+            </View>
           ) : null}
         </View>
       ))}
     </PortalPage>
   );
 }
+
+const styles = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0, gap: 5 },
+  intro: {
+    ...textStyles.body,
+    color: colors.textSecondary,
+    marginTop: -12,
+    maxWidth: 350,
+  },
+  upload: {
+    backgroundColor: colors.primary,
+    borderRadius: 24,
+    padding: 22,
+    gap: 20,
+    borderBottomWidth: 4,
+    borderBottomColor: colors.accent,
+  },
+  uploadHeading: { flexDirection: "row", alignItems: "flex-start", gap: 16 },
+  prescriptionIcon: {
+    width: 48,
+    height: 60,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.tabBarInactive,
+  },
+  uploadTitle: {
+    ...textStyles.heading,
+    fontSize: 24,
+    lineHeight: 32,
+    color: colors.textOnNavy,
+  },
+  uploadDescription: {
+    ...textStyles.supporting,
+    color: colors.textOnNavy,
+    lineHeight: 23,
+  },
+  uploadActions: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  uploadAction: { flexGrow: 1, flexBasis: 125 },
+  uploadReview: {
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    padding: 14,
+    gap: 14,
+  },
+  preview: {
+    height: 240,
+    width: "100%",
+    borderRadius: 10,
+    backgroundColor: colors.background,
+  },
+  editor: {
+    backgroundColor: colors.surface,
+    borderRadius: 20,
+    padding: 20,
+    gap: 24,
+    borderTopWidth: 4,
+    borderTopColor: colors.teal,
+  },
+  medicine: {
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+    overflow: "hidden",
+  },
+  medicineExpanded: { borderColor: colors.teal },
+  medicineHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    padding: 18,
+    gap: 14,
+    minHeight: 100,
+  },
+  medicineIcon: {
+    width: 44,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: colors.successSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  inactiveIcon: { backgroundColor: colors.backgroundElement },
+  medicineName: { ...textStyles.heading, fontSize: 20, lineHeight: 28 },
+  strength: { ...textStyles.label, color: colors.textSecondary },
+  schedule: { ...textStyles.supporting, lineHeight: 22 },
+  status: {
+    alignSelf: "flex-start",
+    backgroundColor: colors.successSoft,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    marginTop: 4,
+  },
+  inactiveStatus: { backgroundColor: colors.backgroundElement },
+  statusText: { ...textStyles.supporting, fontSize: 12, color: colors.primary },
+  medicineDetails: {
+    padding: 18,
+    paddingTop: 20,
+    gap: 14,
+    borderTopWidth: 1,
+    borderTopColor: colors.borderSubtle,
+  },
+  empty: {
+    alignItems: "center",
+    paddingVertical: 28,
+    paddingHorizontal: 20,
+    gap: 12,
+  },
+  emptyIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 20,
+    backgroundColor: colors.successSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyTitle: { ...textStyles.heading, textAlign: "center" },
+  emptyBody: { ...textStyles.supporting, textAlign: "center", maxWidth: 290 },
+  pressed: { opacity: 0.76 },
+  focus: { outlineWidth: 2, outlineColor: colors.teal, outlineOffset: -3 },
+});

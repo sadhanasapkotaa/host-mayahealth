@@ -98,7 +98,7 @@ export default function AppLayout() {
       <Tabs.Screen
         name="records"
         options={{
-          title: t("common:health_records"),
+          title: t("common:vitals_tab"),
           tabBarLabel: ({ color }) => (
             <Text
               numberOfLines={2}
@@ -110,7 +110,7 @@ export default function AppLayout() {
                 textAlign: "center",
               }}
             >
-              {t("common:records_tab")}
+              {t("common:vitals_tab")}
             </Text>
           ),
           tabBarIcon: ({ color, focused }) => (

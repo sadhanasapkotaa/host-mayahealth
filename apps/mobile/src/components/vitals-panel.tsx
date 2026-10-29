@@ -1,12 +1,14 @@
 import { useCallback, useRef, useState } from "react";
-import { AppState, StyleSheet, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { ActivityIndicator, AppState, StyleSheet, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import {
   LocalizedText as Text,
+  LocalizedPressable as Pressable,
   LocalizedTextInput as TextInput,
 } from "@/components/localized-text";
 import { Action, textStyles, uiStyles } from "./ui";
-import { Colors, fontFamilies, radius } from "@mayahealth/theme";
+import { Colors } from "@mayahealth/theme";
 import {
   VITAL_KEYS,
   type CurrentVitals,
@@ -36,15 +38,74 @@ const units: Record<VitalKey, string> = {
   spo2: "%",
   weight: "kg",
 };
+function ReadingControl({
+  icon,
+  label,
+  onPress,
+  primary = false,
+  navy = false,
+  busy = false,
+  disabled = false,
+}: {
+  icon: "checkmark" | "arrow-forward" | "close";
+  label: string;
+  onPress: () => void;
+  primary?: boolean;
+  navy?: boolean;
+  busy?: boolean;
+  disabled?: boolean;
+}) {
+  const [focused, setFocused] = useState(false);
+  const ink = primary
+    ? navy
+      ? colors.primary
+      : colors.textOnTeal
+    : navy
+      ? colors.textOnNavy
+      : colors.textSecondary;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ busy, disabled: disabled || busy }}
+      disabled={disabled || busy}
+      onPress={onPress}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      style={({ pressed }) => [
+        styles.controlTarget,
+        focused && styles.addFocus,
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      <View
+        style={[
+          styles.controlFace,
+          primary && { backgroundColor: navy ? colors.accent : colors.teal },
+        ]}
+      >
+        {busy ? (
+          <ActivityIndicator size="small" color={ink} />
+        ) : (
+          <Ionicons name={icon} size={18} color={ink} />
+        )}
+      </View>
+    </Pressable>
+  );
+}
+
 export function VitalsPanel() {
   const [vitals, setVitals] = useState<CurrentVitals>({});
   const [draft, setDraft] = useState<Partial<Record<VitalKey, string>> | null>(
     null,
   );
+  const [activeField, setActiveField] = useState<VitalKey | null>(null);
   const [dirty, setDirty] = useState<Set<VitalKey>>(new Set());
+  const [focusedReading, setFocusedReading] = useState<VitalKey | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
+  const [loading, setLoading] = useState(true);
   const sequence = useRef(0);
   const writing = useRef(false);
   const path = "/health/vitals";
@@ -60,6 +121,8 @@ export function VitalsPanel() {
       setLoadError("");
     } catch {
       if (request === sequence.current) setLoadError("common:retry_error");
+    } finally {
+      if (request === sequence.current) setLoading(false);
     }
   }, [path]);
   useFocusEffect(
@@ -78,10 +141,16 @@ export function VitalsPanel() {
       };
     }, [load]),
   );
-  function edit() {
+  function edit(key: VitalKey) {
+    if (busy || draft) return;
+    const keys: VitalKey[] =
+      key === "systolic" || key === "diastolic"
+        ? ["systolic", "diastolic"]
+        : [key];
+    setActiveField(key);
     setDraft(
       Object.fromEntries(
-        VITAL_KEYS.map((key) => [key, vitals[key]?.toString() ?? ""]),
+        keys.map((key) => [key, vitals[key]?.toString() ?? ""]),
       ),
     );
     setDirty(new Set());
@@ -89,6 +158,10 @@ export function VitalsPanel() {
   }
   async function save() {
     if (!draft || writing.current) return;
+    if (activeField && !draft[activeField]?.trim()) {
+      setError("common:invalid_vitals");
+      return;
+    }
     const keys = new Set(dirty);
     if (keys.has("systolic") || keys.has("diastolic")) {
       keys.add("systolic");
@@ -98,6 +171,17 @@ export function VitalsPanel() {
     for (const key of keys) {
       const text = draft[key]?.trim();
       if (!text) {
+        if (
+          (key === "systolic" || key === "diastolic") &&
+          key !== activeField
+        ) {
+          const current = Number(draft[activeField!]);
+          if (Number.isFinite(current) && current > 0) {
+            setActiveField(key);
+            setError("");
+            return;
+          }
+        }
         setError("common:invalid_vitals");
         return;
       }
@@ -136,136 +220,367 @@ export function VitalsPanel() {
   }
   return (
     <View style={styles.card}>
-      <View style={styles.row}>
-        <Text style={styles.title}>{"common:vitals"}</Text>
+      <View style={styles.heading}>
+        <View style={styles.headingIcon}>
+          <Ionicons name="pulse-outline" size={26} color={colors.teal} />
+        </View>
+        <View style={styles.headingCopy}>
+          <Text accessibilityRole="header" style={styles.title}>
+            {"common:vitals"}
+          </Text>
+          <Text style={styles.description}>{"common:vitals_description"}</Text>
+        </View>
       </View>
+      {loading && (
+        <Text accessibilityLiveRegion="polite" style={styles.description}>
+          {"common:loading"}
+        </Text>
+      )}
       <View style={styles.grid}>
-        {VITAL_KEYS.map((key) => (
-          <View key={key} style={styles.measurement}>
-            <Text style={styles.label}>{labels[key]}</Text>
-            <View style={styles.reading}>
-              {draft ? (
-                <TextInput
-                  accessibilityLabel={labels[key]}
-                  style={styles.input}
-                  keyboardType="decimal-pad"
-                  value={draft[key] ?? ""}
-                  editable={!busy}
-                  onChangeText={(value) => {
-                    setDraft({ ...draft, [key]: value });
-                    setDirty(new Set([...dirty, key]));
-                  }}
-                />
-              ) : (
-                <Text style={styles.value}>{vitals[key] ?? "—"}</Text>
+        {[
+          ["systolic", "diastolic"] as VitalKey[],
+          ...VITAL_KEYS.filter(
+            (key) => key !== "systolic" && key !== "diastolic",
+          ).map((key) => [key]),
+        ].map((group) => {
+          const pressure = group.length === 2;
+          const editing = draft !== null && group.some((key) => key in draft);
+          const needsNext =
+            pressure &&
+            group.some((key) => key !== activeField && !draft?.[key]?.trim());
+          return (
+            <View
+              key={group[0]}
+              style={pressure ? styles.pressure : styles.measurement}
+            >
+              {pressure && (
+                <View style={styles.pressureHeading}>
+                  <Ionicons
+                    name="heart-outline"
+                    size={24}
+                    color={colors.accent}
+                  />
+                  <Text accessibilityRole="header" style={styles.pressureTitle}>
+                    {"common:blood_pressure"}
+                  </Text>
+                </View>
               )}
-              <Text style={styles.meta}>{units[key]}</Text>
-            </View>
-            {vitals.metadata?.[key] ? (
-              <View style={{ gap: 2 }}>
-                <Text style={styles.meta}>
-                  {sourceLabels[vitals.metadata[key]!.source]}
-                </Text>
-                <Text style={styles.meta}>
-                  {new Date(vitals.metadata[key]!.updatedAt).toLocaleString()}
-                </Text>
+              <View style={pressure ? styles.pressureReadings : undefined}>
+                {group.map((key) => {
+                  const value = editing ? draft?.[key] : vitals[key];
+                  const hasValue =
+                    value !== undefined && value !== null && value !== "";
+                  return (
+                    <View key={key} style={styles.metric}>
+                      <Text
+                        style={[
+                          styles.label,
+                          pressure && styles.onNavy,
+                          editing && activeField === key && styles.editingLabel,
+                        ]}
+                      >
+                        {labels[key]}
+                      </Text>
+                      <View
+                        style={[
+                          styles.reading,
+                          editing &&
+                            activeField === key &&
+                            styles.editingReading,
+                        ]}
+                      >
+                        {editing && activeField === key ? (
+                          <View
+                            style={[
+                              styles.inputField,
+                              pressure && styles.inputFieldOnNavy,
+                              !!error && styles.inputError,
+                            ]}
+                          >
+                            <TextInput
+                              accessibilityLabel={labels[key]}
+                              style={styles.input}
+                              keyboardType="decimal-pad"
+                              selectionColor={colors.teal}
+                              autoFocus
+                              returnKeyType={needsNext ? "next" : "done"}
+                              onSubmitEditing={() => void save()}
+                              value={draft?.[key] ?? ""}
+                              editable={!busy}
+                              selectTextOnFocus
+                              onChangeText={(value) => {
+                                setDraft({ ...draft, [key]: value });
+                                setDirty(new Set([...dirty, key]));
+                              }}
+                            />
+                            <Text style={styles.inputUnit}>{units[key]}</Text>
+                          </View>
+                        ) : hasValue ? (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={labels[key]}
+                            accessibilityHint="common:edit"
+                            disabled={busy || draft !== null}
+                            onPress={() => edit(key)}
+                            onFocus={() => setFocusedReading(key)}
+                            onBlur={() => setFocusedReading(null)}
+                            style={({ pressed }) => [
+                              styles.valueButton,
+                              pressed && { opacity: 0.7 },
+                              focusedReading === key && styles.addFocus,
+                            ]}
+                          >
+                            <Text
+                              style={[styles.value, pressure && styles.onNavy]}
+                            >
+                              {value}
+                            </Text>
+                            <Ionicons
+                              name="pencil-outline"
+                              size={14}
+                              color={pressure ? colors.accent : colors.teal}
+                            />
+                          </Pressable>
+                        ) : loading || loadError ? (
+                          <Text
+                            style={[styles.missing, pressure && styles.onNavy]}
+                          >
+                            {loading
+                              ? "common:loading"
+                              : "common:vitals_unavailable"}
+                          </Text>
+                        ) : (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={labels[key]}
+                            accessibilityHint="common:add_readings"
+                            onPress={() => edit(key)}
+                            disabled={busy || draft !== null}
+                            onFocus={() => setFocusedReading(key)}
+                            onBlur={() => setFocusedReading(null)}
+                            style={({ pressed }) => [
+                              styles.addReading,
+                              pressed && { opacity: 0.7 },
+                              focusedReading === key && styles.addFocus,
+                            ]}
+                          >
+                            <Ionicons
+                              name="pencil-outline"
+                              size={16}
+                              color={pressure ? colors.accent : colors.teal}
+                            />
+                          </Pressable>
+                        )}
+                        {!(editing && activeField === key) && hasValue && (
+                          <Text
+                            style={[styles.meta, pressure && styles.onNavy]}
+                          >
+                            {units[key]}
+                          </Text>
+                        )}
+                        {editing && activeField === key && (
+                          <View style={styles.inlineControls}>
+                            <ReadingControl
+                              icon={needsNext ? "arrow-forward" : "checkmark"}
+                              label={
+                                busy
+                                  ? "common:saving"
+                                  : needsNext
+                                    ? "common:next"
+                                    : "common:save"
+                              }
+                              primary
+                              navy={pressure}
+                              busy={busy}
+                              onPress={() => void save()}
+                            />
+                            <ReadingControl
+                              icon="close"
+                              label="common:cancel"
+                              navy={pressure}
+                              disabled={busy}
+                              onPress={() => {
+                                setDraft(null);
+                                setError("");
+                              }}
+                            />
+                          </View>
+                        )}
+                      </View>
+                      {vitals.metadata?.[key] && (
+                        <View style={styles.provenance}>
+                          <Text
+                            style={[styles.meta, pressure && styles.onNavy]}
+                          >
+                            {sourceLabels[vitals.metadata[key]!.source]}
+                          </Text>
+                          <Text
+                            style={[styles.meta, pressure && styles.onNavy]}
+                          >
+                            {new Date(
+                              vitals.metadata[key]!.updatedAt,
+                            ).toLocaleString()}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                  );
+                })}
               </View>
-            ) : null}
-          </View>
-        ))}
+            </View>
+          );
+        })}
       </View>
       {error || loadError ? (
         <Text accessibilityRole="alert" style={styles.error}>
           {error || loadError}
         </Text>
       ) : null}
-      <View style={styles.row}>
-        {draft ? (
-          <>
-            <Action
-              label={busy ? "common:saving" : "common:save"}
-              loading={busy}
-              onPress={save}
-            />
-            <Action
-              variant="secondary"
-              label="common:cancel"
-              disabled={busy}
-              onPress={() => setDraft(null)}
-            />
-          </>
-        ) : (
-          <Action
-            variant="secondary"
-            label="common:edit_vitals"
-            onPress={edit}
-          />
-        )}
-      </View>
+      {loadError && (
+        <Action
+          variant="secondary"
+          label="common:refresh"
+          onPress={() => void load()}
+        />
+      )}
     </View>
   );
 }
 const styles = StyleSheet.create({
-  card: {
-    padding: 16,
-    borderRadius: radius.lg,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: 12,
+  card: { gap: 14 },
+  heading: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
+  headingIcon: {
+    backgroundColor: colors.successSoft,
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
   },
+  headingCopy: { flex: 1, gap: 6 },
+  title: { ...textStyles.heading, fontSize: 24, lineHeight: 32 },
+  description: { ...textStyles.supporting, lineHeight: 23 },
   row: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    justifyContent: "space-between",
     gap: 12,
     minHeight: 48,
   },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  grid: { gap: 10 },
+  pressure: {
+    width: "100%",
+    backgroundColor: colors.primary,
+    borderRadius: 18,
+    padding: 16,
+    gap: 12,
+    borderBottomWidth: 4,
+    borderBottomColor: colors.accent,
+  },
+  pressureHeading: { flexDirection: "row", gap: 10, alignItems: "center" },
+  pressureTitle: { ...textStyles.heading, color: colors.textOnNavy },
+  pressureReadings: { gap: 8 },
+  metric: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: 12,
+    rowGap: 4,
+  },
   measurement: {
-    flexBasis: 140,
-    flexGrow: 1,
-    gap: 8,
-    padding: 12,
-    borderRadius: radius.md,
-    backgroundColor: colors.background,
+    width: "100%",
+    padding: 14,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderSubtle,
   },
   reading: {
     flexDirection: "row",
     flexWrap: "wrap",
-    alignItems: "baseline",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 48,
+  },
+  label: { ...textStyles.label, flex: 1, minWidth: 100 },
+  valueButton: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderRadius: 6,
+  },
+  value: { ...textStyles.title, fontSize: 28, lineHeight: 36 },
+  addReading: {
+    minWidth: 44,
+    minHeight: 44,
+    paddingHorizontal: 4,
+    borderRadius: 6,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  addFocus: { outlineWidth: 2, outlineColor: colors.accent, outlineOffset: 2 },
+  missing: { ...textStyles.supporting, paddingVertical: 8, lineHeight: 22 },
+  meta: { ...textStyles.supporting, fontSize: 12, lineHeight: 18 },
+  provenance: {
+    width: "100%",
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: 8,
+    rowGap: 2,
+  },
+  onNavy: { color: colors.textOnNavy },
+  inlineControls: { flexDirection: "row", gap: 0, alignItems: "center" },
+  controlTarget: {
+    width: 44,
+    height: 44,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  controlFace: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  editingLabel: { flexBasis: "100%", flexGrow: 0, marginBottom: 4 },
+  editingReading: { width: "100%", flexWrap: "nowrap", gap: 6 },
+  inputField: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 36,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.background,
+    borderWidth: 1.5,
+    borderColor: colors.teal,
+    borderRadius: 12,
+    paddingHorizontal: 12,
     gap: 6,
   },
-  title: {
-    fontFamily: fontFamilies.latin.semiBold,
-    fontSize: 18,
-    color: colors.text,
+  inputFieldOnNavy: {
+    backgroundColor: colors.surface,
+    borderColor: colors.accent,
   },
-  label: { fontFamily: fontFamilies.latin.medium, color: colors.text },
-  value: {
-    fontFamily: fontFamilies.latin.semiBold,
-    fontSize: 24,
-    lineHeight: 32,
-    color: colors.text,
-  },
-  meta: {
-    fontFamily: fontFamilies.latin.regular,
+  inputError: { borderColor: colors.error },
+  inputUnit: {
+    ...textStyles.supporting,
     fontSize: 12,
-    lineHeight: 18,
     color: colors.textSecondary,
   },
   input: {
-    width: 84,
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: 8,
+    ...textStyles.heading,
+    flex: 1,
+    minWidth: 0,
+    minHeight: 32,
+    fontSize: 18,
+    lineHeight: 24,
+    paddingVertical: 4,
+    paddingHorizontal: 0,
     color: colors.text,
-    fontFamily: fontFamilies.latin.regular,
+    outlineWidth: 0,
   },
   error: { ...textStyles.body, ...uiStyles.error },
 });
