@@ -209,7 +209,7 @@
   "more_family_description": "परिवारका सदस्यहरूसँगको सम्बन्ध व्यवस्थापन गर्नुहोस्।",
   "more_delivery_description": "औषधि आइपुग्ने ठेगाना व्यवस्थापन गर्नुहोस्।",
   "more_rewards_description": "आफ्ना माया पोइन्ट र पुरस्कार हेर्नुहोस्।",
-  "more_settings_description": "भाषा, प्राथमिकता र खाता।",
+  "more_settings_description": "भाषा र खाताका कार्यहरू।",
   "medicines_description": "तपाईंका औषधि र खाने समय, एकै ठाउँमा।",
   "prescription_description": "प्रेस्क्रिप्सनको फोटो थप्नुहोस् र सुरक्षित गर्नुअघि औषधिका विवरण जाँच्नुहोस्।",
   "medicines_empty_title": "तपाईंको औषधि सूची यहाँबाट सुरु हुन्छ",
@@ -217,5 +217,9 @@
   "medicine_active": "सक्रिय",
   "vitals_description": "तपाईंका पछिल्ला मापनहरू हेर्नुहोस् र नयाँ मापन थप्नुहोस्।",
   "vitals_unavailable": "उपलब्ध छैन",
-  "add_readings": "मापन थप्नुहोस्"
+  "add_readings": "मापन थप्नुहोस्",
+  "profile": "प्रोफाइल",
+  "health_details": "स्वास्थ्य विवरण",
+  "more_profile_description": "तपाईंको नाम, जन्म मिति र सम्पर्क विवरण।",
+  "more_health_details_description": "रक्त समूह र पुष्टि गरिएका एलर्जीहरू।"
 }

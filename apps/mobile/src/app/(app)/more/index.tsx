@@ -11,6 +11,18 @@ import { colors } from "@/constants/theme";
 import { textStyles } from "@/components/ui";
 
 const destinations = {
+  profile: {
+    label: "common:profile",
+    description: "common:more_profile_description",
+    icon: "person-outline",
+    route: "/(app)/more/profile",
+  },
+  healthDetails: {
+    label: "common:health_details",
+    description: "common:more_health_details_description",
+    icon: "medical-outline",
+    route: "/(app)/more/health-details",
+  },
   reports: {
     label: "web-records:reports",
     description: "common:more_reports_description",
@@ -113,6 +125,11 @@ export default function MoreScreen() {
       <View style={styles.pair}>
         <Destination name="family" compact />
         <Destination name="delivery" compact />
+      </View>
+      <View style={styles.utilities}>
+        <Destination name="profile" />
+        <View style={styles.divider} />
+        <Destination name="healthDetails" />
       </View>
       <View style={styles.utilities}>
         <Destination name="rewards" />

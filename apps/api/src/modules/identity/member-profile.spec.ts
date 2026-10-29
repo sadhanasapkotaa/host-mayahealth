@@ -131,6 +131,47 @@ describe('editable Maya card profile', () => {
       preferredLanguage: 'ne',
     });
   });
+  it('keeps personal details, health details and language independent', async () => {
+    const { service, member, model } = setup();
+    member.bloodGroup = 'O+';
+    member.allergies = [{ type: 'food', value: 'Peanuts' }];
+    member.allergiesConfirmedAt = new Date();
+    const confirmedAt = member.allergiesConfirmedAt;
+    const personal = {
+      fullName: 'Updated Customer',
+      dateOfBirth: '1990-10-06',
+      phone: '9800000002',
+      address: 'Kathmandu',
+    };
+    await service.updateProfile(id, personal);
+    expect(member.bloodGroup).toBe('O+');
+    expect(member.allergies).toEqual([{ type: 'food', value: 'Peanuts' }]);
+    expect(member.allergiesConfirmedAt).toBe(confirmedAt);
+    expect(member.preferredLanguage).toBe('en');
+    expect(model.findByIdAndUpdate.mock.calls[0][1].$set).not.toHaveProperty(
+      'bloodGroup',
+    );
+    await service.updateProfile(id, {
+      bloodGroup: 'A+',
+      allergies: [],
+      allergiesConfirmed: true,
+    });
+    expect(member.fullName).toBe(personal.fullName);
+    expect(member.phone).toBe(personal.phone);
+    expect(member.address).toBe(personal.address);
+    expect(member.dateOfBirth.toISOString().slice(0, 10)).toBe(
+      personal.dateOfBirth,
+    );
+    expect(member.preferredLanguage).toBe('en');
+    expect(model.findByIdAndUpdate.mock.calls[1][1].$set).not.toHaveProperty(
+      'fullName',
+    );
+    await service.updateProfile(id, { preferredLanguage: 'ne' });
+    expect(member.bloodGroup).toBe('A+');
+    expect(member.allergies).toEqual([]);
+    expect(member.allergiesConfirmedAt).toBeInstanceOf(Date);
+    expect(member.fullName).toBe(personal.fullName);
+  });
   it('requires explicit confirmation of an allergy list, including none', async () => {
     const { service, member } = setup();
     await service.updateProfile(id, { allergies: [] });
