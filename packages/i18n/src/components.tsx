@@ -1,4 +1,4 @@
-import { Children, forwardRef, type ComponentRef, type ReactNode } from "react";
+import { Children, forwardRef, useState, type ComponentRef } from "react";
 import {
   Platform,
   StyleSheet,
@@ -9,10 +9,14 @@ import {
   type PressableProps,
   type TextInputProps,
   type TextProps,
-  type TextStyle,
 } from "react-native";
 import { Colors, fontFamilies } from "@mayahealth/theme";
 import { semanticColors } from "@mayahealth/theme/tokens";
+import {
+  hasDevanagari,
+  resolveLocalizedStyle,
+  textLayoutKey,
+} from "./typography";
 import type { AppLanguage } from "./language";
 
 export type UseLanguageFn = () => {
@@ -23,44 +27,6 @@ export type UseLanguageFn = () => {
 };
 
 const palette = Colors.light;
-
-const DEVANAGARI_REGEX = /[\u0900-\u097F]/;
-
-function hasDevanagari(node: ReactNode): boolean {
-  if (typeof node === "string") return DEVANAGARI_REGEX.test(node);
-  if (typeof node === "number") return false;
-  if (Array.isArray(node)) return node.some(hasDevanagari);
-  return false;
-}
-
-function devanagariFamily(style: TextStyle | null | undefined) {
-  const weight = style?.fontWeight;
-  const isBold =
-    style?.fontFamily?.toLowerCase().includes("bold") ||
-    style?.fontFamily?.toLowerCase().includes("semibold") ||
-    weight === "bold" ||
-    (typeof weight === "string" && Number(weight) >= 600) ||
-    (typeof weight === "number" && weight >= 600);
-  return isBold
-    ? fontFamilies.devanagari.bold
-    : fontFamilies.devanagari.regular;
-}
-
-function devanagariLineHeight(
-  flatStyle: TextStyle | null | undefined,
-): number | undefined {
-  if (!flatStyle?.lineHeight) return undefined;
-  const fontSize = flatStyle.fontSize || 14;
-  const minByFontSize =
-    fontSize <= 14
-      ? Math.round(fontSize * 1.65)
-      : fontSize <= 20
-        ? Math.round(fontSize * 1.5)
-        : Math.round(fontSize * 1.35);
-
-  const scaledLineHeight = Math.round(flatStyle.lineHeight * 1.22);
-  return Math.max(flatStyle.lineHeight, scaledLineHeight, minByFontSize);
-}
 
 export function createLocalizedComponents(useLanguage: UseLanguageFn) {
   const LocalizedText = forwardRef<ComponentRef<typeof NativeText>, TextProps>(
@@ -75,28 +41,20 @@ export function createLocalizedComponents(useLanguage: UseLanguageFn) {
       const flatStyle = StyleSheet.flatten(style);
 
       const isDevanagari =
-        language === "ne" ||
-        Children.toArray(children).some(hasDevanagari) ||
-        (typeof accessibilityLabel === "string" &&
-          DEVANAGARI_REGEX.test(accessibilityLabel));
-
-      const devanagariStyle: TextStyle | null = isDevanagari
-        ? {
-            fontFamily: devanagariFamily(flatStyle),
-            textTransform: "none",
-            letterSpacing: 0,
-            ...(flatStyle?.lineHeight
-              ? { lineHeight: devanagariLineHeight(flatStyle) }
-              : {}),
-            ...(Platform.OS === "android" ? { includeFontPadding: true } : {}),
-          }
-        : null;
+        language === "ne" || hasDevanagari(localizedChildren);
+      const resolvedStyle = resolveLocalizedStyle(
+        flatStyle,
+        fontFamilies.devanagari,
+        Platform.OS,
+        isDevanagari,
+      );
 
       return (
         <NativeText
           textBreakStrategy={props.textBreakStrategy ?? "simple"}
           {...props}
           ref={ref}
+          key={textLayoutKey(resolvedStyle, Platform.OS)}
           accessibilityLabel={
             typeof accessibilityLabel === "string"
               ? t(accessibilityLabel)
@@ -107,7 +65,7 @@ export function createLocalizedComponents(useLanguage: UseLanguageFn) {
               ? t(accessibilityHint)
               : accessibilityHint
           }
-          style={[style, devanagariStyle]}
+          style={resolvedStyle}
         >
           {localizedChildren}
         </NativeText>
@@ -125,18 +83,23 @@ export function createLocalizedComponents(useLanguage: UseLanguageFn) {
     const { language, t } = useLanguage();
     const flatStyle = StyleSheet.flatten(style);
 
+    const [uncontrolledValue, setUncontrolledValue] = useState(
+      props.defaultValue ?? "",
+    );
+    const localizedPlaceholder =
+      typeof placeholder === "string" ? t(placeholder) : placeholder;
     const isDevanagari =
       language === "ne" ||
-      (typeof placeholder === "string" && DEVANAGARI_REGEX.test(placeholder)) ||
-      (typeof props.value === "string" && DEVANAGARI_REGEX.test(props.value));
-
-    const devanagariStyle: TextStyle | null = isDevanagari
-      ? {
-          fontFamily: devanagariFamily(flatStyle),
-          textTransform: "none",
-          letterSpacing: 0,
-        }
-      : null;
+      hasDevanagari(localizedPlaceholder) ||
+      hasDevanagari(props.value ?? uncontrolledValue);
+    const inputStyle = resolveLocalizedStyle(
+      flatStyle,
+      fontFamilies.devanagari,
+      Platform.OS,
+      isDevanagari,
+      true,
+      props.multiline,
+    );
 
     return (
       <NativeTextInput
@@ -158,7 +121,11 @@ export function createLocalizedComponents(useLanguage: UseLanguageFn) {
         placeholder={
           typeof placeholder === "string" ? t(placeholder) : placeholder
         }
-        style={[style, devanagariStyle]}
+        onChangeText={(value) => {
+          if (props.value === undefined) setUncontrolledValue(value);
+          props.onChangeText?.(value);
+        }}
+        style={inputStyle}
       />
     );
   });

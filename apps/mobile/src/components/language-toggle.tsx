@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Animated, StyleSheet, View } from "react-native";
+import { Animated, Platform, StyleSheet, Text, View } from "react-native";
 import { brandColors, Colors, fontFamilies } from "@mayahealth/theme";
-import { LocalizedPressable, LocalizedText } from "./localized-text";
+import { LocalizedPressable } from "./localized-text";
 import { useLanguage } from "@/lib/language-context";
 
 const segmentWidth = 40;
@@ -47,11 +47,15 @@ export function LanguageToggle({
           hitSlop={{ top: 6, bottom: 6 }}
           style={styles.segment}
         >
-          <LocalizedText
-            style={[styles.label, language === locale && styles.selected]}
+          <Text
+            style={[
+              styles.label,
+              locale === "ne" && styles.nepaliLabel,
+              language === locale && styles.selected,
+            ]}
           >
             {locale === "en" ? "EN" : "ने"}
-          </LocalizedText>
+          </Text>
         </LocalizedPressable>
       ))}
     </View>
@@ -85,7 +89,15 @@ const styles = StyleSheet.create({
   label: {
     color: Colors.light.textSecondary,
     fontSize: 13,
+    lineHeight: 20,
     fontFamily: fontFamilies.latin.bold,
+  },
+  nepaliLabel: {
+    fontFamily: fontFamilies.devanagari.bold,
+    ...Platform.select({
+      ios: { lineHeight: undefined },
+      android: { includeFontPadding: true },
+    }),
   },
   selected: { color: Colors.light.text },
 });

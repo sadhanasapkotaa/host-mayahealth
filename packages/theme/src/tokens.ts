@@ -7,6 +7,8 @@ export const fontFamilies = {
   },
   devanagari: {
     regular: "NotoSansDevanagari-Regular",
+    medium: "NotoSansDevanagari-Medium",
+    semiBold: "NotoSansDevanagari-SemiBold",
     bold: "NotoSansDevanagari-Bold",
   },
   brandDevanagari: {
