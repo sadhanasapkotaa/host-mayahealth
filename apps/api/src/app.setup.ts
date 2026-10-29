@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import type { NextFunction, Request, Response } from 'express';
 import { ValidationPipe } from '@nestjs/common';
 
 const allowedOrigins = new Set([
@@ -14,6 +15,17 @@ const allowedOrigins = new Set([
 ]);
 
 export function configureApp(app: INestApplication) {
+  // Personalized API responses and session tokens must not survive an account
+  // switch in browser/proxy caches. Query caches remain scoped by account.
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (
+      req.headers.authorization ||
+      /^\/(auth|staff-auth)(\/|$)/.test(req.path)
+    ) {
+      res.setHeader('Cache-Control', 'private, no-store');
+    }
+    next();
+  });
   const configuredOrigins = new Set([
     ...allowedOrigins,
     ...(process.env.CORS_ORIGINS ?? '')
@@ -23,7 +35,10 @@ export function configureApp(app: INestApplication) {
   ]);
 
   app.enableCors({
-    origin: (origin: string, callback: (arg0: Error | null, arg1: boolean | undefined) => void) => {
+    origin: (
+      origin: string,
+      callback: (arg0: Error | null, arg1: boolean | undefined) => void,
+    ) => {
       if (!origin || configuredOrigins.has(origin)) {
         callback(null, true);
       } else {

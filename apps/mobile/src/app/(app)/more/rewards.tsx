@@ -1,56 +1,100 @@
+import { Detail, SectionHeading, Status } from "@/components/ui";
 import { View } from "react-native";
 import { router } from "expo-router";
-import { PortalPage, Action, portalStyles as s } from "@/components/portal";
+import { PortalPage, portalStyles as s } from "@/components/portal";
 import { LocalizedText as Text } from "@/components/localized-text";
 import { getRewards } from "@/services/health.service";
 import { useCustomerQuery } from "@/lib/customer-query";
+
+const sectionLabels = {
+  identity: "common:points_section_identity",
+  dateOfBirth: "common:points_section_date_of_birth",
+  address: "common:points_section_address",
+  bloodGroup: "common:points_section_blood_group",
+  allergies: "common:points_section_allergies",
+};
+
 export default function RewardsScreen() {
   const query = useCustomerQuery("rewards", getRewards);
   const rewards = query.data;
-  const progress = rewards
-    ? Math.min(100, (rewards.points / Math.max(1, rewards.nextTierAt)) * 100)
-    : 0;
   return (
-    <PortalPage title="common:rewards">
-      <Action label="common:back" onPress={() => router.back()} />
-      {query.isError ? (
-        <Text style={s.error}>{"common:retry_error"}</Text>
-      ) : null}
-      <Action
-        label="common:refresh"
-        onPress={() => {
-          void query.refetch();
-        }}
-      />
+    <PortalPage
+      title="common:maya_points"
+      onBack={() => router.back()}
+      onRefresh={() => query.refetch()}
+    >
+      {query.isError && <Text style={s.error}>{"common:retry_error"}</Text>}
       {rewards ? (
         <>
           <View style={s.card}>
-            <Text style={s.title}>{rewards.points}</Text>
-            <Text>{"common:points"}</Text>
-            <Text style={s.label}>{rewards.tier}</Text>
-            <Text>{"common:next_tier"}</Text>
-            <Text>
-              {rewards.nextTier} · {rewards.points}/{rewards.nextTierAt}
-            </Text>
-            <Text>{Math.round(progress)}%</Text>
+            <Text style={s.title}>{rewards.available}</Text>
+            <Text style={s.label}>{"common:points_available"}</Text>
+            <Text style={s.text}>{"common:points_conversion"}</Text>
+            <Detail label="common:points_pending" value={rewards.pending} />
+            <Detail label="common:points_redeemed" value={rewards.redeemed} />
+            <Detail label="common:points_expired" value={rewards.expired} />
+            <Text style={s.label}>{"common:points_next_expiry"}</Text>
+            {rewards.nextExpiry ? (
+              <Text style={s.text}>
+                {rewards.nextExpiry.points} ·{" "}
+                {new Date(rewards.nextExpiry.expiresAt).toLocaleDateString()}
+              </Text>
+            ) : (
+              <Text style={s.text}>{"common:points_no_expiry"}</Text>
+            )}
           </View>
-          <Text style={s.text}>{"common:earning"}</Text>
-          {rewards.activities.map((activity, index) => (
-            <View key={index} style={s.card}>
-              <Text style={s.label}>
-                {activity.title} · +{activity.points}
+          <View style={s.card}>
+            <SectionHeading>{"common:points_earning_rules"}</SectionHeading>
+            <Text style={s.text}>{"common:points_health_check_rule"}</Text>
+            <Text style={s.text}>{"common:points_profile_rule"}</Text>
+            <Text style={s.muted}>{"common:points_rules_conditions"}</Text>
+            {rewards.profileSections.map((item) => (
+              <Detail
+                key={item.section}
+                label={sectionLabels[item.section]}
+                value={
+                  item.rewarded
+                    ? "common:points_section_rewarded"
+                    : item.completed
+                      ? "common:points_section_complete"
+                      : "common:points_section_incomplete"
+                }
+              />
+            ))}
+          </View>
+          <SectionHeading>{"common:points_history"}</SectionHeading>
+          {rewards.activities.length === 0 && <Status label="common:empty" />}
+          {rewards.activities.map((activity) => (
+            <View key={activity._id} style={s.card}>
+              <Text style={s.label}>{activity.title}</Text>
+              {activity.profileSection && (
+                <Text style={s.text}>
+                  {sectionLabels[activity.profileSection]}
+                </Text>
+              )}
+              <Text style={s.text}>
+                {activity.points > 0 ? "+" : ""}
+                {activity.points}
               </Text>
               <Text style={s.text}>{activity.description}</Text>
               <Text style={s.muted}>
-                {activity.createdAt
-                  ? new Date(activity.createdAt).toLocaleDateString()
-                  : ""}
+                {new Date(activity.createdAt).toLocaleDateString()}
               </Text>
+              {activity.pharmacyId && (
+                <Text style={s.muted}>{activity.pharmacyId}</Text>
+              )}
+              <Text style={s.muted}>{`common:points_${activity.state}`}</Text>
+              {activity.expiresAt && (
+                <Detail
+                  label="common:points_expiry_date"
+                  value={new Date(activity.expiresAt).toLocaleDateString()}
+                />
+              )}
             </View>
           ))}
         </>
-      ) : (
-        <Text>{"common:loading"}</Text>
+      ) : query.isError ? null : (
+        <Status label="common:loading" loading />
       )}
     </PortalPage>
   );

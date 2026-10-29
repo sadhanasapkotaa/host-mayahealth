@@ -31,5 +31,13 @@
   "added_b68734": "Added",
   "last_updated_583c9e": "Last updated",
   "record_id_4686c9": "Record ID",
-  "done_e9b450": "Done"
+  "done_e9b450": "Done",
+  "upload_report": "Upload report",
+  "extracting_report": "Reading report…",
+  "report_saved": "Report text saved.",
+  "report_failed": "Could not read and save this report. Please upload it again.",
+  "report_limits": "PDF, JPG or PNG · Up to 10 MB and 20 pages. Synthetic samples only; no real patient information.",
+  "report_synthetic": "I confirm this report is a synthetic sample.",
+  "extracted_text": "Automatically extracted text",
+  "report_too_large": "Choose a report smaller than 10 MB."
 }

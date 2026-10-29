@@ -1,5 +1,9 @@
 import { validateMedicineDetails } from './medicine-details.js';
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 
@@ -28,6 +32,19 @@ import { CreatePurchaseDto } from './dto/create-purchase.dto.js';
 import { PrescriptionService } from './prescription.service.js';
 
 const NEPAL_TIME_ZONE = 'Asia/Kathmandu';
+
+// These legacy Mixed fields contain both strings and ObjectIds. Include only
+// the authenticated owner's two representations, never related account IDs.
+function legacyOwner(memberId: string) {
+  return {
+    $in: [
+      memberId,
+      ...(Types.ObjectId.isValid(memberId)
+        ? [new Types.ObjectId(memberId)]
+        : []),
+    ],
+  };
+}
 
 function getNepalDayBounds(now = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -98,6 +115,7 @@ export class HealthService {
       }),
 
       this.memberModel.countDocuments({
+        enrollmentPharmacyId: pharmacyId,
         createdAt: dateRange,
       }),
 
@@ -107,6 +125,7 @@ export class HealthService {
       }),
 
       this.medicalRecordModel.distinct('memberId', {
+        pharmacyId,
         type: 'health-check',
         recordDate: dateRange,
       }),
@@ -123,6 +142,45 @@ export class HealthService {
     };
   }
 
+  async getDashboardActivity(pharmacyId: string) {
+    const { start, end } = getNepalDayBounds();
+    const dateRange = { $gte: start, $lt: end };
+    const memberFields = '_id fullName mayaId phone phone_number createdAt';
+    const [purchases, enrollments, healthCheckMembers] = await Promise.all([
+      this.purchaseModel
+        .find({ pharmacyId, purchasedAt: dateRange })
+        .sort({ purchasedAt: -1, _id: -1 })
+        .select(
+          '_id memberId items.name items.quantity customerPaidAmount purchasedAt',
+        )
+        .lean(),
+      this.memberModel
+        .find({ enrollmentPharmacyId: pharmacyId, createdAt: dateRange })
+        .sort({ createdAt: -1, _id: -1 })
+        .select(memberFields)
+        .lean(),
+      this.medicalRecordModel.distinct('memberId', {
+        pharmacyId,
+        type: 'health-check',
+        recordDate: dateRange,
+      }),
+    ]);
+    const customerIds = [
+      ...new Set([
+        ...purchases.map((purchase) => String(purchase.memberId)),
+        ...healthCheckMembers.map(String),
+      ]),
+    ].filter((id) => Types.ObjectId.isValid(id));
+    const customers = customerIds.length
+      ? await this.memberModel
+          .find({ _id: { $in: customerIds } })
+          .sort({ fullName: 1, _id: 1 })
+          .select(memberFields)
+          .lean()
+      : [];
+    return { purchases, enrollments, customers };
+  }
+
   async getOverview(memberId: string) {
     const [
       records,
@@ -134,7 +192,7 @@ export class HealthService {
       medications,
     ] = await Promise.all([
       this.medicalRecordModel.countDocuments({
-        memberId,
+        memberId: legacyOwner(memberId),
       }),
 
       this.medicineModel.countDocuments({
@@ -143,11 +201,11 @@ export class HealthService {
       }),
 
       this.allergyModel.countDocuments({
-        memberId,
+        memberId: legacyOwner(memberId),
       }),
 
       this.medicalRecordModel
-        .find({ memberId })
+        .find({ memberId: legacyOwner(memberId) })
         .sort({ recordDate: -1, createdAt: -1 })
         .limit(5)
         .select('title type recordDate createdAt')
@@ -173,17 +231,17 @@ export class HealthService {
 
   async getRecords(memberId: string) {
     return this.medicalRecordModel
-      .find({ memberId })
+      .find({ memberId: legacyOwner(memberId) })
       .sort({ recordDate: -1, createdAt: -1 })
       .select(
-        '_id title type notes hospitalId hospitalName doctorName systolic diastolic pulse randomBloodSugar spo2 weight diagnosticNotes prescriptionNotes recordDate createdAt updatedAt',
+        '_id title type notes hospitalId hospitalName doctorName systolic diastolic pulse randomBloodSugar spo2 weight diagnosticNotes prescriptionNotes extractedText extractionProvider extractionModel recordDate createdAt updatedAt',
       )
       .lean();
   }
 
   async getRecentHealthCheck(memberId: string) {
     const healthCheck = await this.medicalRecordModel
-      .findOne({ memberId, type: 'health-check' })
+      .findOne({ memberId: legacyOwner(memberId), type: 'health-check' })
       .sort({ recordDate: -1, createdAt: -1 })
       .select(
         '_id memberId hospitalId hospitalName doctorName prescriptionNotes diagnosticNotes recordDate',
@@ -211,10 +269,13 @@ export class HealthService {
       diagnosticNotes?: string;
       prescriptionNotes?: string;
       recordDate?: Date;
+      staffId?: string;
+      pharmacyId?: string;
+      clinicalEligible?: boolean;
     },
   ) {
     const record = await this.medicalRecordModel.create({
-      memberId,
+      memberId: new Types.ObjectId(memberId),
       title: data.title,
       type: data.type,
       notes: data.notes,
@@ -230,20 +291,12 @@ export class HealthService {
       diagnosticNotes: data.diagnosticNotes,
       prescriptionNotes: data.prescriptionNotes,
       recordDate: data.recordDate,
+      staffId: data.staffId,
+      pharmacyId: data.pharmacyId,
+      clinicalEligible: data.clinicalEligible === true,
     });
-    if (data.type?.toLowerCase().includes('hospital')) {
-      await this.rewardsService.award(
-        memberId,
-        'hospital',
-        `hospital:${record._id}`,
-      );
-    }
-    if (data.type === 'health-check') {
-      await this.rewardsService.award(
-        memberId,
-        'healthCheck',
-        `health-check:${record._id}`,
-      );
+    if (data.type === 'health-check' && data.staffId) {
+      await this.rewardsService.awardHealthCheck(memberId, String(record._id));
     }
     return record;
   }
@@ -262,7 +315,7 @@ export class HealthService {
 
   async createMedication(memberId: string, data: Record<string, unknown>) {
     data = validateMedicineDetails(data);
-    if (!data.name) throw new BadRequestException("MEDICINE_NAME_REQUIRED");
+    if (!data.name) throw new BadRequestException('MEDICINE_NAME_REQUIRED');
     const medicine = await this.medicineModel.create({
       ...data,
       memberId,
@@ -274,12 +327,6 @@ export class HealthService {
       endDate: data.endDate ? new Date(String(data.endDate)) : undefined,
     });
 
-    await this.rewardsService.award(
-      memberId,
-      'medication',
-      `medication:${medicine._id}`,
-    );
-
     return medicine;
   }
 
@@ -288,26 +335,33 @@ export class HealthService {
     id: string,
     data: Record<string, unknown>,
   ) {
+    if (!Types.ObjectId.isValid(id))
+      throw new NotFoundException('Medication not found');
     const updates = validateMedicineDetails(data);
     for (const key of ['refillDate', 'startDate', 'endDate']) {
       if (updates[key]) updates[key] = new Date(String(updates[key]));
     }
 
-    return this.medicineModel
-      .findOneAndUpdate({ _id: id, memberId }, updates, { new: true, runValidators: true })
+    const medicine = await this.medicineModel
+      .findOneAndUpdate({ _id: id, memberId }, updates, {
+        returnDocument: 'after',
+        runValidators: true,
+      })
       .select('-memberId')
       .lean();
+    if (!medicine) throw new NotFoundException('Medication not found');
+    return medicine;
   }
 
   async deleteMedication(memberId: string, id: string) {
+    if (!Types.ObjectId.isValid(id))
+      throw new NotFoundException('Medication not found');
     const result = await this.medicineModel
       .findOneAndDelete({ _id: id, memberId })
       .exec();
 
     if (!result) {
-      throw new Error(
-        'Medication not found or you do not have permission to delete it',
-      );
+      throw new NotFoundException('Medication not found');
     }
 
     return {

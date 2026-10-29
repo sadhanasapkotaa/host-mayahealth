@@ -11,7 +11,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "nest build",
-    "dev": "nest start --watch --entryFile server",
+    "dev": "docker compose -f ../../docker-compose.yml up -d mongodb && nest start --watch --entryFile server",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
@@ -27,7 +27,9 @@
     "test:cov": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
-    "backfill:current-vitals": "node --loader ts-node/esm scripts/backfill-current-vitals.ts"
+    "backfill:current-vitals": "node --loader ts-node/esm scripts/backfill-current-vitals.ts",
+    "normalize:member-phones": "node --loader ts-node/esm scripts/normalize-member-phones.ts",
+    "migrate:points-mvp": "node --loader ts-node/esm scripts/migrate-points-mvp.ts"
   },
   "dependencies": {
     "@google/genai": "2.26.0",
@@ -48,6 +50,7 @@
     "multer": "^2.3.0",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
+    "pdfjs-dist": "^6.4.299",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "sharp": "0.35.5"

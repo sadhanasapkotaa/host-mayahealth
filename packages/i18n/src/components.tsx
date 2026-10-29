@@ -33,7 +33,7 @@ function hasDevanagari(node: ReactNode): boolean {
   return false;
 }
 
-function devanagariFamily(style: TextStyle | undefined) {
+function devanagariFamily(style: TextStyle | null | undefined) {
   const weight = style?.fontWeight;
   const isBold =
     style?.fontFamily?.toLowerCase().includes("bold") ||
@@ -46,7 +46,9 @@ function devanagariFamily(style: TextStyle | undefined) {
     : fontFamilies.devanagari.regular;
 }
 
-function devanagariLineHeight(flatStyle: TextStyle | undefined): number | undefined {
+function devanagariLineHeight(
+  flatStyle: TextStyle | null | undefined,
+): number | undefined {
   if (!flatStyle?.lineHeight) return undefined;
   const fontSize = flatStyle.fontSize || 14;
   const minByFontSize =
@@ -61,57 +63,57 @@ function devanagariLineHeight(flatStyle: TextStyle | undefined): number | undefi
 }
 
 export function createLocalizedComponents(useLanguage: UseLanguageFn) {
-  const LocalizedText = forwardRef<
-    ComponentRef<typeof NativeText>,
-    TextProps
-  >(function LocalizedText(
-    { children, accessibilityLabel, accessibilityHint, style, ...props },
-    ref,
-  ) {
-    const { language, t } = useLanguage();
-    const localizedChildren = Children.map(children, (child) =>
-      typeof child === "string" ? t(child) : child,
-    );
-    const flatStyle = StyleSheet.flatten(style);
+  const LocalizedText = forwardRef<ComponentRef<typeof NativeText>, TextProps>(
+    function LocalizedText(
+      { children, accessibilityLabel, accessibilityHint, style, ...props },
+      ref,
+    ) {
+      const { language, t } = useLanguage();
+      const localizedChildren = Children.map(children, (child) =>
+        typeof child === "string" ? t(child) : child,
+      );
+      const flatStyle = StyleSheet.flatten(style);
 
-    const isDevanagari =
-      language === "ne" ||
-      Children.toArray(children).some(hasDevanagari) ||
-      (typeof accessibilityLabel === "string" && DEVANAGARI_REGEX.test(accessibilityLabel));
+      const isDevanagari =
+        language === "ne" ||
+        Children.toArray(children).some(hasDevanagari) ||
+        (typeof accessibilityLabel === "string" &&
+          DEVANAGARI_REGEX.test(accessibilityLabel));
 
-    const devanagariStyle: TextStyle | null = isDevanagari
-      ? {
-          fontFamily: devanagariFamily(flatStyle),
-          textTransform: "none",
-          letterSpacing: 0,
-          ...(flatStyle?.lineHeight
-            ? { lineHeight: devanagariLineHeight(flatStyle) }
-            : {}),
-          ...(Platform.OS === "android" ? { includeFontPadding: true } : {}),
-        }
-      : null;
+      const devanagariStyle: TextStyle | null = isDevanagari
+        ? {
+            fontFamily: devanagariFamily(flatStyle),
+            textTransform: "none",
+            letterSpacing: 0,
+            ...(flatStyle?.lineHeight
+              ? { lineHeight: devanagariLineHeight(flatStyle) }
+              : {}),
+            ...(Platform.OS === "android" ? { includeFontPadding: true } : {}),
+          }
+        : null;
 
-    return (
-      <NativeText
-        textBreakStrategy={props.textBreakStrategy ?? "simple"}
-        {...props}
-        ref={ref}
-        accessibilityLabel={
-          typeof accessibilityLabel === "string"
-            ? t(accessibilityLabel)
-            : accessibilityLabel
-        }
-        accessibilityHint={
-          typeof accessibilityHint === "string"
-            ? t(accessibilityHint)
-            : accessibilityHint
-        }
-        style={[style, devanagariStyle]}
-      >
-        {localizedChildren}
-      </NativeText>
-    );
-  });
+      return (
+        <NativeText
+          textBreakStrategy={props.textBreakStrategy ?? "simple"}
+          {...props}
+          ref={ref}
+          accessibilityLabel={
+            typeof accessibilityLabel === "string"
+              ? t(accessibilityLabel)
+              : accessibilityLabel
+          }
+          accessibilityHint={
+            typeof accessibilityHint === "string"
+              ? t(accessibilityHint)
+              : accessibilityHint
+          }
+          style={[style, devanagariStyle]}
+        >
+          {localizedChildren}
+        </NativeText>
+      );
+    },
+  );
 
   const LocalizedTextInput = forwardRef<
     ComponentRef<typeof NativeTextInput>,
@@ -197,10 +199,7 @@ export function createLocalizedComponents(useLanguage: UseLanguageFn) {
     return (
       <View
         accessibilityLabel={t("common:appLanguage")}
-        style={[
-          styles.container,
-          tone === "default" && styles.lightContainer,
-        ]}
+        style={[styles.container, tone === "default" && styles.lightContainer]}
         accessibilityRole="radiogroup"
       >
         {(
@@ -219,9 +218,7 @@ export function createLocalizedComponents(useLanguage: UseLanguageFn) {
               styles.option,
               tone === "default" && styles.lightOption,
               language === value && styles.selected,
-              language === value &&
-                tone === "default" &&
-                styles.lightSelected,
+              language === value && tone === "default" && styles.lightSelected,
             ]}
           >
             <LocalizedText

@@ -1,19 +1,9 @@
-import {
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import {
-  createHash,
-  randomBytes,
-  randomUUID,
-} from 'crypto';
+import { createHash, randomBytes, randomUUID } from 'crypto';
 import { Model, Types } from 'mongoose';
 
-import {
-  RefreshToken,
-  RefreshTokenDocument,
-} from './refresh-token.schema.js';
+import { RefreshToken, RefreshTokenDocument } from './refresh-token.schema.js';
 
 @Injectable()
 export class RefreshTokenService {
@@ -24,7 +14,7 @@ export class RefreshTokenService {
     private readonly refreshTokenModel: Model<RefreshTokenDocument>,
   ) {}
 
-  async create(memberId: string, sessionId?: string) {
+  async create(memberId: string, sessionId?: string, passwordVersion = 0) {
     const rawToken = randomBytes(64).toString('hex');
 
     const currentSessionId = sessionId ?? randomUUID();
@@ -33,12 +23,11 @@ export class RefreshTokenService {
 
     const expiresAt = new Date();
 
-    expiresAt.setDate(
-      expiresAt.getDate() + this.refreshTokenExpiresInDays,
-    );
+    expiresAt.setDate(expiresAt.getDate() + this.refreshTokenExpiresInDays);
 
     await this.refreshTokenModel.create({
       memberId: new Types.ObjectId(memberId),
+      passwordVersion,
       sessionId: currentSessionId,
       tokenHash,
       expiresAt,
@@ -54,30 +43,23 @@ export class RefreshTokenService {
   }
 
   hashToken(token: string): string {
-    return createHash('sha256')
-      .update(token)
-      .digest('hex');
+    return createHash('sha256').update(token).digest('hex');
   }
 
   async validate(token: string) {
     const tokenHash = this.hashToken(token);
 
-    const refreshToken =
-      await this.refreshTokenModel.findOne({
-        tokenHash,
-        revokedAt: null,
-      });
+    const refreshToken = await this.refreshTokenModel.findOne({
+      tokenHash,
+      revokedAt: null,
+    });
 
     if (!refreshToken) {
-      throw new UnauthorizedException(
-        'Invalid refresh token',
-      );
+      throw new UnauthorizedException('Invalid refresh token');
     }
 
     if (refreshToken.expiresAt.getTime() <= Date.now()) {
-      throw new UnauthorizedException(
-        'Refresh token has expired',
-      );
+      throw new UnauthorizedException('Refresh token has expired');
     }
 
     return refreshToken;
@@ -89,12 +71,12 @@ export class RefreshTokenService {
     const newToken = await this.create(
       storedToken.memberId.toString(),
       storedToken.sessionId,
+      storedToken.passwordVersion ?? 0,
     );
 
     storedToken.revokedAt = new Date();
 
-    storedToken.replacedByTokenHash =
-      this.hashToken(newToken.token);
+    storedToken.replacedByTokenHash = this.hashToken(newToken.token);
 
     await storedToken.save();
 
@@ -102,6 +84,7 @@ export class RefreshTokenService {
       refreshToken: newToken.token,
       expiresAt: newToken.expiresAt,
       memberId: storedToken.memberId.toString(),
+      passwordVersion: storedToken.passwordVersion ?? 0,
       sessionId: storedToken.sessionId,
     };
   }
@@ -109,16 +92,13 @@ export class RefreshTokenService {
   async revoke(token: string) {
     const tokenHash = this.hashToken(token);
 
-    const refreshToken =
-      await this.refreshTokenModel.findOne({
-        tokenHash,
-        revokedAt: null,
-      });
+    const refreshToken = await this.refreshTokenModel.findOne({
+      tokenHash,
+      revokedAt: null,
+    });
 
     if (!refreshToken) {
-      throw new UnauthorizedException(
-        'Invalid refresh token',
-      );
+      throw new UnauthorizedException('Invalid refresh token');
     }
 
     refreshToken.revokedAt = new Date();
@@ -148,25 +128,20 @@ export class RefreshTokenService {
     };
   }
 
-  async validateSession(
-  memberId: string,
-  sessionId: string,
-) {
-  const activeSession =
-    await this.refreshTokenModel.findOne({
+  async validateSession(memberId: string, sessionId: string) {
+    const activeSession = await this.refreshTokenModel.findOne({
       memberId: new Types.ObjectId(memberId),
       sessionId,
       revokedAt: null,
       expiresAt: { $gt: new Date() },
     });
 
-  if (!activeSession) {
-    throw new UnauthorizedException(
-      'Session has expired. Please log in again.',
-    );
+    if (!activeSession) {
+      throw new UnauthorizedException(
+        'Session has expired. Please log in again.',
+      );
+    }
+
+    return true;
   }
-
-  return true;
 }
-}
-

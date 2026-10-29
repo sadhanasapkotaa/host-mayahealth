@@ -9,7 +9,7 @@ import {
   PrimaryButton,
   Screen,
 } from "@/components/enrollment-primitives";
-import { Colors, Spacing } from "@/constants/theme";
+import { Colors } from "@/constants/theme";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet } from "react-native";
@@ -21,6 +21,7 @@ export default function AddStaffScreen() {
     <Screen>
       <SafeAreaView style={{ flex: 1 }}>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
@@ -58,11 +59,11 @@ export default function AddStaffScreen() {
   );
 }
 const styles = StyleSheet.create({
-  content: { paddingBottom: 40, gap: Spacing.two },
+  content: { paddingBottom: 40, gap: 16 },
   title: {
     color: Colors.light.textOnNavy,
     fontSize: 30,
-    fontWeight: "800",
+    fontWeight: "700",
     marginTop: 20,
 
     fontFamily: fontFamilies.latin.bold,

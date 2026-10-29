@@ -9,7 +9,7 @@ import {
 } from "@/components/enrollment-primitives";
 import { Colors, radius } from "@/constants/theme";
 import { demoSkipOtp } from "@/lib/demo-mode";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@/components/icon";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -28,6 +28,7 @@ export default function ConsentScreen() {
     <Screen>
       <SafeAreaView style={styles.safe}>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
@@ -160,7 +161,7 @@ const styles = StyleSheet.create({
 
   customerPillText: {
     color: palette.success,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "700",
 
     fontFamily: fontFamilies.latin.bold,
@@ -170,7 +171,7 @@ const styles = StyleSheet.create({
     color: palette.textOnNavy,
     fontSize: 30,
     lineHeight: 39,
-    fontWeight: "800",
+    fontWeight: "700",
     marginTop: 1,
 
     fontFamily: fontFamilies.latin.bold,
@@ -178,8 +179,8 @@ const styles = StyleSheet.create({
 
   body: {
     color: palette.textOnNavy,
-    fontSize: 17,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 24,
 
     fontFamily: fontFamilies.latin.regular,
   },
@@ -194,13 +195,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 15,
     padding: 16,
-    borderRadius: 13,
+    borderRadius: 16,
     backgroundColor: palette.surface,
   },
 
   benefitIcon: {
     width: 54,
     height: 54,
+    flexShrink: 0,
     borderRadius: 27,
     backgroundColor: palette.accentSoft,
     alignItems: "center",
@@ -215,7 +217,7 @@ const styles = StyleSheet.create({
   benefitTitle: {
     color: palette.text,
     fontSize: 15,
-    fontWeight: "800",
+    fontWeight: "700",
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -235,14 +237,14 @@ const styles = StyleSheet.create({
     padding: 16,
     borderWidth: 1,
     borderColor: palette.borderSubtle,
-    borderRadius: 13,
+    borderRadius: 16,
     backgroundColor: palette.surface,
   },
 
   infoText: {
     color: palette.header,
     fontSize: 15,
-    fontWeight: "800",
+    fontWeight: "700",
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -256,7 +258,7 @@ const styles = StyleSheet.create({
   question: {
     color: palette.textOnNavy,
     fontSize: 26,
-    fontWeight: "800",
+    fontWeight: "700",
     marginTop: 2,
 
     fontFamily: fontFamilies.latin.bold,

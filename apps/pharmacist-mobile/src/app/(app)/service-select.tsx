@@ -6,7 +6,7 @@ import {
 import { fontFamilies } from "@mayahealth/theme";
 import { Header, Notice, Screen } from "@/components/enrollment-primitives";
 import { Colors, radius } from "@/constants/theme";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@/components/icon";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -64,6 +64,7 @@ export default function ServiceSelectScreen() {
     <Screen>
       <SafeAreaView style={styles.safe}>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
@@ -123,8 +124,8 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 40, gap: 16 },
   kicker: {
     color: palette.textOnNavy,
-    fontSize: 13,
-    fontWeight: "800",
+    fontSize: 14,
+    fontWeight: "700",
     letterSpacing: 1.4,
     marginTop: 10,
 
@@ -134,7 +135,7 @@ const styles = StyleSheet.create({
     color: palette.textOnNavy,
     fontSize: 30,
     lineHeight: 37,
-    fontWeight: "800",
+    fontWeight: "700",
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -159,6 +160,7 @@ const styles = StyleSheet.create({
   iconWrap: {
     width: 62,
     height: 62,
+    flexShrink: 0,
     borderRadius: radius.xl,
     alignItems: "center",
     justifyContent: "center",
@@ -168,7 +170,7 @@ const styles = StyleSheet.create({
   serviceTitle: {
     color: palette.text,
     fontSize: 20,
-    fontWeight: "800",
+    fontWeight: "700",
     fontFamily: fontFamilies.latin.bold,
   },
   serviceDescription: {

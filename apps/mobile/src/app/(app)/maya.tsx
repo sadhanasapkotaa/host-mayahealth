@@ -1,4 +1,10 @@
-import { LocalizedPressable as Pressable } from "@/components/localized-text";
+import { useTabBarHeight } from "@/hooks/use-tab-bar-height";
+import { useLanguage } from "@/lib/language-context";
+import {
+  LocalizedPressable as Pressable,
+  LocalizedText as Text,
+  LocalizedTextInput as TextInput,
+} from "@/components/localized-text";
 import { semanticColors } from "@mayahealth/theme/tokens";
 import { fontFamilies } from "@mayahealth/theme";
 import { Screen } from "@mayahealth/theme/components";
@@ -12,14 +18,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
-import {
-  LocalizedText as Text,
-  LocalizedTextInput as TextInput,
-} from "@/components/localized-text";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 type Message = { role: "user" | "maya"; text: string };
 const suggestions = [
@@ -29,7 +28,8 @@ const suggestions = [
 ];
 
 export default function MayaScreen() {
-  const bottomInset = useSafeAreaInsets().bottom;
+  const { t } = useLanguage();
+  const tabBarHeight = useTabBarHeight();
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
@@ -102,7 +102,8 @@ export default function MayaScreen() {
                     <Pressable
                       key={item}
                       style={styles.suggestion}
-                      onPress={() => setMessage(item)}
+                      accessibilityRole="button"
+                      onPress={() => setMessage(t(item))}
                     >
                       <Text style={styles.suggestionText}>{item}</Text>
                       <Text style={styles.arrow}>↗</Text>
@@ -159,7 +160,7 @@ export default function MayaScreen() {
               {error ? <Text style={styles.error}>{error}</Text> : null}
             </View>
           </ScrollView>
-          <View style={[styles.composer, { marginBottom: 64 + bottomInset }]}>
+          <View style={[styles.composer, { marginBottom: tabBarHeight }]}>
             <View style={styles.inputWrap}>
               <TextInput
                 value={message}
@@ -172,6 +173,12 @@ export default function MayaScreen() {
                 onSubmitEditing={submit}
               />
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="common:send_message"
+                accessibilityState={{
+                  disabled: !message.trim() || loading,
+                  busy: loading,
+                }}
                 disabled={!message.trim() || loading}
                 onPress={submit}
                 style={[
@@ -197,9 +204,16 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   screen: { flex: 1 },
   scroll: { flex: 1 },
-  content: { padding: spacing.xxl, paddingTop: 24, paddingBottom: 28 },
+  content: {
+    padding: 20,
+    paddingTop: 24,
+    paddingBottom: 28,
+    width: "100%",
+    maxWidth: 800,
+    alignSelf: "center",
+  },
   eyebrow: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
     letterSpacing: 1.8,
     color: colors.textOnNavy,
@@ -215,7 +229,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     marginTop: 7,
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 19,
     color: colors.textOnNavy,
     opacity: 0.78,
@@ -233,7 +247,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   badge: {
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "700",
     letterSpacing: 1.2,
     color: colors.textSecondary,
@@ -276,7 +290,7 @@ const styles = StyleSheet.create({
   suggestionText: {
     maxWidth: 155,
     fontSize: 12,
-    lineHeight: 17,
+    lineHeight: 18,
     fontWeight: "600",
     color: colors.text,
 
@@ -309,7 +323,7 @@ const styles = StyleSheet.create({
   },
   bubbleLabel: {
     marginBottom: 5,
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "700",
     letterSpacing: 1,
     color: colors.textSecondary,
@@ -339,6 +353,9 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.latin.regular,
   },
   composer: {
+    width: "100%",
+    maxWidth: 800,
+    alignSelf: "center",
     paddingHorizontal: spacing.xxl,
     paddingTop: 10,
     paddingBottom: 14,
@@ -359,14 +376,17 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    minHeight: 48,
+    paddingVertical: 12,
     maxHeight: 90,
     color: colors.text,
-    fontSize: 13,
+    fontSize: 16,
+    lineHeight: 24,
     fontFamily: fontFamilies.latin.regular,
   },
   send: {
-    width: 38,
-    height: 38,
+    width: 48,
+    height: 48,
     borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
@@ -380,8 +400,8 @@ const styles = StyleSheet.create({
   },
   disclaimer: {
     marginTop: 8,
-    fontSize: 9,
-    lineHeight: 13,
+    fontSize: 12,
+    lineHeight: 18,
     textAlign: "center",
     color: colors.textOnNavy,
     opacity: 0.78,

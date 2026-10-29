@@ -1,4 +1,5 @@
 export type Member = {
+  memberId?: string;
   mayaId: string;
   fullName: string;
   email: string;
@@ -10,6 +11,7 @@ export type Member = {
   address?: string;
   preferredLanguage?: string;
   bloodGroup?: string;
+  allergiesConfirmed?: boolean;
   allergies?: Array<{ type: "medication" | "food" | "other"; value: string }>;
   avatarUrl?: string;
 };
@@ -20,18 +22,24 @@ export type Session = {
   member: Member;
 };
 
-export type LoginPayload = {
+export type OtpPurpose = "login" | "register";
+export type OtpRequestPayload = {
   phoneNumber: string;
-  password: string;
+  purpose: OtpPurpose;
+  fullName?: string;
 };
 
-export type RegisterPayload = {
-  fullName: string;
-  email: string;
-  password: string;
+export type OtpRequestResponse = {
+  message: string;
+  expiresIn: number;
+  retryAfter: number;
 };
 
-export type RegisterResponse = Member;
+export type OtpVerifyPayload = {
+  purpose: OtpPurpose;
+  phoneNumber: string;
+  otp: string;
+};
 
 export type TokenRefreshResponse = {
   accessToken: string;
@@ -66,19 +74,49 @@ export type HealthRecord = {
   weight?: number;
   diagnosticNotes?: string;
   prescriptionNotes?: string;
+  extractedText?: string;
+  extractionProvider?: string;
+  extractionModel?: string;
 };
 
-export type Rewards = {
+export type ProfileSection =
+  "identity" | "dateOfBirth" | "address" | "bloodGroup" | "allergies";
+export type RewardState = "available" | "pending" | "redeemed" | "expired";
+export type RewardType =
+  | "profile"
+  | "family"
+  | "hospital"
+  | "medication"
+  | "healthCheck"
+  | "pharmacyPurchase"
+  | "redemption";
+export type RewardActivity = {
+  _id: string;
+  type: RewardType | "expiry";
+  title: string;
+  description?: string;
   points: number;
-  tier: string;
-  nextTier: string;
-  nextTierAt: number;
-  activities: Array<{
-    title: string;
-    description: string;
-    points: number;
-    createdAt?: string;
+  state: RewardState;
+  createdAt: string;
+  expiresAt?: string;
+  referenceId?: string;
+  pharmacyId?: string;
+  profileSection?: ProfileSection;
+};
+export type Rewards = {
+  /** Compatibility alias for available points. */
+  points: number;
+  available: number;
+  pending: number;
+  redeemed: number;
+  expired: number;
+  nextExpiry: { points: number; expiresAt: string } | null;
+  profileSections: Array<{
+    section: ProfileSection;
+    completed: boolean;
+    rewarded: boolean;
   }>;
+  activities: RewardActivity[];
 };
 
 export type Medication = {
@@ -119,6 +157,7 @@ export type ProfileUpdate = {
   preferredLanguage?: string;
   bloodGroup?: string;
   allergies?: Member["allergies"];
+  allergiesConfirmed?: boolean;
 };
 
 export type RecordPayload = {
@@ -145,4 +184,63 @@ export type CurrentVitals = VitalsUpdate & {
       { updatedAt: string; source: "customer" | "pharmacist" | "legacy" }
     >
   >;
+};
+
+export type DeliveryAddressInput = {
+  label: string;
+  recipient: string;
+  phone: string;
+  street: string;
+  city: string;
+  landmark: string;
+  instructions: string;
+};
+export type DeliveryAddress = DeliveryAddressInput & { _id: string };
+export type DeliveryAddresses = {
+  addresses: DeliveryAddress[];
+  defaultAddressId: string | null;
+};
+export type DeliveryStatus =
+  | "placed"
+  | "confirmed"
+  | "preparing"
+  | "out-for-delivery"
+  | "delivered"
+  | "cancelled";
+export type DeliveryOrder = {
+  _id: string;
+  pharmacyName: string;
+  items: Array<{ name: string; quantity: number }>;
+  address: DeliveryAddressInput;
+  status: DeliveryStatus;
+  history: Array<{ status: DeliveryStatus; at: string; note: string }>;
+  estimatedDelivery?: string;
+  createdAt: string;
+};
+
+export const DELIVERY_FIELDS = [
+  ["label", "delivery:label"],
+  ["recipient", "delivery:recipient"],
+  ["phone", "delivery:phone"],
+  ["street", "delivery:street"],
+  ["city", "delivery:city"],
+  ["landmark", "delivery:landmark"],
+  ["instructions", "delivery:instructions"],
+] as const;
+export const DELIVERY_STATUS_LABELS: Record<DeliveryStatus, string> = {
+  placed: "delivery:placed",
+  confirmed: "delivery:confirmed",
+  preparing: "delivery:preparing",
+  "out-for-delivery": "delivery:outForDelivery",
+  delivered: "delivery:delivered",
+  cancelled: "delivery:cancelled",
+};
+export const EMPTY_DELIVERY_ADDRESS: DeliveryAddressInput = {
+  label: "",
+  recipient: "",
+  phone: "",
+  street: "",
+  city: "",
+  landmark: "",
+  instructions: "",
 };

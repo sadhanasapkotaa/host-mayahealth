@@ -112,7 +112,12 @@ export default function HealthCheckScreen() {
   return (
     <Screen>
       <SafeAreaView style={styles.safe}>
-        <Modal visible={showHospitals} transparent animationType="fade">
+        <Modal
+          visible={showHospitals}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setShowHospitals(false)}
+        >
           <SafeAreaProvider>
             <SafeAreaView style={styles.modalSafe}>
               <Pressable
@@ -156,12 +161,13 @@ export default function HealthCheckScreen() {
         </Modal>
 
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
           <Header onBack={() => router.back()} />
           {params.memberId ? <VitalsPanel memberId={params.memberId} /> : null}
-          <Text>{"common:measurement_reference"}</Text>
+          <Text style={styles.body}>{"common:measurement_reference"}</Text>
           <Text style={styles.kicker}>
             {"pharmacist-health-check:health_check_649a44"}
           </Text>
@@ -184,7 +190,7 @@ export default function HealthCheckScreen() {
               style={styles.selector}
               onPress={() => setShowHospitals(true)}
             >
-              <View>
+              <View style={{ flex: 1 }}>
                 <Text style={styles.fieldLabel}>
                   {"pharmacist-health-check:hospital_dbb927"}
                 </Text>
@@ -326,8 +332,8 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 40, gap: 16 },
   kicker: {
     color: palette.textOnNavy,
-    fontSize: 13,
-    fontWeight: "800",
+    fontSize: 14,
+    fontWeight: "700",
     letterSpacing: 1.4,
     marginTop: 10,
 
@@ -337,7 +343,7 @@ const styles = StyleSheet.create({
     color: palette.textOnNavy,
     fontSize: 30,
     lineHeight: 37,
-    fontWeight: "800",
+    fontWeight: "700",
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -356,11 +362,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: palette.borderSubtle,
   },
-  row: { flexDirection: "row", gap: 12 },
+  row: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   sectionLabel: {
     color: palette.textSecondary,
-    fontSize: 13,
-    fontWeight: "800",
+    fontSize: 14,
+    fontWeight: "700",
     letterSpacing: 1.1,
 
     fontFamily: fontFamilies.latin.bold,
@@ -368,7 +374,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: palette.text,
     fontSize: 18,
-    fontWeight: "800",
+    fontWeight: "700",
     fontFamily: fontFamilies.latin.bold,
   },
   fieldLabel: {
@@ -435,7 +441,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     color: palette.text,
     fontSize: 22,
-    fontWeight: "800",
+    fontWeight: "700",
     marginBottom: 8,
 
     fontFamily: fontFamilies.latin.bold,

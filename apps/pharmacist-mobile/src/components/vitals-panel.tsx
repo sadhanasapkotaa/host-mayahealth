@@ -4,8 +4,8 @@ import { useFocusEffect } from "expo-router";
 import {
   LocalizedText as Text,
   LocalizedTextInput as TextInput,
-  LocalizedPressable as Pressable,
 } from "@/components/localized-text";
+import { Action, textStyles, uiStyles } from "./ui";
 import { Colors, fontFamilies, radius } from "@mayahealth/theme";
 import {
   VITAL_KEYS,
@@ -137,43 +137,49 @@ export function VitalsPanel({ memberId }: { memberId: string }) {
     <View style={styles.card}>
       <View style={styles.row}>
         <Text style={styles.title}>{"common:vitals"}</Text>
-        <Pressable accessibilityRole="button" onPress={load}>
-          <Text style={styles.action}>{"common:refresh"}</Text>
-        </Pressable>
+        <Action
+          compact
+          variant="secondary"
+          label="common:refresh"
+          onPress={load}
+          disabled={busy}
+        />
       </View>
-      {VITAL_KEYS.map((key) => (
-        <View key={key} style={styles.measurement}>
-          <View style={{ flex: 1 }}>
+      <View style={styles.grid}>
+        {VITAL_KEYS.map((key) => (
+          <View key={key} style={styles.measurement}>
             <Text style={styles.label}>{labels[key]}</Text>
+            <View style={styles.reading}>
+              {draft ? (
+                <TextInput
+                  accessibilityLabel={labels[key]}
+                  style={styles.input}
+                  keyboardType="decimal-pad"
+                  value={draft[key] ?? ""}
+                  editable={!busy}
+                  onChangeText={(value) => {
+                    setDraft({ ...draft, [key]: value });
+                    setDirty(new Set([...dirty, key]));
+                  }}
+                />
+              ) : (
+                <Text style={styles.value}>{vitals[key] ?? "—"}</Text>
+              )}
+              <Text style={styles.meta}>{units[key]}</Text>
+            </View>
             {vitals.metadata?.[key] ? (
-              <View>
-                <Text style={styles.meta}>
-                  {new Date(vitals.metadata[key]!.updatedAt).toLocaleString()}
-                </Text>
+              <View style={{ gap: 2 }}>
                 <Text style={styles.meta}>
                   {sourceLabels[vitals.metadata[key]!.source]}
+                </Text>
+                <Text style={styles.meta}>
+                  {new Date(vitals.metadata[key]!.updatedAt).toLocaleString()}
                 </Text>
               </View>
             ) : null}
           </View>
-          {draft ? (
-            <TextInput
-              accessibilityLabel={labels[key]}
-              style={styles.input}
-              keyboardType="decimal-pad"
-              value={draft[key] ?? ""}
-              editable={!busy}
-              onChangeText={(value) => {
-                setDraft({ ...draft, [key]: value });
-                setDirty(new Set([...dirty, key]));
-              }}
-            />
-          ) : (
-            <Text style={styles.value}>{vitals[key] ?? "—"}</Text>
-          )}
-          <Text style={styles.meta}>{units[key]}</Text>
-        </View>
-      ))}
+        ))}
+      </View>
       {error || loadError ? (
         <Text accessibilityRole="alert" style={styles.error}>
           {error || loadError}
@@ -182,19 +188,24 @@ export function VitalsPanel({ memberId }: { memberId: string }) {
       <View style={styles.row}>
         {draft ? (
           <>
-            <Pressable disabled={busy} onPress={save}>
-              <Text style={styles.action}>
-                {busy ? "common:saving" : "common:save"}
-              </Text>
-            </Pressable>
-            <Pressable disabled={busy} onPress={() => setDraft(null)}>
-              <Text style={styles.action}>{"common:cancel"}</Text>
-            </Pressable>
+            <Action
+              label={busy ? "common:saving" : "common:save"}
+              loading={busy}
+              onPress={save}
+            />
+            <Action
+              variant="secondary"
+              label="common:cancel"
+              disabled={busy}
+              onPress={() => setDraft(null)}
+            />
           </>
         ) : (
-          <Pressable onPress={edit}>
-            <Text style={styles.action}>{"common:edit_vitals"}</Text>
-          </Pressable>
+          <Action
+            variant="secondary"
+            label="common:edit_vitals"
+            onPress={edit}
+          />
         )}
       </View>
     </View>
@@ -211,32 +222,50 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
-    minHeight: 44,
+    minHeight: 48,
   },
-  measurement: { flexDirection: "row", alignItems: "center", gap: 8 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  measurement: {
+    flexBasis: 140,
+    flexGrow: 1,
+    gap: 8,
+    padding: 12,
+    borderRadius: radius.md,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+  },
+  reading: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    gap: 6,
+  },
   title: {
     fontFamily: fontFamilies.latin.semiBold,
     fontSize: 18,
     color: colors.text,
   },
   label: { fontFamily: fontFamilies.latin.medium, color: colors.text },
-  value: { fontFamily: fontFamilies.latin.semiBold, color: colors.text },
+  value: {
+    fontFamily: fontFamilies.latin.semiBold,
+    fontSize: 24,
+    lineHeight: 32,
+    color: colors.text,
+  },
   meta: {
     fontFamily: fontFamilies.latin.regular,
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 18,
     color: colors.textSecondary,
-  },
-  action: {
-    fontFamily: fontFamilies.latin.semiBold,
-    color: colors.primary,
-    paddingVertical: 10,
   },
   input: {
     width: 84,
-    minHeight: 44,
+    minHeight: 48,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.md,
@@ -244,5 +273,5 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontFamily: fontFamilies.latin.regular,
   },
-  error: { color: colors.error, fontFamily: fontFamilies.latin.regular },
+  error: { ...textStyles.body, ...uiStyles.error },
 });

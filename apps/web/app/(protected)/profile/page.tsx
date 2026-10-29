@@ -74,6 +74,9 @@ export default function ProfilePage() {
       value: allergy.value,
     })),
   );
+  const [allergiesConfirmed, setAllergiesConfirmed] = useState(
+    member?.allergiesConfirmed ?? false,
+  );
   const [allergyType, setAllergyType] = useState<AllergyType>("medication");
   const [allergyInput, setAllergyInput] = useState("");
 
@@ -94,6 +97,7 @@ export default function ProfilePage() {
           setAddress(next.address ?? "");
           setBloodGroup(next.bloodGroup ?? "Unknown");
           setAllergies((next.allergies ?? []) as Allergy[]);
+          setAllergiesConfirmed(next.allergiesConfirmed ?? false);
         }
       })
       .catch(() => {
@@ -119,12 +123,14 @@ export default function ProfilePage() {
       return;
     }
     dirty.current = true;
+    setAllergiesConfirmed(false);
     setAllergies([...allergies, { type: allergyType, value }]);
     setAllergyInput("");
   }
 
   function removeAllergy(index: number) {
     dirty.current = true;
+    setAllergiesConfirmed(false);
     setAllergies(allergies.filter((_, i) => i !== index));
   }
 
@@ -142,7 +148,9 @@ export default function ProfilePage() {
         address: string;
         bloodGroup?: string;
         allergies: Allergy[];
+        allergiesConfirmed: boolean;
       } = {
+        allergiesConfirmed,
         allergies,
         fullName: fullName.trim(),
         dateOfBirth: dateOfBirth || null,
@@ -286,8 +294,8 @@ export default function ProfilePage() {
               className="field bg-secondary"
               value={localize(
                 LANGUAGE_LABELS[member?.preferredLanguage || "en"] ||
-                member?.preferredLanguage ||
-                "",
+                  member?.preferredLanguage ||
+                  "",
               )}
               disabled
             />
@@ -320,6 +328,17 @@ export default function ProfilePage() {
 
           <div className="flex flex-col gap-2 text-sm font-medium">
             <LocalizedValue value="web-profile:allergies_276d0e" />
+            <label className="flex items-center gap-2 font-normal">
+              <input
+                type="checkbox"
+                checked={allergiesConfirmed}
+                onChange={(e) => {
+                  setAllergiesConfirmed(e.target.checked);
+                  dirty.current = true;
+                }}
+              />
+              <LocalizedValue value="common:points_confirm_allergies" />
+            </label>
             <div className="flex flex-col gap-3 sm:flex-row">
               <select
                 className="field sm:max-w-[180px]"

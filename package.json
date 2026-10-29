@@ -8,7 +8,6 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "turbo dev",
     "dev:infra": "docker compose up -d",
     "build": "turbo build",
     "lint": "turbo lint",

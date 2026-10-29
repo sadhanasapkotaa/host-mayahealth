@@ -77,7 +77,7 @@ export class StaffAuthService {
     const staff = await this.staffModel.findOneAndUpdate(
       { staffId: user.staffId, isActive: true },
       { $set: { preferredLanguage: dto.preferredLanguage } },
-      { new: true, runValidators: true },
+      { returnDocument: 'after', runValidators: true },
     );
     if (!staff) throw new UnauthorizedException();
     return { preferredLanguage: staff.preferredLanguage };

@@ -11,12 +11,11 @@ import {
 } from '@nestjs/common';
 import { StaffJwtGuard } from '../staff/staff-jwt.guard.js';
 
-import { Request } from 'express';
+import type { Request } from 'express';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 
 import { UpdateProfileDto } from '../auth/dto/update-profile.dto.js';
-import { ChangePasswordDto } from '../auth/dto/change-password.dto.js';
 
 import { MembersService } from './members.service.js';
 import { DemoEnrollmentDto } from './demo-enrollment.dto.js';
@@ -80,18 +79,6 @@ export class MembersController {
     return this.membersService.updateProfile(
       request.user.memberId,
       updateProfileDto,
-    );
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @Post('me/change-password')
-  changePassword(
-    @Req() request: AuthenticatedRequest,
-    @Body() changePasswordDto: ChangePasswordDto,
-  ) {
-    return this.membersService.changePassword(
-      request.user.memberId,
-      changePasswordDto,
     );
   }
 

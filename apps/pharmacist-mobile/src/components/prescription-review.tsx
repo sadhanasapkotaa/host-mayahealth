@@ -5,8 +5,9 @@ import {
 } from "@/components/localized-text";
 import { message as uiMessage } from "@mayahealth/i18n/core";
 import { useLanguage } from "@/lib/language-context";
+import { Action as SharedAction } from "./ui";
 import { reviewColors } from "@mayahealth/theme/tokens";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Image,
   KeyboardAvoidingView,
@@ -111,11 +112,13 @@ export function PrescriptionReviewPanel({ onChange, disabled }: Props) {
   const sentCorrections = useRef(0);
   const sendingCorrections = useRef(false);
   const currentRows = useRef(rows);
-  currentRows.current = rows;
   const currentRequestId = useRef(requestId);
-  currentRequestId.current = requestId;
   const callback = useRef(onChange);
-  callback.current = onChange;
+  useLayoutEffect(() => {
+    currentRows.current = rows;
+    currentRequestId.current = requestId;
+    callback.current = onChange;
+  }, [rows, requestId, onChange]);
   useEffect(
     () => () => {
       controller.current?.abort();
@@ -849,8 +852,8 @@ export function PrescriptionReviewPanel({ onChange, disabled }: Props) {
                   onPress={() => setZoom(false)}
                 />
               </View>
-              <ScrollView horizontal>
-                <ScrollView>
+              <ScrollView keyboardShouldPersistTaps="handled" horizontal>
+                <ScrollView keyboardShouldPersistTaps="handled">
                   <Image
                     source={{ uri }}
                     style={{
@@ -1104,23 +1107,14 @@ function Action({
   primary?: boolean;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
+    <SharedAction
+      label={label}
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled: Boolean(disabled) }}
-      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.action,
-        primary && styles.primaryAction,
-        disabled && styles.disabled,
-        pressed && styles.pressed,
-      ]}
-    >
-      <Text style={[styles.actionLabel, primary && styles.primaryLabel]}>
-        {label}
-      </Text>
-    </Pressable>
+      disabled={disabled}
+      variant={primary ? "primary" : "secondary"}
+      compact
+    />
   );
 }
 
@@ -1146,7 +1140,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 4,
   },
-  rowLinks: { flexDirection: "row", flexWrap: "wrap" },
+  rowLinks: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   heading: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -1172,11 +1166,11 @@ const styles = StyleSheet.create({
     color: reviewColors.textSecondary,
   },
   progress: {
-    fontSize: 13,
+    fontSize: 14,
     color: reviewColors.text,
     fontFamily: fontFamilies.latin.semiBold,
   },
-  note: { fontSize: 13, color: reviewColors.textMuted, lineHeight: 19 },
+  note: { fontSize: 14, color: reviewColors.textMuted, lineHeight: 19 },
   detail: { fontSize: 14, color: reviewColors.textSecondary, lineHeight: 21 },
   details: { flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 4 },
   content: { gap: 12 },
@@ -1203,13 +1197,13 @@ const styles = StyleSheet.create({
     borderBottomColor: reviewColors.border,
   },
   warning: {
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 20,
     fontFamily: fontFamilies.latin.semiBold,
   },
   amberText: {
     color: reviewColors.warning,
-    fontSize: 13,
+    fontSize: 14,
     backgroundColor: reviewColors.warningSurface,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -1228,11 +1222,11 @@ const styles = StyleSheet.create({
   input: {
     borderColor: reviewColors.inputBorder,
     borderWidth: 1,
-    borderRadius: 6,
+    borderRadius: 12,
     padding: 10,
     color: reviewColors.inputText,
     backgroundColor: reviewColors.surface,
-    minHeight: 44,
+    minHeight: 48,
     fontSize: 16,
   },
   quantityRow: {
@@ -1248,22 +1242,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 8,
   },
-  action: {
-    minHeight: 44,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    justifyContent: "center",
-    borderRadius: 6,
-  },
-  actionLabel: {
-    color: reviewColors.text,
-    fontSize: 14,
-    fontFamily: fontFamilies.latin.semiBold,
-  },
-  primaryAction: { backgroundColor: reviewColors.text },
-  primaryLabel: { color: reviewColors.surface },
-  disabled: { opacity: 0.45 },
-  pressed: { opacity: 0.7 },
+  disabled: { opacity: 0.5 },
+  pressed: { opacity: 0.76 },
   capture: { gap: 10, paddingVertical: 8 },
   backdrop: {
     flex: 1,

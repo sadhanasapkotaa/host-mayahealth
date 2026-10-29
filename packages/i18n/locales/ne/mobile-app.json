@@ -15,8 +15,9 @@
   "medicines_3e833b": "औषधिहरू",
   "allergies_276d0e": "एलर्जीहरू",
   "recent_activity_72d561": "हालैका गतिविधि",
-  "value_records_26f499": "{v0, plural, one {# अभिलेख} other {# अभिलेखहरू}}",
+  "value_records_26f499": "{v0} अभिलेखहरू",
   "health_record_a9637a": "स्वास्थ्य अभिलेख",
   "your_recent_health_activity_will_appear_here_d9b8e7": "तपाईंका हालैका स्वास्थ्य गतिविधि यहाँ देखिनेछन्।",
-  "show_this_code_to_securely_identify_your_mayahealth_profile_ddc970": "आफ्नो MayaHealth प्रोफाइल सुरक्षित रूपमा पहिचान गर्न यो कोड देखाउनुहोस्।"
+  "show_this_code_to_securely_identify_your_mayahealth_profile_ddc970": "आफ्नो MayaHealth प्रोफाइल सुरक्षित रूपमा पहिचान गर्न यो कोड देखाउनुहोस्।",
+  "value_record": "{v0} अभिलेख"
 }

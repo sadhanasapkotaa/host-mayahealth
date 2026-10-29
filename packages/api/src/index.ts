@@ -24,8 +24,7 @@ function hostFromUrl(value?: string | null): string | null {
 export function resolveApiBaseUrl(explicitOverride?: string): string {
   const explicit =
     explicitOverride ||
-    process.env.EXPO_PUBLIC_API_BASE_URL ||
-    process.env.EXPO_PUBLIC_API_URL;
+    process.env.EXPO_PUBLIC_API_BASE_URL;
   if (explicit) return explicit.replace(/\/+$/, "");
 
   const host =
@@ -58,6 +57,8 @@ export const queryKeys = {
       ["customer", memberId, "health-overview"] as const,
   },
   pharmacist: {
+    dashboardActivity: (staffId: string) =>
+      ["pharmacist", staffId, "dashboard-activity"] as const,
     dashboardStats: (staffId: string) =>
       ["pharmacist", staffId, "dashboard-stats"] as const,
   },

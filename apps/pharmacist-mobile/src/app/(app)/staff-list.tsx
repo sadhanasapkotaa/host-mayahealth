@@ -2,7 +2,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LocalizedText as Text } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import { Header, Screen } from "@/components/enrollment-primitives";
-import { Colors, Spacing } from "@/constants/theme";
+import { Colors } from "@/constants/theme";
 import { useRouter } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 export default function StaffListScreen() {
@@ -11,6 +11,7 @@ export default function StaffListScreen() {
     <Screen>
       <SafeAreaView style={{ flex: 1 }}>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
@@ -35,11 +36,11 @@ export default function StaffListScreen() {
   );
 }
 const styles = StyleSheet.create({
-  content: { paddingBottom: 40, gap: Spacing.two },
+  content: { paddingBottom: 40, gap: 16 },
   title: {
     color: Colors.light.textOnNavy,
     fontSize: 30,
-    fontWeight: "800",
+    fontWeight: "700",
     marginTop: 20,
 
     fontFamily: fontFamilies.latin.bold,
@@ -54,14 +55,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.light.border,
     backgroundColor: Colors.light.surface,
-    borderRadius: 18,
+    borderRadius: 16,
     padding: 20,
     marginTop: 12,
   },
   name: {
     color: Colors.light.text,
     fontSize: 18,
-    fontWeight: "800",
+    fontWeight: "700",
     fontFamily: fontFamilies.latin.bold,
   },
   meta: {

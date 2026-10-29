@@ -111,7 +111,7 @@ export class PrescriptionService {
         $inc: { count: 1 },
         $setOnInsert: { expiresAt: new Date(Date.now() + ttl) },
       },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: 'after' },
     );
     if (counter.count > maximum) throw new HttpException('RATE_LIMITED', 429);
   }

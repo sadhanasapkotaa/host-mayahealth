@@ -25,6 +25,8 @@
 
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
+Customers sign in with phone number and password; SMS verification is used for registration, first-time password setup and password reset. See [customer SMS setup and API contract](docs/customer-sms-otp.md).
+
 ## Project setup
 
 ```bash
@@ -32,6 +34,14 @@ $ pnpm install
 ```
 
 ## Compile and run the project
+
+With Docker running and this directory's `.env` configured, run from `apps/api`:
+
+```bash
+pnpm run dev
+```
+
+This starts MongoDB using the repository's Docker Compose configuration, then starts the API in watch mode. Existing database data is preserved. MongoDB stays running after you stop the API with `Ctrl+C`. If Docker startup fails, the API does not start. Redis and frontends are started separately.
 
 ```bash
 # development

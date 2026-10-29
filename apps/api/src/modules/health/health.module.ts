@@ -1,3 +1,6 @@
+import { DeliveryBookSchema, DeliveryOrderSchema } from './delivery.schema.js';
+import { DeliveryService } from './delivery.service.js';
+import { DeliveryController } from './delivery.controller.js';
 import {
   MemberPrescriptionController,
   MemberPrescriptionLimitGuard,
@@ -8,6 +11,8 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { PassportModule } from '@nestjs/passport';
 
+import { ReportController } from './report.controller.js';
+import { ReportService } from './report.service.js';
 import { HealthController } from './health.controller.js';
 import { HealthService } from './health.service.js';
 import { MedicationOcrService } from './medication-ocr.service.js';
@@ -49,6 +54,8 @@ import { IdentityModule } from '../identity/identity.module.js';
     IdentityModule,
 
     MongooseModule.forFeature([
+      { name: 'DeliveryBook', schema: DeliveryBookSchema },
+      { name: 'DeliveryOrder', schema: DeliveryOrderSchema },
       { name: 'Visit', schema: VisitSchema },
       { name: 'PrescriptionCatalog', schema: CatalogSchema },
       { name: 'PrescriptionDraft', schema: ExtractionDraftSchema },
@@ -82,17 +89,21 @@ import { IdentityModule } from '../identity/identity.module.js';
   ],
 
   controllers: [
+    DeliveryController,
     HealthController,
+    ReportController,
     PrescriptionController,
     MemberPrescriptionController,
   ],
 
   providers: [
+    DeliveryService,
     PrescriptionService,
     PrescriptionCatalogService,
     PrescriptionLimitGuard,
     MemberPrescriptionLimitGuard,
     HealthService,
+    ReportService,
     VisitService,
     MedicationOcrService,
   ],

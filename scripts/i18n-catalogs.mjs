@@ -19,6 +19,7 @@ function walk(directory) {
 }
 walk(path.join(root, 'apps'));
 walk(path.join(root, 'packages/i18n/src'));
+walk(path.join(root, 'packages/types/src'));
 const source = sources.join('\n');
 const review = {};
 const imports = [];

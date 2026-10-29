@@ -6,7 +6,7 @@ Requires Node.js 22, pnpm 10 and Docker Compose.
 
 ```powershell
 pnpm install
-docker compose up -d
+docker compose up -d mongodb
 ```
 
 Create missing app env files from their `.env.example` files. Keep existing populated files. Configure server credentials only in `apps/api/.env`.
@@ -18,11 +18,37 @@ Create missing app env files from their `.env.example` files. Keep existing popu
 | `apps/mobile`            | Customer Expo app                                          | Metro port 8082 |
 | `apps/web`               | Customer Next.js app                                       | port 3000       |
 
+Start each server manually from its app directory in a separate terminal. Normally, run the API and only the frontend you are working on to keep RAM usage lower. There is no root `pnpm dev` command.
+
+Run these commands from the repository root in each terminal:
+
 ```powershell
+# API
+cd apps/api
 pnpm dev
 ```
 
-API and seed scripts use `apps/api/.env`. Docker exposes MongoDB at `mongodb://127.0.0.1:27017/mayahealth`. Compose preserves data in a named volume. Redis also runs in Compose but currently has no application env configuration.
+```powershell
+# Customer mobile
+cd apps/mobile
+pnpm dev
+```
+
+```powershell
+# Pharmacist mobile
+cd apps/pharmacist-mobile
+pnpm dev
+```
+
+```powershell
+# Web
+cd apps/web
+pnpm dev
+```
+
+Press `Ctrl+C` in a server's terminal to stop it.
+
+API and seed scripts use `apps/api/.env`. Docker exposes MongoDB at `mongodb://127.0.0.1:27017/mayahealth`. Compose preserves data in a named volume. Redis currently has no application env configuration; start it only if needed with `docker compose up -d redis` from the repository root. The root `pnpm dev:infra` command starts both MongoDB and Redis.
 
 ## Environment files
 
@@ -45,10 +71,10 @@ pnpm --filter api seed:local-customer
 
 Seed defaults:
 
-| Account  | Identifier                                | Password             |
-| -------- | ----------------------------------------- | -------------------- |
-| Staff    | `maya-pharma-01`                          | `MayaLocal-2026!`    |
-| Customer | `MAYA-LOCAL-CUSTOMER`, phone `9800000001` | `MayaCustomer-2026!` |
+| Account  | Identifier                                               | Sign-in method                                                    |
+| -------- | -------------------------------------------------------- | ----------------------------------------------------------------- |
+| Staff    | `maya-pharma-01`                                         | `MayaLocal-2026!`                                                 |
+| Customer | `MAYA-LOCAL-CUSTOMER`, phone from `LOCAL_CUSTOMER_PHONE` | SMS verification for login and registration |
 
 Optional `LOCAL_PHARMACIST_*` and `LOCAL_CUSTOMER_*` overrides belong in `apps/api/.env`. These accounts are local demo fixtures.
 
@@ -69,3 +95,11 @@ Detailed setup: [prescription workflow](apps/pharmacist-mobile/PRESCRIPTIONS.md)
 Customer web/mobile Health Records and pharmacist customer lookup use the same `Member.currentVitals` snapshot. Visible vitals screens refresh every 15 seconds. Edits update only changed measurements; both blood pressure values must be supplied together. Direct edits do not create history or award screening points.
 
 For existing databases, run `pnpm --filter api backfill:current-vitals --dry-run`, then `pnpm --filter api backfill:current-vitals`. The backfill only initializes missing measurements from valid enrollment/screening data and can be run repeatedly. Existing medical records remain intact.
+
+### Report text uploads
+
+Members can upload PDF, JPEG, or PNG reports from web/mobile health records (10 MB, up to 20 PDF pages). `POST /health/reports/extract` accepts multipart `file`, UUID `clientRequestId`, and `sampleKind=synthetic`, then returns the saved health record. MongoDB `medical_records` stores `extractedText` and extraction provenance; source files are processed in memory and are never stored by the API. Mobile picker cache copies are removed after each attempt.
+
+Report extraction shares `PRESCRIPTION_ENABLED`, `GEMINI_API_KEY`, `GEMINI_PRESCRIPTION_MODEL`, and the existing prescription upload/rate limits. Enable extraction using the existing prescription configuration above; synthetic samples only. Digital PDFs with a complete text layer are read locally; scanned/image-containing PDFs and photos use Gemini. Empty, failed, and truncated extractions create no record. Retry an upload with the same request ID and bytes to return the saved record without duplicates; the record schema declares a unique member/request index. `GET /health/records` includes the saved text for display and search. No review UI, clinical interpretation, original-file retrieval, or file hosting is included.
+
+Deployment note: the API currently includes Vercel configuration. Vercel Functions impose a [4.5 MB request-body limit](https://vercel.com/docs/functions/limitations), including multipart overhead, so the 10 MB application limit applies when hosting the API on a server that accepts that size. Larger uploads cannot reach this endpoint on Vercel without a future upload architecture change.

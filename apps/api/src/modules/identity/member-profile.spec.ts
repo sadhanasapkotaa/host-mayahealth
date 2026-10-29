@@ -32,7 +32,8 @@ function setup() {
     service: new MembersService(
       {} as never,
       model as never,
-      { award: async () => {} } as never,
+      { evaluateProfile: async () => {} } as never,
+      {} as never,
     ),
   };
 }
@@ -43,7 +44,9 @@ describe('editable Maya card profile', () => {
     });
     jest.setSystemTime(new Date('2026-10-05T06:00:00Z'));
   });
-  afterAll(() => { jest.useRealTimers(); });
+  afterAll(() => {
+    jest.useRealTimers();
+  });
   it('returns saved profile details, contact phone fallback and excludes secrets', async () => {
     const { service, member } = setup();
     member.passwordHash = 'secret';
@@ -127,6 +130,19 @@ describe('editable Maya card profile', () => {
     expect(model.findByIdAndUpdate.mock.calls[0][1].$set).toEqual({
       preferredLanguage: 'ne',
     });
+  });
+  it('requires explicit confirmation of an allergy list, including none', async () => {
+    const { service, member } = setup();
+    await service.updateProfile(id, { allergies: [] });
+    expect(member.allergiesConfirmedAt).toBeNull();
+    await service.updateProfile(id, {
+      allergies: [],
+      allergiesConfirmed: true,
+    });
+    expect(member.allergiesConfirmedAt).toBeInstanceOf(Date);
+    expect(memberProfile(member).allergiesConfirmed).toBe(true);
+    await service.updateProfile(id, { allergiesConfirmed: false });
+    expect(memberProfile(member).allergiesConfirmed).toBe(false);
   });
   it('reports missing members', async () => {
     const { service, model } = setup();

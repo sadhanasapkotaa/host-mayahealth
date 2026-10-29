@@ -1,3 +1,5 @@
+import { validateOtpEnvironment } from './otp.config.js';
+
 const models = [
   'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
@@ -37,6 +39,7 @@ export function validateEnvironment(env: Record<string, unknown>) {
   };
   return {
     ...env,
+    ...validateOtpEnvironment(env),
     PRESCRIPTION_ENABLED: enabled,
     GEMINI_PRESCRIPTION_MODEL: env.GEMINI_PRESCRIPTION_MODEL ?? models[0],
     PRESCRIPTION_MODE: env.PRESCRIPTION_MODE ?? 'synthetic',

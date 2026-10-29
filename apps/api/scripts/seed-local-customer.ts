@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
-import * as bcrypt from 'bcrypt';
+import { normalizePhone, maskPhone } from '@mayahealth/types/phone';
 import { config } from 'dotenv';
 
 const filename = fileURLToPath(import.meta.url);
@@ -11,14 +11,16 @@ config({ path: path.resolve(dirname, '../.env') });
 const mongoUri =
   process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/mayahealth';
 const mayaId = process.env.LOCAL_CUSTOMER_MAYA_ID ?? 'MAYA-LOCAL-CUSTOMER';
-const phoneNumber = process.env.LOCAL_CUSTOMER_PHONE ?? '9800000001';
-const password = process.env.LOCAL_CUSTOMER_PASSWORD ?? 'MayaCustomer-2026!';
+const phoneNumber = normalizePhone(
+  process.env.LOCAL_CUSTOMER_PHONE ?? '9800000001',
+);
+if (!phoneNumber)
+  throw new Error('LOCAL_CUSTOMER_PHONE must be a Nepal mobile number');
 const fullName = process.env.LOCAL_CUSTOMER_NAME ?? 'Local Customer';
 
 async function main() {
   await mongoose.connect(mongoUri);
 
-  const passwordHash = await bcrypt.hash(password, 12);
   const now = new Date();
 
   await mongoose.connection.collection('members').updateOne(
@@ -28,7 +30,6 @@ async function main() {
         mayaId,
         fullName,
         phone_number: phoneNumber,
-        passwordHash,
         preferredLanguage: 'en',
         isActive: true,
         familyStatus: 'active',
@@ -36,6 +37,7 @@ async function main() {
       },
       $setOnInsert: {
         createdAt: now,
+        phoneVerified: false,
         allergies: [],
       },
     },
@@ -49,35 +51,34 @@ async function main() {
     [0, 'Synthetic demo medicine A', '10 mg'],
     [1, 'Synthetic demo medicine B', '20 mg'],
   ] as const) {
-    await mongoose.connection
-      .collection('medicines')
-      .updateOne(
-        {
+    await mongoose.connection.collection('medicines').updateOne(
+      {
+        memberId: member!._id,
+        syntheticFixtureId: `local-customer-${index}`,
+      },
+      {
+        $setOnInsert: {
           memberId: member!._id,
           syntheticFixtureId: `local-customer-${index}`,
+          name,
+          dosage,
+          form: 'tablet',
+          status: 'active',
+          times: [],
+          notes: 'Synthetic demo fixture; not patient data.',
+          createdAt: now,
         },
-        {
-          $setOnInsert: {
-            memberId: member!._id,
-            syntheticFixtureId: `local-customer-${index}`,
-            name,
-            dosage,
-            form: 'tablet',
-            status: 'active',
-            times: [],
-            notes: 'Synthetic demo fixture; not patient data.',
-            createdAt: now,
-          },
-        },
-        { upsert: true },
-      );
+      },
+      { upsert: true },
+    );
   }
 
   console.log('Local customer ready');
-  console.log(`MongoDB: ${mongoUri}`);
   console.log(`Maya ID: ${mayaId}`);
-  console.log(`Phone: ${phoneNumber}`);
-  console.log(`Password: ${password}`);
+  console.log(`Phone: ${maskPhone(phoneNumber)}`);
+  console.log(
+    'Sign in through the UI with an SMS code sent to LOCAL_CUSTOMER_PHONE.',
+  );
 }
 
 try {

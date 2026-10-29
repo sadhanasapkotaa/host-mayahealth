@@ -14,5 +14,6 @@
   "value_value_1a640e": "{v0} · {v1}",
   "no_new_enrollments_today_8009f8": "आज नयाँ दर्ता छैन।",
   "customers_today_value_990142": "आजका ग्राहक ({v0})",
-  "no_customers_recorded_today_a2ecca": "आज कुनै ग्राहक रेकर्ड गरिएको छैन।"
+  "no_customers_recorded_today_a2ecca": "आज कुनै ग्राहक रेकर्ड गरिएको छैन।",
+  "retry": "फेरि प्रयास गर्नुहोस्"
 }

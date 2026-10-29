@@ -1,7 +1,7 @@
+import { SectionHeading, Status } from "@/components/ui";
 import { VitalsPanel } from "@/components/vitals-panel";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import {
   PortalPage,
@@ -12,7 +12,6 @@ import {
 import {
   LocalizedText as Text,
   LocalizedPressable as Pressable,
-  LocalizedTextInput as TextInput,
 } from "@/components/localized-text";
 import { api } from "@/lib/api/client";
 import { getSession, saveSession, clearSession } from "@/lib/auth-storage";
@@ -30,76 +29,54 @@ const allergyLabels = {
 } as const;
 const getProfile = () =>
   api.get<Member>("/members/me").then((response) => response.data);
-function PasswordField({
-  label,
-  value,
-  onChangeText,
-}: {
-  label: string;
-  value: string;
-  onChangeText: (value: string) => void;
-}) {
-  const [visible, setVisible] = useState(false);
-  return (
-    <View style={{ gap: 6 }}>
-      <Text style={s.label}>{label}</Text>
-      <View style={s.row}>
-        <TextInput
-          accessibilityLabel={label}
-          style={[s.input, { flex: 1 }]}
-          secureTextEntry={!visible}
-          autoCapitalize="none"
-          value={value}
-          onChangeText={onChangeText}
-        />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={
-            visible ? "common:hide_password" : "common:show_password"
-          }
-          onPress={() => setVisible(!visible)}
-          style={{ padding: 12, minHeight: 44, minWidth: 44 }}
-        >
-          <Ionicons
-            name={visible ? "eye-off-outline" : "eye-outline"}
-            size={22}
-            color={colors.text}
-          />
-        </Pressable>
-      </View>
-    </View>
-  );
-}
 export default function SettingsScreen() {
   const profile = useCustomerQuery("profile", getProfile);
   const { language, setLanguage } = useLanguage();
-  const [name, setName] = useState("");
-  const [dateOfBirth, setDateOfBirth] = useState("");
-  const [phone, setPhone] = useState("");
-  const [address, setAddress] = useState("");
-  const [bloodGroup, setBloodGroup] = useState("Unknown");
-  const [allergies, setAllergies] = useState<NonNullable<Member["allergies"]>>(
-    [],
-  );
+  const [draft, setDraft] = useState<{
+    name: string;
+    dateOfBirth: string;
+    phone: string;
+    address: string;
+    bloodGroup: string;
+    allergies: NonNullable<Member["allergies"]>;
+    allergiesConfirmed: boolean;
+  } | null>(null);
+  const fields = draft ?? {
+    name: profile.data?.fullName ?? "",
+    dateOfBirth: profile.data?.dateOfBirth ?? profile.data?.dob ?? "",
+    phone: profile.data?.phone ?? "",
+    address: profile.data?.address ?? "",
+    bloodGroup: profile.data?.bloodGroup ?? "Unknown",
+    allergies: profile.data?.allergies ?? [],
+    allergiesConfirmed: profile.data?.allergiesConfirmed ?? false,
+  };
+  const {
+    name,
+    dateOfBirth,
+    phone,
+    address,
+    bloodGroup,
+    allergies,
+    allergiesConfirmed,
+  } = fields;
+  function edit(patch: Partial<typeof fields>) {
+    setDraft((previous) => ({ ...fields, ...previous, ...patch }));
+  }
+  const setName = (name: string) => edit({ name });
+  const setDateOfBirth = (dateOfBirth: string) => edit({ dateOfBirth });
+  const setPhone = (phone: string) => edit({ phone });
+  const setAddress = (address: string) => edit({ address });
+  const setBloodGroup = (bloodGroup: string) => edit({ bloodGroup });
+  const setAllergies = (allergies: NonNullable<Member["allergies"]>) =>
+    edit({ allergies });
+  const setAllergiesConfirmed = (allergiesConfirmed: boolean) =>
+    edit({ allergiesConfirmed });
   const [allergy, setAllergy] = useState("");
   const [type, setType] = useState<"medication" | "food" | "other">(
     "medication",
   );
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [dirty, setDirty] = useState(false);
-  useEffect(() => {
-    if (profile.data && !dirty) {
-      setName(profile.data.fullName);
-      setDateOfBirth(profile.data.dateOfBirth ?? profile.data.dob ?? "");
-      setPhone(profile.data.phone ?? "");
-      setAddress(profile.data.address ?? "");
-      setBloodGroup(profile.data.bloodGroup ?? "Unknown");
-      setAllergies(profile.data.allergies ?? []);
-    }
-  }, [profile.data, dirty]);
   async function persistMember(member: Member) {
     const session = await getSession();
     if (session) {
@@ -119,10 +96,11 @@ export default function SettingsScreen() {
         address,
         bloodGroup,
         allergies,
+        allergiesConfirmed,
         preferredLanguage: language,
       });
       await persistMember(member);
-      setDirty(false);
+      setDraft(null);
       await refreshCustomerData();
       setMessage("common:saved");
     } catch {
@@ -140,23 +118,6 @@ export default function SettingsScreen() {
       customerSessionStore.getState().clear();
       queryClient.clear();
       router.replace("/(auth)/login");
-    }
-  }
-  async function changePassword() {
-    if (!currentPassword || newPassword.length < 8) return;
-    setBusy(true);
-    try {
-      await api.post("/members/me/change-password", {
-        currentPassword,
-        newPassword,
-      });
-      setCurrentPassword("");
-      setNewPassword("");
-      setMessage("common:saved");
-    } catch {
-      setMessage("common:retry_error");
-    } finally {
-      setBusy(false);
     }
   }
   function deactivate() {
@@ -181,12 +142,15 @@ export default function SettingsScreen() {
     );
   }
   return (
-    <PortalPage title="common:settings">
-      <Action label="common:back" onPress={() => router.back()} />
+    <PortalPage title="common:settings" onBack={() => router.back()}>
       {message || profile.isError ? (
-        <Text style={s.error}>{message || "common:retry_error"}</Text>
+        <Status
+          label={message || "common:retry_error"}
+          error={message !== "common:saved"}
+        />
       ) : null}
       <View style={s.card}>
+        <SectionHeading>{"common:personal_details"}</SectionHeading>
         <Text style={s.muted}>
           {profile.data?.mayaId} · {profile.data?.email}
         </Text>
@@ -195,7 +159,6 @@ export default function SettingsScreen() {
           value={name}
           onChangeText={(value) => {
             setName(value);
-            setDirty(true);
           }}
         />
         <Input
@@ -204,7 +167,6 @@ export default function SettingsScreen() {
           disabled={busy}
           onChangeText={(value) => {
             setDateOfBirth(value);
-            setDirty(true);
           }}
         />
         <Text style={s.label}>
@@ -217,7 +179,6 @@ export default function SettingsScreen() {
           disabled={busy}
           onChangeText={(value) => {
             setPhone(value);
-            setDirty(true);
           }}
         />
         <Input
@@ -226,13 +187,27 @@ export default function SettingsScreen() {
           disabled={busy}
           onChangeText={(value) => {
             setAddress(value);
-            setDirty(true);
           }}
         />
+      </View>
+      <View style={s.card}>
+        <SectionHeading>{"common:preferences"}</SectionHeading>
         <Text style={s.label}>{"common:language"}</Text>
         <View style={s.row}>
-          <Action label="common:english" onPress={() => setLanguage("en")} />
-          <Action label="common:nepali" onPress={() => setLanguage("ne")} />
+          <Action
+            variant={language === "en" ? "primary" : "secondary"}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: language === "en" }}
+            label="common:english"
+            onPress={() => setLanguage("en")}
+          />
+          <Action
+            variant={language === "ne" ? "primary" : "secondary"}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: language === "ne" }}
+            label="common:nepali"
+            onPress={() => setLanguage("ne")}
+          />
         </View>
         <Text style={s.label}>{"common:blood_group"}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -244,13 +219,13 @@ export default function SettingsScreen() {
                 accessibilityState={{ selected: bloodGroup === group }}
                 onPress={() => {
                   setBloodGroup(group);
-                  setDirty(true);
                 }}
                 style={[
                   s.input,
                   bloodGroup === group && {
                     borderColor: colors.primary,
                     borderWidth: 2,
+                    backgroundColor: colors.accentSoft,
                   },
                 ]}
               >
@@ -259,7 +234,22 @@ export default function SettingsScreen() {
             ),
           )}
         </View>
-        <Text style={s.label}>{"common:allergies"}</Text>
+      </View>
+      <View style={s.card}>
+        <SectionHeading>{"common:allergies"}</SectionHeading>
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: allergiesConfirmed }}
+          onPress={() => {
+            setAllergiesConfirmed(!allergiesConfirmed);
+          }}
+          style={s.input}
+        >
+          <Text>
+            {allergiesConfirmed ? "☑" : "☐"}{" "}
+            <Text>{"common:points_confirm_allergies"}</Text>
+          </Text>
+        </Pressable>
         {allergies.map((item, i) => (
           <View key={`${item.type}:${item.value}`} style={s.row}>
             <View style={{ flex: 1 }}>
@@ -267,10 +257,11 @@ export default function SettingsScreen() {
               <Text>{item.value}</Text>
             </View>
             <Action
+              variant="destructive"
               label="common:delete"
               onPress={() => {
+                setAllergiesConfirmed(false);
                 setAllergies(allergies.filter((_, index) => index !== i));
-                setDirty(true);
               }}
             />
           </View>
@@ -287,6 +278,7 @@ export default function SettingsScreen() {
                 type === value && {
                   borderColor: colors.primary,
                   borderWidth: 2,
+                  backgroundColor: colors.accentSoft,
                 },
               ]}
             >
@@ -311,38 +303,33 @@ export default function SettingsScreen() {
                   item.value.toLowerCase() === value.toLowerCase(),
               )
             ) {
+              setAllergiesConfirmed(false);
               setAllergies([...allergies, { type, value }]);
-              setDirty(true);
               setAllergy("");
             }
           }}
         />
-        <Action
-          label={busy ? "common:saving" : "common:save"}
-          disabled={busy || !profile.data}
-          onPress={save}
-        />
       </View>
+      <Action
+        label={busy ? "common:saving" : "common:save"}
+        loading={busy}
+        disabled={busy || !profile.data}
+        onPress={save}
+      />
       <VitalsPanel />
-      <View style={s.card}>
-        <PasswordField
-          label="common:current_password"
-          value={currentPassword}
-          onChangeText={setCurrentPassword}
-        />
-        <PasswordField
-          label="common:new_password"
-          value={newPassword}
-          onChangeText={setNewPassword}
-        />
-        <Action
-          label="common:change_password"
-          disabled={busy || !currentPassword || newPassword.length < 8}
-          onPress={changePassword}
-        />
-      </View>
-      <Action label="common:logout" onPress={signOut} disabled={busy} />
-      <Action label="common:deactivate" onPress={deactivate} disabled={busy} />
+      <SectionHeading>{"common:account_actions"}</SectionHeading>
+      <Action
+        variant="secondary"
+        label="common:logout"
+        onPress={signOut}
+        disabled={busy}
+      />
+      <Action
+        variant="destructive"
+        label="common:deactivate"
+        onPress={deactivate}
+        disabled={busy}
+      />
     </PortalPage>
   );
 }

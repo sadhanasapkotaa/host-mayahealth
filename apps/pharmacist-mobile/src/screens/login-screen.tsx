@@ -1,4 +1,11 @@
-import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Image,
+  StyleSheet,
+  View,
+} from "react-native";
 import { LocalizedText as Text } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import { ApiResponseError } from "@mayahealth/api";
@@ -11,7 +18,6 @@ import {
 import { Colors, Spacing } from "@/constants/theme";
 import { useAuth } from "@/lib/auth-context";
 import { useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LanguageToggle } from "@/components/language-toggle";
 import { whiteLogo } from "@mayahealth/brand-assets";
@@ -76,7 +82,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
   };
 
   return (
-    <Screen>
+    <Screen keyboardAvoiding={false}>
       <SafeAreaView style={styles.safe}>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
@@ -96,14 +102,6 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
                 resizeMode="contain"
                 accessibilityLabel="pharmacist-login-screen:maya_pharmacy_remembers_you_521db6"
               />
-              <Text style={styles.title}>
-                {"pharmacist-login-screen:serve_members_faster_95cd6f"}
-              </Text>
-              <Text style={styles.body}>
-                {
-                  "pharmacist-login-screen:sign_in_to_look_up_a_customer_enroll_a_new_member_and_record_toda_e20544"
-                }
-              </Text>
 
               <View style={styles.form}>
                 <Field
@@ -142,7 +140,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
                       : "pharmacist-login-screen:sign_in_to_pharmacy_952e5c"
                   }
                   onPress={handleLogin}
-                  disabled={loading}
+                  loading={loading}
                 />
               </View>
             </View>
@@ -160,7 +158,8 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.five,
   },
   logo: {
-    width: 350,
+    width: "100%",
+    maxWidth: 350,
     height: 130,
     alignSelf: "center",
     marginBottom: Spacing.five,

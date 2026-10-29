@@ -20,7 +20,7 @@ describe('demo enrollment', () => {
       create: jest.fn<(value: Record<string, unknown>) => Promise<object>>()
         .mockImplementation(async (value) => ({ ...value, _id: 'member-a' })),
     };
-    return { model, service: new MembersService(config as never, model as never, {} as never) };
+    return { model, service: new MembersService(config as never, model as never, {} as never, {} as never) };
   }
 
   it.each(['1234567890', '0000000000', '9812345678', '+977 1234567890'])

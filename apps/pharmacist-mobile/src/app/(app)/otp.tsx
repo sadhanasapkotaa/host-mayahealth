@@ -7,7 +7,7 @@ import {
   PrimaryButton,
   Screen,
 } from "@/components/enrollment-primitives";
-import { Colors, Spacing } from "@/constants/theme";
+import { Colors } from "@/constants/theme";
 import { demoSkipOtp } from "@/lib/demo-mode";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
@@ -49,6 +49,7 @@ export default function OtpScreen() {
     <Screen>
       <SafeAreaView style={styles.safe}>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
@@ -100,13 +101,13 @@ const styles = StyleSheet.create({
 
   content: {
     paddingBottom: 40,
-    gap: Spacing.two,
+    gap: 16,
   },
 
   kicker: {
     color: palette.textOnNavy,
-    fontSize: 13,
-    fontWeight: "800",
+    fontSize: 14,
+    fontWeight: "700",
     letterSpacing: 1,
     marginTop: 22,
 
@@ -117,7 +118,7 @@ const styles = StyleSheet.create({
     color: palette.textOnNavy,
     fontSize: 30,
     lineHeight: 36,
-    fontWeight: "800",
+    fontWeight: "700",
 
     fontFamily: fontFamilies.latin.bold,
   },

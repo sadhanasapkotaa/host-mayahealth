@@ -1,5 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
+import { isControlMember } from '../rewards/points-policy.js';
+import { normalizePhone } from '../../common/phone.util.js';
 
 export type MemberDocument = HydratedDocument<Member>;
 
@@ -38,6 +40,23 @@ export class Member {
   @Prop({ unique: true, sparse: true })
   enrollmentRequestId?: string;
 
+  @Prop({
+    immutable: true,
+    default: function (this: Member) {
+      return isControlMember(this.mayaId);
+    },
+  })
+  pointsControlGroup: boolean;
+
+  @Prop({ immutable: true, default: 'sha256-mod100-v1' })
+  pointsCohortVersion: string;
+
+  @Prop({ immutable: true, default: false })
+  pointsPreviouslyExposed: boolean;
+
+  @Prop({ type: Date })
+  allergiesConfirmedAt?: Date;
+
   @Prop()
   enrollmentPharmacyId?: string;
 
@@ -49,6 +68,12 @@ export class Member {
 
   @Prop({ default: false })
   phoneVerified: boolean;
+
+  @Prop({ type: Date })
+  phone_verified_at?: Date;
+
+  @Prop({ type: String, enum: ['sms', 'whatsapp'] })
+  verified_via?: 'sms' | 'whatsapp';
 
   @Prop({ type: Object, default: {} })
   currentVitals?: import('@mayahealth/types/customer').CurrentVitals;
@@ -69,6 +94,7 @@ export class Member {
     unique: true,
     index: true,
     trim: true,
+    immutable: true,
   })
   mayaId: string;
 
@@ -83,6 +109,13 @@ export class Member {
     sparse: true,
     trim: true,
     index: true,
+    set: (value: unknown) => {
+      if (value === undefined) return value;
+      const phone = normalizePhone(value);
+      if (!phone) throw new Error('Invalid Nepal mobile number');
+      return phone;
+    },
+    match: /^9[78]\d{8}$/,
   })
   phone_number?: string;
 
@@ -95,10 +128,12 @@ export class Member {
   email?: string;
 
   @Prop({
-    required: true,
     select: false,
   })
-  passwordHash: string;
+  passwordHash?: string;
+
+  @Prop({ default: 0 })
+  passwordVersion: number;
 
   @Prop({
     default: 'en',
@@ -118,6 +153,8 @@ export class Member {
   @Prop({ default: true })
   isActive: boolean;
 
+  // Legacy inactive profiles only. New family links live outside accounts and
+  // never confer permissions or allow account impersonation.
   @Prop({ type: String, index: true })
   primaryMemberId?: string;
 

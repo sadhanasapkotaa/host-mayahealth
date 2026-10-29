@@ -3,8 +3,8 @@ import { VitalsPanel } from "@/components/vitals-panel";
 import { message as uiMessage, formatDate as localizedDate, type AppLanguage } from "@mayahealth/i18n/core";
 import { LocalizedValue, useLanguage } from "@/components/language/language-provider";
 
-import { useEffect, useMemo, useState } from "react";
-import { api } from "@/lib/api/client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { api, apiUpload } from "@/lib/api/client";
 import type { HealthRecord } from "@/types";
 
 function formatDate(value: string, language: AppLanguage) {
@@ -50,6 +50,49 @@ function DetailRow({
 export default function RecordsPage() {
   const { localize, language } = useLanguage();
   const [records, setRecords] = useState<HealthRecord[]>([]);
+  const uploadInput = useRef<HTMLInputElement>(null);
+  const pendingUpload = useRef<{ file: File; requestId: string } | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState("");
+  async function uploadReport(file: File) {
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadStatus("web-records:report_too_large");
+      return;
+    }
+    if (!window.confirm(localize("web-records:report_synthetic"))) return;
+    const previous = pendingUpload.current;
+    const requestId =
+      previous &&
+      previous.file.name === file.name &&
+      previous.file.size === file.size &&
+      previous.file.lastModified === file.lastModified
+        ? previous.requestId
+        : crypto.randomUUID();
+    pendingUpload.current = { file, requestId };
+    setUploading(true);
+    setUploadStatus("");
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("clientRequestId", requestId);
+      form.append("sampleKind", "synthetic");
+      const record = await apiUpload<HealthRecord>(
+        "/health/reports/extract",
+        form,
+      );
+      setRecords((current) => [
+        record,
+        ...current.filter((item) => item._id !== record._id),
+      ]);
+      setError(false);
+      setUploadStatus("web-records:report_saved");
+      pendingUpload.current = null;
+    } catch {
+      setUploadStatus("web-records:report_failed");
+    } finally {
+      setUploading(false);
+    }
+  }
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -81,6 +124,7 @@ export default function RecordsPage() {
         record.doctorName,
         record.diagnosticNotes,
         record.prescriptionNotes,
+        record.extractedText,
       ]
         .filter(Boolean)
         .join(" ")
@@ -117,6 +161,40 @@ export default function RecordsPage() {
         </header>
 
         <VitalsPanel />
+        <div className="mb-6 flex flex-col items-start gap-2">
+          <input
+            ref={uploadInput}
+            type="file"
+            accept="application/pdf,image/jpeg,image/png"
+            className="hidden"
+            disabled={uploading || loading}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) void uploadReport(file);
+            }}
+          />
+          <button
+            type="button"
+            disabled={uploading || loading}
+            onClick={() => uploadInput.current?.click()}
+            className="rounded-xl bg-action px-5 py-2.5 text-sm font-semibold text-action-foreground disabled:opacity-50"
+          >
+            <LocalizedValue
+              value={
+                uploading
+                  ? "web-records:extracting_report"
+                  : "web-records:upload_report"
+              }
+            />
+          </button>
+          <p className="text-sm text-muted-foreground">
+            <LocalizedValue value="web-records:report_limits" />
+          </p>
+          <p role="status" aria-live="polite" className="text-sm">
+            <LocalizedValue value={uploadStatus} />
+          </p>
+        </div>
 
         {/* Loading */}
         <LocalizedValue value={loading && (
@@ -408,6 +486,14 @@ export default function RecordsPage() {
                 </div>
               )} />
 
+              {selectedRecord?.extractedText && (
+                <div className="mt-6">
+                  <p className="eyebrow"><LocalizedValue value="web-records:extracted_text" /></p>
+                  <p className="mt-4 whitespace-pre-wrap break-words rounded-2xl border border-border p-5 text-sm leading-7">
+                    {selectedRecord.extractedText}
+                  </p>
+                </div>
+              )}
               {/* Diagnostic Notes */}
               <LocalizedValue value={selectedRecord.diagnosticNotes && (
                 <div className="mt-6">

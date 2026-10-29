@@ -56,6 +56,7 @@ export default function PurchaseScreen() {
   const [result, setResult] = useState<VisitResult | null>(null);
   const clientVisitId = useRef(randomUUID());
   const submitted = useRef<CreateVisit | null>(null);
+  const [submittedOnce, setSubmittedOnce] = useState(false);
   const saving = useRef(false);
   useEffect(() => {
     if (!memberId) return;
@@ -162,6 +163,7 @@ export default function PurchaseScreen() {
           ]),
       ),
     };
+    setSubmittedOnce(true);
     saving.current = true;
     setBusy(true);
     setMessage("");
@@ -232,7 +234,7 @@ export default function PurchaseScreen() {
                 }}
               >
                 <PrescriptionReviewPanel
-                  disabled={busy || Boolean(submitted.current)}
+                  disabled={busy || submittedOnce}
                   onChange={(next, enabled, reason) => {
                     setReview(next);
                     setActive(enabled);
@@ -385,6 +387,7 @@ export default function PurchaseScreen() {
                       />
                     ) : null}
                     <SecondaryButton
+                      variant="destructive"
                       label={uiMessage(
                         "pharmacist-purchase:remove_value_a31c68",
                         { v0: item.name },
@@ -498,7 +501,7 @@ export default function PurchaseScreen() {
                     keyboardType="decimal-pad"
                     value={price}
                     onChangeText={setPrice}
-                    editable={!submitted.current}
+                    editable={!submittedOnce}
                   />
                   <PrimaryButton
                     label={
@@ -506,12 +509,12 @@ export default function PurchaseScreen() {
                         ? "common:savingQuestion"
                         : "pharmacist-purchase:save_visit_088088"
                     }
-                    disabled={busy}
+                    loading={busy}
                     onPress={save}
                   />
                   <SecondaryButton
                     label="pharmacist-purchase:back_to_medicines_d9e040"
-                    disabled={busy || Boolean(submitted.current)}
+                    disabled={busy || submittedOnce}
                     onPress={() => setStep("review")}
                   />
                 </View>
@@ -570,7 +573,7 @@ const styles = StyleSheet.create({
   },
   recordedMeta: {
     color: palette.textSecondary,
-    fontSize: 13,
+    fontSize: 14,
     fontFamily: fontFamilies.latin.regular,
   },
   accordionCard: {

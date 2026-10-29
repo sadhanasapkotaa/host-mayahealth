@@ -24,20 +24,21 @@ const measurements = [
     "diastolic",
     "mmHg",
   ],
-  ["Pulse", "pulse", "", "bpm"],
+  ["common:pulse", "pulse", "", "bpm"],
   [
     "pharmacist-health-snapshot:random_blood_sugar_a436b8",
     "sugar",
     "",
     "mg/dL",
   ],
-  ["SpO2", "spo2", "", "%"],
-  ["Weight", "weight", "", "kg"],
+  ["common:spo2", "spo2", "", "%"],
+  ["common:weight", "weight", "", "kg"],
 ] as const;
 
 export default function HealthSnapshotScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<Record<string, string>>();
+  const [clinicalEligible, setClinicalEligible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [showCompletion, setShowCompletion] = useState(false);
@@ -57,16 +58,24 @@ export default function HealthSnapshotScreen() {
       await apiClient.request("/health/screenings", {
         method: "POST",
         body: JSON.stringify({
+          clinicalEligible,
           memberId: params.memberId,
           hospitalId: params.hospitalId,
           hospitalName: params.hospitalName,
           doctorName: params.doctorName,
           diagnosticNotes: params.diagnosticNotes,
-          vitals: Object.fromEntries([
-            ["systolic", params.systolic], ["diastolic", params.diastolic],
-            ["pulse", params.pulse], ["randomBloodSugar", params.sugar],
-            ["spo2", params.spo2], ["weight", params.weight],
-          ].filter(([, value]) => value?.trim()).map(([key, value]) => [key, Number(value)])),
+          vitals: Object.fromEntries(
+            [
+              ["systolic", params.systolic],
+              ["diastolic", params.diastolic],
+              ["pulse", params.pulse],
+              ["randomBloodSugar", params.sugar],
+              ["spo2", params.spo2],
+              ["weight", params.weight],
+            ]
+              .filter(([, value]) => value?.trim())
+              .map(([key, value]) => [key, Number(value)]),
+          ),
         }),
       });
 
@@ -88,7 +97,12 @@ export default function HealthSnapshotScreen() {
   return (
     <Screen>
       <SafeAreaView style={styles.safe}>
-        <Modal visible={showCompletion} transparent animationType="fade">
+        <Modal
+          visible={showCompletion}
+          transparent
+          animationType="fade"
+          onRequestClose={() => router.replace("/")}
+        >
           <SafeAreaProvider>
             <SafeAreaView style={styles.modalBackdrop}>
               <ScrollView
@@ -127,6 +141,7 @@ export default function HealthSnapshotScreen() {
           </SafeAreaProvider>
         </Modal>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
@@ -147,21 +162,23 @@ export default function HealthSnapshotScreen() {
           </Text>
 
           <View style={styles.card}>
-            {measurements.map(([label, first, second, unit]) => (
-              <View key={label} style={styles.measurement}>
-                <Text style={styles.label}>{label}</Text>
+            {measurements
+              .filter(([, first]) => params[first]?.trim())
+              .map(([label, first, second, unit]) => (
+                <View key={label} style={styles.measurement}>
+                  <Text style={styles.label}>{label}</Text>
 
-                <Text style={styles.value}>
-                  {params[first]}
-                  {second
-                    ? uiMessage("pharmacist-health-snapshot:value_c0ba24", {
-                        v0: params[second],
-                      })
-                    : ""}{" "}
-                  <Text style={styles.unit}>{unit}</Text>
-                </Text>
-              </View>
-            ))}
+                  <Text style={styles.value}>
+                    {params[first]}
+                    {second
+                      ? uiMessage("pharmacist-health-snapshot:value_c0ba24", {
+                          v0: params[second],
+                        })
+                      : ""}{" "}
+                    <Text style={styles.unit}>{unit}</Text>
+                  </Text>
+                </View>
+              ))}
           </View>
 
           <Notice tone="success">
@@ -170,6 +187,15 @@ export default function HealthSnapshotScreen() {
             }
           </Notice>
 
+          <SecondaryButton
+            label={
+              clinicalEligible
+                ? "common:points_check_eligible_confirmed"
+                : "common:points_confirm_check_eligible"
+            }
+            onPress={() => setClinicalEligible(!clinicalEligible)}
+            disabled={busy}
+          />
           {error ? <Notice>{error}</Notice> : null}
 
           <PrimaryButton
@@ -179,7 +205,7 @@ export default function HealthSnapshotScreen() {
                 : "pharmacist-health-snapshot:continue_to_record_medicines_bc1db3"
             }
             onPress={continueToPurchase}
-            disabled={busy}
+            loading={busy}
           />
         </ScrollView>
       </SafeAreaView>
@@ -199,8 +225,8 @@ const styles = StyleSheet.create({
 
   kicker: {
     color: palette.textOnNavy,
-    fontSize: 13,
-    fontWeight: "800",
+    fontSize: 14,
+    fontWeight: "700",
     letterSpacing: 1.4,
     marginTop: 10,
 
@@ -210,7 +236,7 @@ const styles = StyleSheet.create({
   title: {
     color: palette.textOnNavy,
     fontSize: 30,
-    fontWeight: "800",
+    fontWeight: "700",
 
     fontFamily: fontFamilies.latin.bold,
   },
@@ -243,7 +269,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     color: palette.text,
     fontSize: 24,
-    fontWeight: "800",
+    fontWeight: "700",
     textAlign: "center",
 
     fontFamily: fontFamilies.latin.bold,
@@ -283,7 +309,7 @@ const styles = StyleSheet.create({
   value: {
     color: palette.text,
     fontSize: 23,
-    fontWeight: "800",
+    fontWeight: "700",
 
     fontFamily: fontFamilies.latin.bold,
   },

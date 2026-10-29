@@ -20,6 +20,7 @@ const items = [
   ["dashboard", "common:overview"],
   ["records", "web-app-shell:health_records_8061bb"],
   ["medications", "web-app-shell:medications_d917c7"],
+  ["delivery", "delivery:title"],
   ["family", "web-app-shell:family_4efb6c"],
   ["rewards", "web-app-shell:rewards_2f4f4b"],
   ["ask-maya", "web-app-shell:ask_maya_0c5fdc"],

@@ -1,3 +1,4 @@
+import { Action } from "@/components/ui";
 import { LocalizedText as Text } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
 import {
@@ -37,15 +38,21 @@ export function ChangePasswordScreen({
     setError("");
 
     if (!currentPassword) {
-      setError("pharmacist-change-password-screen:current_password_is_required_5166f0");
+      setError(
+        "pharmacist-change-password-screen:current_password_is_required_5166f0",
+      );
       return;
     }
     if (newPassword.length < 12) {
-      setError("pharmacist-change-password-screen:new_password_must_be_at_least_12_characters_58bcb6");
+      setError(
+        "pharmacist-change-password-screen:new_password_must_be_at_least_12_characters_58bcb6",
+      );
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError("pharmacist-change-password-screen:passwords_do_not_match_d69c3b");
+      setError(
+        "pharmacist-change-password-screen:passwords_do_not_match_d69c3b",
+      );
       return;
     }
 
@@ -55,7 +62,9 @@ export function ChangePasswordScreen({
       onSuccess?.();
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "pharmacist-change-password-screen:password_change_failed_try_again_b1e980",
+        e instanceof Error
+          ? e.message
+          : "pharmacist-change-password-screen:password_change_failed_try_again_b1e980",
       );
     } finally {
       setLoading(false);
@@ -70,17 +79,22 @@ export function ChangePasswordScreen({
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
         >
-          <Header
-          />
+          <Header />
 
           {!isForcedChange ? (
-            <Text style={styles.back} onPress={() => router.back()}>
-              {"pharmacist-change-password-screen:back_c32ae9"}</Text>
+            <Action
+              compact
+              variant="secondary"
+              label="pharmacist-change-password-screen:back_c32ae9"
+              onPress={() => router.back()}
+            />
           ) : null}
 
           <View style={styles.content}>
             <Text style={styles.kicker}>
-              {isForcedChange ? "pharmacist-change-password-screen:password_update_required_cd3c4f" : "common:security"}
+              {isForcedChange
+                ? "pharmacist-change-password-screen:password_update_required_cd3c4f"
+                : "common:security"}
             </Text>
             <Text style={styles.title}>
               {isForcedChange
@@ -126,9 +140,13 @@ export function ChangePasswordScreen({
               {error ? <Notice tone="error">{error}</Notice> : null}
 
               <PrimaryButton
-                label={loading ? "pharmacist-change-password-screen:updating_password_008dc5" : "pharmacist-change-password-screen:update_password_350c35"}
+                label={
+                  loading
+                    ? "pharmacist-change-password-screen:updating_password_008dc5"
+                    : "pharmacist-change-password-screen:update_password_350c35"
+                }
                 onPress={handleChangePassword}
-                disabled={loading}
+                loading={loading}
               />
             </View>
           </View>
@@ -142,16 +160,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { paddingBottom: Spacing.five },
   content: { flex: 1 },
-  back: {
-    color: palette.accent,
-    fontSize: 17,
-    fontWeight: "700",
-    marginTop: Spacing.three,
-
-    fontFamily: fontFamilies.latin.bold,
-  },
   kicker: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: palette.textOnNavy,
     marginTop: Spacing.three,

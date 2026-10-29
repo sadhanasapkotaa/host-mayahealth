@@ -10,13 +10,15 @@
     },
     ".": "./src/index.ts",
     "./customer": "./src/customer.ts",
+    "./phone": "./src/phone.ts",
     "./pharmacist": "./src/pharmacist.ts",
     "./visit": {
       "types": "./src/visit.d.ts",
       "default": "./src/visit.js"
     },
     "./family": "./src/family.ts",
-    "./medication": "./src/medication.ts"
+    "./medication": "./src/medication.ts",
+    "./password": "./src/password.ts"
   },
   "dependencies": {
     "zod": "4.6.5"

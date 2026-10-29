@@ -15,8 +15,9 @@
   "medicines_3e833b": "Medicines",
   "allergies_276d0e": "Allergies",
   "recent_activity_72d561": "Recent activity",
-  "value_records_26f499": "{v0, plural, one {# record} other {# records}}",
+  "value_records_26f499": "{v0} records",
   "health_record_a9637a": "Health record",
   "your_recent_health_activity_will_appear_here_d9b8e7": "Your recent health activity will appear here.",
-  "show_this_code_to_securely_identify_your_mayahealth_profile_ddc970": "Show this code to securely identify your MayaHealth profile."
+  "show_this_code_to_securely_identify_your_mayahealth_profile_ddc970": "Show this code to securely identify your MayaHealth profile.",
+  "value_record": "{v0} record"
 }

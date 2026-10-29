@@ -1,9 +1,10 @@
-import { translateText } from "@/lib/language-context";
-import { errorKey } from "@mayahealth/i18n/core";
-import { LocalizedPressable as Pressable } from "@/components/localized-text";
-import { fontFamilies } from "@mayahealth/theme";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useState } from "react";
+import { errorKey, message } from "@mayahealth/i18n/core";
+import { normalizePhone } from "@mayahealth/types/phone";
+import type { OtpPurpose } from "@mayahealth/types/customer";
+import { Action } from "@/components/ui";
+import type { ComponentProps } from "react";
+import { fontFamilies, brandColors } from "@mayahealth/theme";
+import { useEffect, useState } from "react";
 import {
   Image,
   KeyboardAvoidingView,
@@ -12,177 +13,304 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import { isAxiosError } from "axios";
 import { router } from "expo-router";
-import { login } from "@/services/auth.service";
+import { requestOtp, verifyOtp } from "@/services/auth.service";
 import { saveSession } from "@/lib/auth-storage";
 import { customerSessionStore } from "@/lib/session-store";
-import { brandColors } from "@mayahealth/theme";
+import { queryClient } from "@/lib/query-client";
 import { Colors, Spacing, radius } from "@/constants/theme";
 import { whiteLogo } from "@mayahealth/brand-assets";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
+  LocalizedPressable as Pressable,
   LocalizedText as Text,
   LocalizedTextInput as TextInput,
 } from "@/components/localized-text";
 import { LanguageToggle } from "@/components/language-toggle";
-
 const palette = Colors.light;
-
+type Mode = "login" | OtpPurpose;
+const titles = {
+  login: "common:customer_login",
+  register: "common:customer_register",
+} as const;
+function AuthLink({
+  label,
+  disabled,
+  onPress,
+}: Pick<ComponentProps<typeof Action>, "label" | "disabled" | "onPress">) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityState={{ disabled: Boolean(disabled) }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.link, disabled && styles.disabled]}
+    >
+      <Text style={styles.linkText}>{label}</Text>
+    </Pressable>
+  );
+}
 export default function LoginScreen() {
+  const [mode, setMode] = useState<Mode>("login");
+  const [step, setStep] = useState<"details" | "otp">("details");
   const [phoneNumber, setPhoneNumber] = useState("");
-  const [password, setPassword] = useState("");
-  const [passwordVisible, setPasswordVisible] = useState(false);
+  const [fullName, setFullName] = useState("");
+  const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
-  async function submit() {
+  const [resendAt, setResendAt] = useState(0);
+  const [expiresAt, setExpiresAt] = useState(0);
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const remaining = Math.max(0, Math.ceil((resendAt - now) / 1000));
+  const expired = step !== "details" && now >= expiresAt;
+  function changeMode(next: Mode) {
+    setMode(next);
+    setStep("details");
+    setOtp("");
     setError("");
-    const number = phoneNumber.replace(/\D/g, "");
-    if (!/^9\d{9}$/.test(number)) {
-      setError("mobile-login:enter_a_valid_10_digit_mobile_number_ad201a");
+  }
+  function showError(cause: unknown) {
+    if (isAxiosError(cause)) {
+      const body = cause.response?.data;
+      if (typeof body?.retryAfter === "number") {
+        setResendAt(Date.now() + body.retryAfter * 1000);
+        setNow(Date.now());
+      }
+      const detail = Array.isArray(body?.message)
+        ? body.message[0]
+        : body?.message;
+      setError(
+        typeof detail === "string"
+          ? errorKey(detail)
+          : "common:otp_connection_error",
+      );
+    } else setError("common:otp_connection_error");
+  }
+  async function sendCode() {
+    if (loading || remaining > 0) return;
+    const phone = normalizePhone(phoneNumber);
+    if (!phone) {
+      setError("common:otp_invalid_phone");
       return;
     }
-    if (!password) {
-      setError("mobile-login:enter_your_password_46affb");
+    if (
+      mode === "register" &&
+      (!fullName.trim() || fullName.trim().length > 120)
+    ) {
+      setError("common:otp_invalid_name");
       return;
     }
-
+    setError("");
     setLoading(true);
+    setNow(Date.now());
+    setResendAt(Date.now() + 60000);
+    if (step === "otp") setExpiresAt(0);
     try {
-      const session = await login({ phoneNumber: number, password });
-      await saveSession(session);
-      customerSessionStore.getState().setUser(session.member);
-      router.replace("/(app)");
-    } catch (error: any) {
-      const message = error?.response?.data?.message;
-      if (Array.isArray(message)) setError(errorKey(message[0]));
-      else if (typeof message === "string") setError(errorKey(message));
-      else setError("mobile-login:unable_to_sign_in_please_try_again_95b633");
+      const result = await requestOtp({
+        phoneNumber: phone,
+        purpose: mode,
+        ...(mode === "register" ? { fullName: fullName.trim() } : {}),
+      });
+      setPhoneNumber(phone);
+      setStep("otp");
+      setOtp("");
+      setExpiresAt(Date.now() + result.expiresIn * 1000);
+      setResendAt(Date.now() + result.retryAfter * 1000);
+    } catch (cause) {
+      showError(cause);
     } finally {
       setLoading(false);
     }
   }
-
+  async function submit() {
+    if (loading) return;
+    if (step === "details") {
+      await sendCode();
+      return;
+    }
+    if (expired) {
+      setError("common:otp_expired");
+      return;
+    }
+    if (step === "otp" && !/^\d{6}$/.test(otp)) {
+      setError("common:otp_invalid_format");
+      return;
+    }
+    setError("");
+    setLoading(true);
+    try {
+      const result = await verifyOtp({ phoneNumber, otp, purpose: mode });
+      queryClient.clear();
+      await saveSession(result);
+      customerSessionStore.getState().setUser(result.member);
+      router.replace("/(app)");
+    } catch (cause) {
+      showError(cause);
+    } finally {
+      setLoading(false);
+    }
+  }
   return (
     <KeyboardAvoidingView
       style={styles.screen}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <SafeAreaView style={styles.safe}>
+        <LanguageToggle />
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.container}>
-            <LanguageToggle />
             <View style={styles.content}>
               <Image
                 source={whiteLogo}
                 style={styles.logo}
                 resizeMode="contain"
-                accessibilityLabel={translateText("mobile-login:maya_pharmacy_remembers_you_521db6")}
+                accessibilityLabel="MayaHealth"
               />
-              <Text style={styles.title}>{"mobile-login:sign_in_ada2e9"}</Text>
+              <Text style={styles.title}>{titles[mode]}</Text>
               <Text style={styles.description}>
-                {
-                  "mobile-login:use_your_phone_number_and_password_to_continue_944aaf"
-                }
+                {"common:customer_verify_help"}
               </Text>
-
               <View style={styles.form}>
-                <Text style={styles.label}>
-                  {"mobile-login:phone_number_8961d3"}
-                </Text>
-                <TextInput
-                  value={phoneNumber}
-                  onChangeText={(value) => {
-                    setPhoneNumber(value);
-                    setError("");
-                  }}
-                  placeholder="98XXXXXXXX"
-                  placeholderTextColor={palette.textSecondary}
-                  keyboardType="phone-pad"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="tel"
-                  textContentType="telephoneNumber"
-                  style={styles.input}
-                  returnKeyType="next"
-                  accessibilityLabel="mobile-login:phone_number_8961d3"
-                />
-
-                <Text style={styles.label}>
-                  {"mobile-login:password_8be3c9"}
-                </Text>
-                <View style={{ position: "relative" }}>
-                  <TextInput
-                    value={password}
-                    onChangeText={(value) => {
-                      setPassword(value);
-                      setError("");
-                    }}
-                    placeholder="mobile-login:enter_your_password_137816"
-                    placeholderTextColor={palette.textSecondary}
-                    secureTextEntry={!passwordVisible}
-                    autoCorrect={false}
-                    autoCapitalize="none"
-                    autoComplete="password"
-                    textContentType="password"
-                    style={[styles.input, { paddingRight: 54 }]}
-                    returnKeyType="done"
-                    onSubmitEditing={submit}
-                    accessibilityLabel="mobile-login:password_8be3c9"
-                  />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      passwordVisible
-                        ? "common:hide_password"
-                        : "common:show_password"
-                    }
-                    accessibilityState={{ selected: passwordVisible }}
-                    onPress={() => setPasswordVisible((visible) => !visible)}
-                    style={{
-                      position: "absolute",
-                      right: 4,
-                      top: 0,
-                      bottom: 0,
-                      minWidth: 44,
-                      justifyContent: "center",
-                      alignItems: "center",
-                    }}
-                  >
-                    <MaterialCommunityIcons
-                      name={passwordVisible ? "eye-off-outline" : "eye-outline"}
-                      size={22}
-                      color={palette.textSecondary}
+                {step === "details" && (
+                  <>
+                    {mode === "register" && (
+                      <>
+                        <Text style={styles.label}>{"common:otp_name"}</Text>
+                        <TextInput
+                          value={fullName}
+                          onChangeText={setFullName}
+                          maxLength={120}
+                          autoComplete="name"
+                          textContentType="name"
+                          style={styles.input}
+                          editable={!loading}
+                          accessibilityLabel="common:otp_name"
+                        />
+                      </>
+                    )}
+                    <Text style={styles.label}>{"common:otp_phone"}</Text>
+                    <TextInput
+                      value={phoneNumber}
+                      onChangeText={setPhoneNumber}
+                      placeholder="98XXXXXXXX"
+                      placeholderTextColor={palette.textSecondary}
+                      keyboardType="phone-pad"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete={mode === "login" ? "username" : "tel"}
+                      textContentType={
+                        mode === "login" ? "username" : "telephoneNumber"
+                      }
+                      style={styles.input}
+                      maxLength={20}
+                      editable={!loading}
+                      accessibilityLabel="common:otp_phone"
                     />
-                  </Pressable>
-                </View>
-
+                  </>
+                )}
+                {step === "otp" && (
+                  <>
+                    <Text
+                      style={styles.description}
+                      accessibilityLiveRegion="polite"
+                    >
+                      {"common:otp_check_sms"}
+                    </Text>
+                    <Text style={styles.description}>{phoneNumber}</Text>
+                    <Text style={styles.label}>{"common:otp_code"}</Text>
+                    <TextInput
+                      value={otp}
+                      onChangeText={setOtp}
+                      maxLength={6}
+                      keyboardType="number-pad"
+                      autoComplete={
+                        Platform.OS === "android" ? "sms-otp" : "one-time-code"
+                      }
+                      textContentType="oneTimeCode"
+                      autoCorrect={false}
+                      style={styles.input}
+                      editable={!loading && !expired}
+                      onSubmitEditing={() => void submit()}
+                      accessibilityLabel="common:otp_code"
+                      autoFocus
+                    />
+                  </>
+                )}
+                {expired && (
+                  <Text
+                    style={styles.description}
+                    accessibilityLiveRegion="polite"
+                  >
+                    {"common:otp_expired"}
+                  </Text>
+                )}
                 {error ? (
                   <View style={styles.notice}>
-                    <Text style={styles.error}>{error}</Text>
+                    <Text style={styles.error} accessibilityRole="alert">
+                      {error}
+                    </Text>
                   </View>
                 ) : null}
-
-                <Pressable
-                  disabled={loading}
-                  style={({ pressed }) => [
-                    styles.button,
-                    pressed && styles.pressed,
-                    loading && styles.disabled,
-                  ]}
-                  onPress={submit}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.buttonText}>
-                    {loading
-                      ? "mobile-login:signing_in_c66b2a"
-                      : "mobile-login:sign_in_ada2e9"}
+                <Action
+                  label={
+                    loading
+                      ? "common:otp_working"
+                      : step === "otp"
+                        ? "common:otp_verify"
+                        : "common:otp_send"
+                  }
+                  loading={loading}
+                  disabled={
+                    loading || (step === "details" ? remaining > 0 : expired)
+                  }
+                  onPress={() => void submit()}
+                />
+                {remaining > 0 && (
+                  <Text style={styles.description}>
+                    {message("common:otp_resend_in", { seconds: remaining })}
                   </Text>
-                </Pressable>
+                )}
+                {step === "otp" && (
+                  <AuthLink
+                    label="common:otp_resend"
+                    disabled={loading || remaining > 0}
+                    onPress={() => void sendCode()}
+                  />
+                )}
+                {step === "otp" && (
+                  <AuthLink
+                    label="common:customer_start_again"
+                    disabled={loading}
+                    onPress={() => changeMode(mode)}
+                  />
+                )}
+                {mode === "login" ? (
+                  (["register"] as const).map((next) => (
+                    <AuthLink
+                      key={next}
+                      label={titles[next]}
+                      disabled={loading}
+                      onPress={() => changeMode(next)}
+                    />
+                  ))
+                ) : (
+                  <>
+                    <AuthLink
+                      label="common:customer_back_login"
+                      disabled={loading}
+                      onPress={() => changeMode("login")}
+                    />
+                  </>
+                )}
               </View>
             </View>
           </View>
@@ -196,10 +324,12 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: palette.header,
+  },
+  safe: {
+    flex: 1,
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.three,
   },
-  safe: { flex: 1 },
   scrollContent: { flexGrow: 1 },
   container: {
     flex: 1,
@@ -217,7 +347,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.five,
   },
   logo: {
-    width: 350,
+    width: "100%",
+    maxWidth: 350,
     height: 130,
     alignSelf: "center",
     marginBottom: Spacing.five,
@@ -253,6 +384,23 @@ const styles = StyleSheet.create({
     fontSize: 19,
     fontFamily: fontFamilies.latin.regular,
   },
+
+  eye: {
+    position: "absolute",
+    right: 4,
+    top: 0,
+    bottom: 0,
+    width: 48,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  link: { minHeight: 44, justifyContent: "center", alignItems: "center" },
+  linkText: {
+    color: palette.textOnNavy,
+    fontSize: 16,
+    textDecorationLine: "underline",
+  },
+  disabled: { opacity: 0.5 },
   notice: {
     backgroundColor: brandColors.dangerSoft,
     borderColor: brandColors.danger,
@@ -265,21 +413,5 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     fontFamily: fontFamilies.latin.regular,
-  },
-  button: {
-    minHeight: 58,
-    borderRadius: 14,
-    backgroundColor: palette.accent,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: Spacing.four,
-  },
-  pressed: { opacity: 0.82 },
-  disabled: { opacity: 0.5 },
-  buttonText: {
-    color: palette.textOnAccent,
-    fontSize: 17,
-    fontWeight: "700",
-    fontFamily: fontFamilies.latin.bold,
   },
 });

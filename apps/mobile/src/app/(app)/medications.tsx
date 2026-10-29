@@ -21,6 +21,7 @@ import { useCustomerQuery, refreshCustomerData } from "@/lib/customer-query";
 import { nextDose, validMedicineSchedule } from "@mayahealth/types/medication";
 import { translateText } from "@/lib/language-context";
 import { api } from "@/lib/api/client";
+import { Detail, SectionHeading, Status, uiStyles } from "@/components/ui";
 import type { Medication } from "@/types/auth";
 const fields = [
   "name",
@@ -115,15 +116,45 @@ function MedicineEditor({
       {draft.needsReview ? (
         <Text style={s.muted}>{"common:review"}</Text>
       ) : null}
-      {fields.map((key) => (
-        <Input
-          key={key}
-          disabled={disabled}
-          label={labels[key]}
-          value={draft[key]}
-          numeric={key === "quantity" || key === "refillsRemaining"}
-          onChangeText={(value) => onChange({ ...draft, [key]: value })}
-        />
+      {[
+        { title: "common:medicine_details", keys: ["name", "dosage", "form"] },
+        {
+          title: "common:dose_schedule",
+          keys: [
+            "dose",
+            "frequency",
+            "duration",
+            "times",
+            "startDate",
+            "endDate",
+            "instructions",
+          ],
+        },
+        {
+          title: "common:prescription_details",
+          keys: [
+            "quantity",
+            "refillsRemaining",
+            "refillDate",
+            "prescriber",
+            "pharmacy",
+            "notes",
+          ],
+        },
+      ].map((section) => (
+        <View key={section.title} style={uiStyles.section}>
+          <SectionHeading>{section.title}</SectionHeading>
+          {(section.keys as (typeof fields)[number][]).map((key) => (
+            <Input
+              key={key}
+              disabled={disabled}
+              label={labels[key]}
+              value={draft[key]}
+              numeric={key === "quantity" || key === "refillsRemaining"}
+              onChangeText={(value) => onChange({ ...draft, [key]: value })}
+            />
+          ))}
+        </View>
       ))}
     </View>
   );
@@ -295,31 +326,34 @@ export default function MedicationsScreen() {
     }
   }
   return (
-    <PortalPage title="common:medications">
+    <PortalPage
+      title="common:medications"
+      onRefresh={() => query.refetch()}
+      actions={
+        <View style={s.row}>
+          <Action
+            compact
+            label="common:add"
+            disabled={busy}
+            onPress={() => setDraft(draftOf())}
+          />
+        </View>
+      }
+    >
       {message || query.isError ? (
         <Text style={s.error}>{message || "common:retry_error"}</Text>
       ) : null}
-      <Action
-        label="common:refresh"
-        disabled={busy}
-        onPress={() => {
-          void query.refetch();
-        }}
-      />
-      <Action
-        label="common:add"
-        disabled={busy}
-        onPress={() => setDraft(draftOf())}
-      />
       {draft ? (
         <>
           <MedicineEditor draft={draft} onChange={setDraft} disabled={busy} />
           <Action
             label={busy ? "common:saving" : "common:save"}
+            loading={busy}
             onPress={saveDraft}
             disabled={busy}
           />
           <Action
+            variant="secondary"
             label="common:cancel"
             onPress={() => setDraft(null)}
             disabled={busy}
@@ -327,14 +361,16 @@ export default function MedicationsScreen() {
         </>
       ) : null}
       <View style={s.card}>
-        <Text style={s.label}>{"common:upload"}</Text>
+        <SectionHeading>{"common:upload"}</SectionHeading>
         <View style={s.row}>
           <Action
+            variant="secondary"
             label="common:camera"
             disabled={busy}
             onPress={() => pick(true)}
           />
           <Action
+            variant="secondary"
             label="common:library"
             disabled={busy}
             onPress={() => pick(false)}
@@ -352,7 +388,7 @@ export default function MedicationsScreen() {
               accessibilityState={{ checked: confirmed }}
               disabled={busy}
               onPress={() => setConfirmed(!confirmed)}
-              style={[s.row, { minHeight: 44 }]}
+              style={[s.input, s.row, { minHeight: 48 }]}
             >
               <Text>{confirmed ? "☑" : "☐"}</Text>
               <Text style={[s.text, { flex: 1 }]}>{"common:synthetic"}</Text>
@@ -363,6 +399,7 @@ export default function MedicationsScreen() {
               onPress={extract}
             />
             <Action
+              variant="secondary"
               label="common:cancel"
               disabled={busy}
               onPress={() => {
@@ -389,6 +426,7 @@ export default function MedicationsScreen() {
                 }
               />
               <Action
+                variant="destructive"
                 label="common:delete"
                 disabled={busy}
                 onPress={() =>
@@ -399,13 +437,15 @@ export default function MedicationsScreen() {
           ))}
           <Action
             label={busy ? "common:saving" : "common:save"}
+            loading={busy}
             onPress={saveReview}
             disabled={busy}
           />
         </>
       ) : null}
-      {query.isLoading ? <Text>{"common:loading"}</Text> : null}
-      {query.data?.length === 0 ? <Text>{"common:empty"}</Text> : null}
+      {query.isLoading ? <Status label="common:loading" loading /> : null}
+      {query.data?.length === 0 ? <Status label="common:empty" /> : null}
+      <SectionHeading>{"common:recorded_medicines"}</SectionHeading>
       {(query.data ?? []).map((medicine) => (
         <View key={medicine._id} style={s.card}>
           <Pressable
@@ -414,7 +454,9 @@ export default function MedicationsScreen() {
                 expanded === medicine._id ? null : (medicine._id ?? null),
               )
             }
-            style={{ minHeight: 44, gap: 4 }}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: expanded === medicine._id }}
+            style={{ minHeight: 48, gap: 4 }}
           >
             <Text style={s.label}>
               {medicine.name} {medicine.dosage}
@@ -433,38 +475,45 @@ export default function MedicationsScreen() {
           </Pressable>
           {expanded === medicine._id ? (
             <>
-              <Text style={s.text}>{medicine.instructions}</Text>
-              <Text>
-                {translateText("common:next_dose")}:{" "}
-                {nextDose(medicine, scheduleNow)?.toLocaleString(undefined, {
-                  timeZone: "Asia/Kathmandu",
-                }) ?? translateText("common:schedule_not_set")}
-              </Text>
-              <Text>
-                {medicine.startDate?.slice(0, 10)}{" "}
-                {medicine.endDate?.slice(0, 10)}
-              </Text>
-              <Text>
-                {medicine.prescriber} {medicine.pharmacy}
-              </Text>
-              <Text>{medicine.times?.join(", ")}</Text>
-              {medicine.quantity != null ? (
-                <Text>
-                  {translateText("common:quantity")}: {medicine.quantity}
-                </Text>
-              ) : null}
-              {medicine.refillsRemaining != null ? (
-                <Text>
-                  {translateText("common:refillsRemaining")}:{" "}
-                  {medicine.refillsRemaining}
-                </Text>
-              ) : null}
-              <Text>{medicine.refillDate?.slice(0, 10)}</Text>
-              <Text>
-                {medicine.prescriber} · {medicine.pharmacy}
-              </Text>
-              <Text>{medicine.notes}</Text>
+              <Detail label="common:status" value={medicine.status} />
+              <Detail
+                label="common:instructions"
+                value={medicine.instructions}
+              />
+              <Detail
+                label="common:next_dose"
+                value={
+                  nextDose(medicine, scheduleNow)?.toLocaleString(undefined, {
+                    timeZone: "Asia/Kathmandu",
+                  }) ?? translateText("common:schedule_not_set")
+                }
+              />
+              <Detail
+                label="common:startDate"
+                value={medicine.startDate?.slice(0, 10)}
+              />
+              <Detail
+                label="common:endDate"
+                value={medicine.endDate?.slice(0, 10)}
+              />
+              <Detail
+                label="common:dose_times"
+                value={medicine.times?.join(", ")}
+              />
+              <Detail label="common:quantity" value={medicine.quantity} />
+              <Detail
+                label="common:refillsRemaining"
+                value={medicine.refillsRemaining}
+              />
+              <Detail
+                label="common:refillDate"
+                value={medicine.refillDate?.slice(0, 10)}
+              />
+              <Detail label="common:prescriber" value={medicine.prescriber} />
+              <Detail label="common:pharmacy" value={medicine.pharmacy} />
+              <Detail label="common:notes" value={medicine.notes} />{" "}
               <Action
+                variant="secondary"
                 label="common:edit"
                 disabled={busy}
                 onPress={() =>
@@ -472,6 +521,7 @@ export default function MedicationsScreen() {
                 }
               />
               <Action
+                variant="secondary"
                 label={
                   medicine.status === "active"
                     ? "common:pause"
@@ -481,6 +531,7 @@ export default function MedicationsScreen() {
                 onPress={() => status(medicine)}
               />
               <Action
+                variant="destructive"
                 label="common:delete"
                 disabled={busy}
                 onPress={() => remove(medicine)}

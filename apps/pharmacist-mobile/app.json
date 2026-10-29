@@ -2,6 +2,12 @@
   "expo": {
     "name": "pharmacist-mobile",
     "slug": "pharmacist-mobile",
+    "owner": "sakshyam-sh",
+    "extra": {
+      "eas": {
+        "projectId": "46f7df14-7286-4d0c-8c17-d2c42cd60cb4"
+      }
+    },
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "../../packages/brand-assets/assets/app-icon.png",
@@ -16,7 +22,8 @@
         "backgroundImage": "../../packages/brand-assets/assets/android-icon-background.png",
         "monochromeImage": "../../packages/brand-assets/assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.mayahealth.pharmacist"
     },
     "web": {
       "output": "static",
