@@ -2,7 +2,7 @@ import { useLanguage } from "@/lib/language-context";
 import { semanticColors } from "@mayahealth/theme/tokens";
 import { fontFamilies, withAlpha } from "@mayahealth/theme";
 import { Ionicons } from "@expo/vector-icons";
-import { Tabs } from "expo-router";
+import { Tabs, useRouter } from "expo-router";
 import { StyleSheet, View, type ColorValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LocalizedText as Text } from "@/components/localized-text";
@@ -12,6 +12,7 @@ import { colors } from "@/constants/theme";
 
 export default function AppLayout() {
   const { t } = useLanguage();
+  const router = useRouter();
   const tabBarHeight = useTabBarHeight();
   const bottomInset = useSafeAreaInsets().bottom;
 
@@ -75,13 +76,20 @@ export default function AppLayout() {
         options={{
           title: t("common:overview"),
           tabBarLabel: ({ color }) => (
-            <NavigationLabel label="common:home_tab" color={color} />
+            <NavigationLabel
+              label="common:home_tab"
+              color={
+                typeof color === "string" ? color : colors.primaryForeground
+              }
+            />
           ),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? "home" : "home-outline"}
               size={22}
-              color={color}
+              color={
+                typeof color === "string" ? color : colors.primaryForeground
+              }
             />
           ),
         }}
@@ -109,7 +117,9 @@ export default function AppLayout() {
             <Ionicons
               name={focused ? "checkmark-circle" : "checkmark-circle-outline"}
               size={22}
-              color={color}
+              color={
+                typeof color === "string" ? color : colors.primaryForeground
+              }
             />
           ),
         }}
@@ -120,10 +130,21 @@ export default function AppLayout() {
         options={{
           title: t("common:medications"),
           tabBarLabel: ({ color }) => (
-            <NavigationLabel label="common:medicines_tab" color={color} />
+            <NavigationLabel
+              label="common:medicines_tab"
+              color={
+                typeof color === "string" ? color : colors.primaryForeground
+              }
+            />
           ),
           tabBarIcon: ({ color }) => (
-            <Ionicons name="medical-outline" size={22} color={color} />
+            <Ionicons
+              name="medical-outline"
+              size={22}
+              color={
+                typeof color === "string" ? color : colors.primaryForeground
+              }
+            />
           ),
         }}
       />
@@ -133,7 +154,12 @@ export default function AppLayout() {
         options={{
           title: t("common:ask_maya"),
           tabBarLabel: ({ color }) => (
-            <NavigationLabel label="common:maya_tab" color={color} />
+            <NavigationLabel
+              label="common:maya_tab"
+              color={
+                typeof color === "string" ? color : colors.primaryForeground
+              }
+            />
           ),
           // The sparkles glyph always sits inside the gold pill (goldSoft when
           // idle, gold when focused), never on the navy bar -- so it must NOT
@@ -150,17 +176,23 @@ export default function AppLayout() {
 
       <Tabs.Screen
         name="more"
-        listeners={({ navigation }) => ({
+        listeners={() => ({
           tabPress: (event) => {
             // Always open the menu, even when a nested screen was last active.
             event.preventDefault();
-            navigation.navigate("more", { screen: "index" });
+            router.navigate("/(app)/more");
           },
         })}
         options={{
           title: t("common:more"),
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name="ellipsis-horizontal" size={22} color={color} />
+            <Ionicons
+              name="ellipsis-horizontal"
+              size={22}
+              color={
+                typeof color === "string" ? color : colors.primaryForeground
+              }
+            />
           ),
         }}
       />

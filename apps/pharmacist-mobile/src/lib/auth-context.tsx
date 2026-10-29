@@ -2,6 +2,7 @@ import {
   createContext,
   ReactNode,
   useContext,
+  useCallback,
   useEffect,
   useState,
 } from "react";
@@ -44,31 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     string | null
   >(null);
 
-  useEffect(() => {
-    bootstrapAsync();
-
-    const unsubscribe = apiClient.onSessionExpired(() => {
-      staffSessionStore.getState().clear();
-      queryClient.clear();
-      setSessionExpiredMessage("pharmacist-auth-context:your_session_expired_please_sign_in_again_4b190c");
-    });
-
-    const appStateSubscription = AppState.addEventListener(
-      "change",
-      (state) => {
-        if (state === "active") {
-          refreshStoredSession();
-        }
-      },
-    );
-
-    return () => {
-      unsubscribe();
-      appStateSubscription.remove();
-    };
-  }, []);
-
-  const refreshStoredSession = async () => {
+  const refreshStoredSession = useCallback(async () => {
     const tokens = await apiClient.getStoredTokens();
     if (!tokens) {
       staffSessionStore.getState().clear();
@@ -96,9 +73,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .setUser({ ...restoredUser, mustChangePassword: forced });
       setMustChangePassword(forced);
     }
-  };
+  }, []);
 
-  const bootstrapAsync = async () => {
+  const bootstrapAsync = useCallback(async () => {
     try {
       await refreshStoredSession();
     } catch (e) {
@@ -106,7 +83,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [refreshStoredSession]);
+
+  useEffect(() => {
+    void Promise.resolve().then(bootstrapAsync);
+
+    const unsubscribe = apiClient.onSessionExpired(() => {
+      staffSessionStore.getState().clear();
+      queryClient.clear();
+      setSessionExpiredMessage(
+        "pharmacist-auth-context:your_session_expired_please_sign_in_again_4b190c",
+      );
+    });
+
+    const appStateSubscription = AppState.addEventListener(
+      "change",
+      (state) => {
+        if (state === "active") {
+          refreshStoredSession();
+        }
+      },
+    );
+
+    return () => {
+      unsubscribe();
+      appStateSubscription.remove();
+    };
+  }, [bootstrapAsync, refreshStoredSession]);
 
   const login = async (staffId: string, password: string) => {
     const response = await apiClient.request<AuthResponse>(

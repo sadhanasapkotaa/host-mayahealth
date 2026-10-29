@@ -3,7 +3,7 @@ import { LocalizedValue } from "@/components/language/language-provider";
 
 import * as React from "react"
 import { cn } from "cn"
-import { OTPInput, OTPInputContext } from "input-otp"
+import { OTPInput, OTPInputContext, type RenderProps } from "input-otp"
 import { MinusIcon } from "lucide-react"
 
 function InputOTP({
@@ -47,7 +47,7 @@ function InputOTPSlot({
 }: React.ComponentProps<"div"> & {
   index: number
 }) {
-  const inputOTPContext = React.useContext(OTPInputContext)
+  const inputOTPContext = React.useContext<RenderProps>(OTPInputContext)
   const { char, hasFakeCaret, isActive } = inputOTPContext?.slots[index] ?? {}
 
   return (

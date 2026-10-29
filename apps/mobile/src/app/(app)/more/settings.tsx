@@ -1,6 +1,6 @@
 import { SectionHeading, Status } from "@/components/ui";
 import { VitalsPanel } from "@/components/vitals-panel";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert, View } from "react-native";
 import { router } from "expo-router";
 import {
@@ -32,33 +32,51 @@ const getProfile = () =>
 export default function SettingsScreen() {
   const profile = useCustomerQuery("profile", getProfile);
   const { language, setLanguage } = useLanguage();
-  const [name, setName] = useState("");
-  const [dateOfBirth, setDateOfBirth] = useState("");
-  const [phone, setPhone] = useState("");
-  const [address, setAddress] = useState("");
-  const [bloodGroup, setBloodGroup] = useState("Unknown");
-  const [allergies, setAllergies] = useState<NonNullable<Member["allergies"]>>(
-    [],
-  );
-  const [allergiesConfirmed, setAllergiesConfirmed] = useState(false);
+  const [draft, setDraft] = useState<{
+    name: string;
+    dateOfBirth: string;
+    phone: string;
+    address: string;
+    bloodGroup: string;
+    allergies: NonNullable<Member["allergies"]>;
+    allergiesConfirmed: boolean;
+  } | null>(null);
+  const fields = draft ?? {
+    name: profile.data?.fullName ?? "",
+    dateOfBirth: profile.data?.dateOfBirth ?? profile.data?.dob ?? "",
+    phone: profile.data?.phone ?? "",
+    address: profile.data?.address ?? "",
+    bloodGroup: profile.data?.bloodGroup ?? "Unknown",
+    allergies: profile.data?.allergies ?? [],
+    allergiesConfirmed: profile.data?.allergiesConfirmed ?? false,
+  };
+  const {
+    name,
+    dateOfBirth,
+    phone,
+    address,
+    bloodGroup,
+    allergies,
+    allergiesConfirmed,
+  } = fields;
+  function edit(patch: Partial<typeof fields>) {
+    setDraft((previous) => ({ ...fields, ...previous, ...patch }));
+  }
+  const setName = (name: string) => edit({ name });
+  const setDateOfBirth = (dateOfBirth: string) => edit({ dateOfBirth });
+  const setPhone = (phone: string) => edit({ phone });
+  const setAddress = (address: string) => edit({ address });
+  const setBloodGroup = (bloodGroup: string) => edit({ bloodGroup });
+  const setAllergies = (allergies: NonNullable<Member["allergies"]>) =>
+    edit({ allergies });
+  const setAllergiesConfirmed = (allergiesConfirmed: boolean) =>
+    edit({ allergiesConfirmed });
   const [allergy, setAllergy] = useState("");
   const [type, setType] = useState<"medication" | "food" | "other">(
     "medication",
   );
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [dirty, setDirty] = useState(false);
-  useEffect(() => {
-    if (profile.data && !dirty) {
-      setName(profile.data.fullName);
-      setDateOfBirth(profile.data.dateOfBirth ?? profile.data.dob ?? "");
-      setPhone(profile.data.phone ?? "");
-      setAddress(profile.data.address ?? "");
-      setBloodGroup(profile.data.bloodGroup ?? "Unknown");
-      setAllergies(profile.data.allergies ?? []);
-      setAllergiesConfirmed(profile.data.allergiesConfirmed ?? false);
-    }
-  }, [profile.data, dirty]);
   async function persistMember(member: Member) {
     const session = await getSession();
     if (session) {
@@ -82,7 +100,7 @@ export default function SettingsScreen() {
         preferredLanguage: language,
       });
       await persistMember(member);
-      setDirty(false);
+      setDraft(null);
       await refreshCustomerData();
       setMessage("common:saved");
     } catch {
@@ -141,7 +159,6 @@ export default function SettingsScreen() {
           value={name}
           onChangeText={(value) => {
             setName(value);
-            setDirty(true);
           }}
         />
         <Input
@@ -150,7 +167,6 @@ export default function SettingsScreen() {
           disabled={busy}
           onChangeText={(value) => {
             setDateOfBirth(value);
-            setDirty(true);
           }}
         />
         <Text style={s.label}>
@@ -163,7 +179,6 @@ export default function SettingsScreen() {
           disabled={busy}
           onChangeText={(value) => {
             setPhone(value);
-            setDirty(true);
           }}
         />
         <Input
@@ -172,7 +187,6 @@ export default function SettingsScreen() {
           disabled={busy}
           onChangeText={(value) => {
             setAddress(value);
-            setDirty(true);
           }}
         />
       </View>
@@ -205,7 +219,6 @@ export default function SettingsScreen() {
                 accessibilityState={{ selected: bloodGroup === group }}
                 onPress={() => {
                   setBloodGroup(group);
-                  setDirty(true);
                 }}
                 style={[
                   s.input,
@@ -229,7 +242,6 @@ export default function SettingsScreen() {
           accessibilityState={{ checked: allergiesConfirmed }}
           onPress={() => {
             setAllergiesConfirmed(!allergiesConfirmed);
-            setDirty(true);
           }}
           style={s.input}
         >
@@ -250,7 +262,6 @@ export default function SettingsScreen() {
               onPress={() => {
                 setAllergiesConfirmed(false);
                 setAllergies(allergies.filter((_, index) => index !== i));
-                setDirty(true);
               }}
             />
           </View>
@@ -294,7 +305,6 @@ export default function SettingsScreen() {
             ) {
               setAllergiesConfirmed(false);
               setAllergies([...allergies, { type, value }]);
-              setDirty(true);
               setAllergy("");
             }
           }}

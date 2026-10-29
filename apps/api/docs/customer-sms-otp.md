@@ -10,12 +10,12 @@ Set these values in `apps/api/.env` and the API deployment environment:
 
 | Variable          | Value                                                                                              |
 | ----------------- | -------------------------------------------------------------------------------------------------- |
-| `SPARROW_TOKEN`   | Sparrow dashboard token; existing `SMS_API_TOKEN` is accepted as a fallback                        |
+| `SPARROW_TOKEN`   | Sparrow dashboard token                        |
 | `SPARROW_FROM`    | `test` for the requested local setup; sender identity must match Sparrow's dashboard configuration |
 | `SPARROW_URL`     | `https://api.sparrowsms.com/v2/sms/`                                                               |
 | `OTP_HMAC_SECRET` | A separate random 32-byte base64 secret, shared by all API instances                               |
 
-The local `.env` has been configured with `SPARROW_FROM=test`, the HTTPS URL, and a generated HMAC secret. The existing `SMS_API_TOKEN` is retained. Boot fails when configuration is missing or malformed. Keep the HMAC secret stable across restarts to preserve outstanding codes and IP budgets.
+Configure `SPARROW_TOKEN`, `SPARROW_FROM`, `SPARROW_URL`, and `OTP_HMAC_SECRET` in `apps/api/.env`. Boot fails when configuration is missing or malformed. Keep the HMAC secret stable across restarts to preserve outstanding codes and IP budgets.
 
 The template lives in `src/modules/auth/otp-channel.ts`:
 

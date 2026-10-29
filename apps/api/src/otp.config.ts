@@ -1,11 +1,9 @@
 export function validateOtpEnvironment(env: Record<string, unknown>) {
-  const token =
-    String(env.SPARROW_TOKEN ?? '').trim() ||
-    String(env.SMS_API_TOKEN ?? '').trim();
+  const token = String(env.SPARROW_TOKEN ?? '').trim();
   const sender = String(env.SPARROW_FROM ?? '').trim();
   const endpoint = String(env.SPARROW_URL ?? '').trim();
   const key = String(env.OTP_HMAC_SECRET ?? '').trim();
-  if (!token) throw new Error('SPARROW_TOKEN or SMS_API_TOKEN is required');
+  if (!token) throw new Error('SPARROW_TOKEN is required');
   if (!sender) throw new Error('SPARROW_FROM is required');
   if (!endpoint) throw new Error('SPARROW_URL is required');
   let url: URL;

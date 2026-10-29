@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 import { brandColors, Colors, fontFamilies } from "@mayahealth/theme";
 import { LocalizedPressable, LocalizedText } from "./localized-text";
@@ -12,9 +12,9 @@ export function LanguageToggle({
   tone?: "inverse" | "default";
 }) {
   const { language, setLanguage, t } = useLanguage();
-  const position = useRef(
-    new Animated.Value(language === "ne" ? segmentWidth : 0),
-  ).current;
+  const [position] = useState(
+    () => new Animated.Value(language === "ne" ? segmentWidth : 0),
+  );
   useEffect(() => {
     const animation = Animated.timing(position, {
       toValue: language === "ne" ? segmentWidth : 0,

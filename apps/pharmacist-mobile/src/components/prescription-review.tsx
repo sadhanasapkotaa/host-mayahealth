@@ -7,7 +7,7 @@ import { message as uiMessage } from "@mayahealth/i18n/core";
 import { useLanguage } from "@/lib/language-context";
 import { Action as SharedAction } from "./ui";
 import { reviewColors } from "@mayahealth/theme/tokens";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Image,
   KeyboardAvoidingView,
@@ -112,11 +112,13 @@ export function PrescriptionReviewPanel({ onChange, disabled }: Props) {
   const sentCorrections = useRef(0);
   const sendingCorrections = useRef(false);
   const currentRows = useRef(rows);
-  currentRows.current = rows;
   const currentRequestId = useRef(requestId);
-  currentRequestId.current = requestId;
   const callback = useRef(onChange);
-  callback.current = onChange;
+  useLayoutEffect(() => {
+    currentRows.current = rows;
+    currentRequestId.current = requestId;
+    callback.current = onChange;
+  }, [rows, requestId, onChange]);
   useEffect(
     () => () => {
       controller.current?.abort();

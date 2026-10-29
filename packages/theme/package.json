@@ -13,10 +13,10 @@
   },
   "dependencies": {
     "@mayahealth/brand-assets": "workspace:*",
-    "react": "19.2.3",
-    "react-native": "0.86.3"
+    "react": "19.3.0",
+    "react-native": "0.88.0"
   },
   "devDependencies": {
-    "@types/react": "~19.2.2"
+    "@types/react": "~19.3.0"
   }
 }
