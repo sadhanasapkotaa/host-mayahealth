@@ -1,11 +1,9 @@
 import { forwardRef, type ComponentRef } from "react";
 import {
-  Platform,
   StyleSheet,
   Text as NativeText,
   TextInput as NativeTextInput,
   type TextProps,
-  type TextStyle,
   type TextInputProps,
 } from "react-native";
 import { textStyles } from "@mayahealth/theme/components";
@@ -34,13 +32,7 @@ export const LocalizedTextInput = forwardRef<
   ComponentRef<typeof NativeTextInput>,
   TextInputProps
 >(function LocalizedTextInput({ style, ...props }, ref) {
-  const inputStyle: { -readonly [Key in keyof TextStyle]: TextStyle[Key] } = {
-    ...StyleSheet.flatten([textStyles.body, style]),
-  };
-  // UITextField needs the font's natural ascent/descent for single-line text.
-  // Keep explicit line heights for multiline fields and other platforms.
-  if (Platform.OS === "ios" && !props.multiline) {
-    delete inputStyle.lineHeight;
-  }
-  return <LanguageInput {...props} ref={ref} style={inputStyle} />;
+  return (
+    <LanguageInput {...props} ref={ref} style={[textStyles.body, style]} />
+  );
 });

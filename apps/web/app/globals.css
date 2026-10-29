@@ -956,7 +956,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--ring); outline-
 * { scrollbar-color: var(--border) var(--background); }
 
 html[lang="ne"] body {
-  line-height: 1.65;
+  line-height: 1.5;
 }
 
 html[lang="ne"] :is(button, label, a, th, h1, h2, h3, p, span) {
@@ -967,4 +967,8 @@ html[lang="ne"] :is(button, label, a, th, h1, h2, h3, p, span) {
 html[lang="ne"] :is(button, th, label) {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+html[lang="ne"] :is(h1, h2, h3, h4, p, label, button, input, textarea, [data-slot="field-label"]) {
+  line-height: 1.5;
 }
