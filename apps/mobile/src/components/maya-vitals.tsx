@@ -77,12 +77,14 @@ export function MayaVitals({ onAdd }: { onAdd: () => void }) {
           .map((reading) => (
             <View key={reading.label} style={styles.measurement}>
               <Text style={styles.label}>{reading.label}</Text>
-              <Text style={styles.value}>{reading.value}</Text>
-              {reading.date ? (
-                <Text style={styles.date}>
-                  {new Date(reading.date).toLocaleDateString()}
-                </Text>
-              ) : null}
+              <View style={styles.reading}>
+                <Text style={styles.value}>{reading.value}</Text>
+                {reading.date ? (
+                  <Text style={styles.date}>
+                    {new Date(reading.date).toLocaleDateString()}
+                  </Text>
+                ) : null}
+              </View>
             </View>
           ))}
       </View>
@@ -124,27 +126,40 @@ const styles = StyleSheet.create({
     color: colors.teal,
     fontSize: 14,
   },
-  summary: { marginTop: 16, gap: 10 },
+  summary: { gap: 6 },
   title: {
     fontFamily: fontFamilies.latin.semiBold,
     fontSize: 14,
     color: colors.text,
   },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  measurement: { width: "46%", gap: 4 },
+  grid: { gap: 0 },
+  measurement: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 4,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  reading: { flexShrink: 1, alignItems: "flex-end" },
   label: {
+    flex: 1,
     fontFamily: fontFamilies.latin.regular,
     fontSize: 12,
+    lineHeight: 16,
     color: colors.textSecondary,
   },
   value: {
     fontFamily: fontFamilies.latin.semiBold,
-    fontSize: 15,
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: "right",
     color: colors.text,
   },
   date: {
     fontFamily: fontFamilies.latin.regular,
-    fontSize: 12,
+    fontSize: 11,
+    lineHeight: 14,
     color: colors.textSecondary,
   },
   error: {

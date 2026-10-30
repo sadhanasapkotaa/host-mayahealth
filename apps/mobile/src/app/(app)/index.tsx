@@ -2,8 +2,7 @@ import { useTabBarHeight } from "@/hooks/use-tab-bar-height";
 import { api } from "@/lib/api/client";
 import { saveSession, getSession } from "@/lib/auth-storage";
 import type { Member, HealthOverview } from "@/types/auth";
-import { MayaVitals } from "@/components/maya-vitals";
-import { Action, uiStyles } from "@/components/ui";
+import { Action } from "@/components/ui";
 import {
   LocalizedPressable as Pressable,
   LocalizedText as Text,
@@ -12,10 +11,7 @@ import { message as uiMessage } from "@mayahealth/i18n/core";
 import { semanticColors, Colors } from "@mayahealth/theme/tokens";
 import { fontFamilies, withAlpha } from "@mayahealth/theme";
 import { Screen } from "@mayahealth/theme/components";
-import {
-  logoHorizontal,
-  logoHorizontalInverse,
-} from "@mayahealth/brand-assets";
+import { logoHorizontalInverse } from "@mayahealth/brand-assets";
 import { colors, radius, spacing } from "@/constants/theme";
 import { getHealthOverview } from "@/services/health.service";
 import { customerSessionStore, useCustomerSession } from "@/lib/session-store";
@@ -23,12 +19,23 @@ import { queryKeys } from "@mayahealth/api";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Image, Modal, ScrollView, StyleSheet, View } from "react-native";
+import {
+  Image,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import QRCode from "react-native-qrcode-svg";
+import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 export default function HomeScreen() {
   const tabBarHeight = useTabBarHeight();
+  const { width } = useWindowDimensions();
+  // Reserve space for the backdrop, card border, body padding, and QR quiet zone.
+  const qrSize = Math.max(1, Math.min(240, width - 96));
   const member = useCustomerSession((state) => state.user);
   const overviewQuery = useQuery({
     queryKey: queryKeys.customer.healthOverview(member?.mayaId ?? "anonymous"),
@@ -63,6 +70,7 @@ export default function HomeScreen() {
     ? "mobile-app:we_couldn_t_load_your_health_overview_12cfc5"
     : "";
   const [qrVisible, setQrVisible] = useState(false);
+  const [qrCloseFocused, setQrCloseFocused] = useState(false);
   const [idRevealed, setIdRevealed] = useState(false);
 
   useEffect(() => {
@@ -119,11 +127,6 @@ export default function HomeScreen() {
                   v0: firstName,
                 })}
               </Text>
-              <Text style={styles.subtitle}>
-                {
-                  "mobile-app:your_health_information_thoughtfully_together_05f34a"
-                }
-              </Text>
             </View>
           </View>
 
@@ -132,14 +135,12 @@ export default function HomeScreen() {
               <Text style={styles.heroEyebrow}>
                 {"mobile-app:mayaid_fe0e92"}
               </Text>
-              <Action
-                compact
-                variant="secondary"
-                label={
-                  idRevealed
-                    ? "mobile-app:hide_id_784d5e"
-                    : "mobile-app:show_id_81aa1c"
-                }
+              <Pressable
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.idToggle,
+                  pressed && styles.idTogglePressed,
+                ]}
                 accessibilityLabel={
                   idRevealed
                     ? "mobile-app:hide_my_id_da2553"
@@ -147,7 +148,14 @@ export default function HomeScreen() {
                 }
                 accessibilityState={{ expanded: idRevealed }}
                 onPress={() => setIdRevealed((value) => !value)}
-              />
+              >
+                <Ionicons
+                  name={idRevealed ? "eye-off-outline" : "eye-outline"}
+                  size={21}
+                  color={colors.primary}
+                  accessible={false}
+                />
+              </Pressable>
             </View>
             <Text style={styles.heroTitle}>
               {member?.fullName ?? "mobile-app:mayahealth_member_7d8348"}
@@ -241,68 +249,53 @@ export default function HomeScreen() {
             <SafeAreaView style={styles.modalBackdrop}>
               <ScrollView
                 style={styles.qrCard}
-                contentContainerStyle={{ gap: 12 }}
+                contentContainerStyle={styles.qrContent}
+                alwaysBounceVertical={false}
+                bounces={false}
               >
                 <View style={styles.qrHeader}>
-                  <View style={{ flex: 1 }}>
-                    <Image
-                      source={logoHorizontal}
-                      style={{ width: 168, height: 32 }}
-                      resizeMode="contain"
-                      accessibilityLabel="MayaHealth"
-                    />
-                    <Text style={styles.qrTitle}>{"common:maya_card"}</Text>
+                  <View style={styles.qrHeadingCopy}>
+                    <Text accessibilityRole="header" style={styles.qrName}>
+                      {member?.fullName ??
+                        "mobile-app:mayahealth_member_7d8348"}
+                    </Text>
+                    <View style={styles.qrIdLine}>
+                      <Text style={styles.qrIdLabel}>
+                        {"mobile-app:mayaid_fe0e92"}
+                      </Text>
+                      <Text style={styles.qrMemberId}>{memberId}</Text>
+                    </View>
                   </View>
                   <Pressable
                     onPress={() => setQrVisible(false)}
                     accessibilityRole="button"
                     accessibilityLabel="web-maya-id-card:close_bbfa77"
-                    style={uiStyles.iconButton}
+                    onFocus={() => setQrCloseFocused(true)}
+                    onBlur={() => setQrCloseFocused(false)}
+                    style={({ pressed }) => [
+                      styles.qrClose,
+                      pressed && styles.qrClosePressed,
+                      qrCloseFocused && styles.qrCloseFocused,
+                    ]}
                   >
-                    <Text style={styles.closeText}>×</Text>
+                    <Ionicons
+                      name="close-outline"
+                      size={24}
+                      color={colors.primary}
+                      accessible={false}
+                    />
                   </Pressable>
                 </View>
-                <View style={styles.qrImage}>
-                  <QRCode
-                    value={memberQrValue}
-                    size={240}
-                    color={colors.primary}
-                    backgroundColor={colors.surface}
-                  />
+                <View style={styles.qrBody}>
+                  <View style={styles.qrImage}>
+                    <QRCode
+                      value={memberQrValue}
+                      size={qrSize}
+                      color={colors.primary}
+                      backgroundColor={colors.surface}
+                    />
+                  </View>
                 </View>
-                <Text style={styles.qrName}>
-                  {member?.fullName ?? "mobile-app:mayahealth_member_7d8348"}
-                </Text>
-                <Text style={styles.qrDescription}>{memberId}</Text>
-                <View style={{ gap: 8 }}>
-                  <Text style={styles.qrDescription}>
-                    {"common:date_of_birth"}:{" "}
-                    {member?.dateOfBirth ?? member?.dob ?? "—"}
-                  </Text>
-                  <Text style={styles.qrDescription}>
-                    {"common:age"}: {member?.age ?? "—"}
-                  </Text>
-                  <Text style={styles.qrDescription}>
-                    {"common:blood_group"}: {member?.bloodGroup ?? "—"}
-                  </Text>
-                  <Text style={styles.qrDescription}>
-                    {"common:contact_phone"}: {member?.phone ?? "—"}
-                  </Text>
-                  <Text style={styles.qrDescription}>
-                    {"common:address"}: {member?.address ?? "—"}
-                  </Text>
-                </View>
-                <MayaVitals
-                  onAdd={() => {
-                    setQrVisible(false);
-                    router.push("/(app)/records");
-                  }}
-                />
-                <Text style={styles.qrDescription}>
-                  {
-                    "mobile-app:show_this_code_to_securely_identify_your_mayahealth_profile_ddc970"
-                  }
-                </Text>
               </ScrollView>
             </SafeAreaView>
           </SafeAreaProvider>
@@ -386,10 +379,9 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.latin.bold,
   },
   hero: {
-    minHeight: 245,
     borderRadius: radius.card,
     backgroundColor: colors.card,
-    padding: 24,
+    padding: 20,
     marginTop: -30,
     marginBottom: 28,
     overflow: "hidden",
@@ -404,11 +396,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
+  idToggle: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  idTogglePressed: { backgroundColor: colors.backgroundElement },
   heroActions: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    marginTop: 22,
+    marginTop: 12,
   },
   heroEyebrow: {
     fontSize: 12,
@@ -419,16 +419,14 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.latin.bold,
   },
   heroTitle: {
-    marginTop: 35,
-    maxWidth: 270,
+    marginTop: 8,
     fontFamily: fontFamilies.latin.bold,
-    fontSize: 29,
-    lineHeight: 35,
+    fontSize: 22,
+    lineHeight: 28,
     color: colors.text,
   },
   heroDescription: {
-    marginTop: 12,
-    maxWidth: 300,
+    marginTop: 4,
     fontSize: 14,
     lineHeight: 20,
     color: colors.textSecondary,
@@ -455,11 +453,12 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontFamily: fontFamilies.latin.regular,
   },
-  metrics: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  metrics: { flexDirection: "row", gap: 8 },
   metric: {
     flex: 1,
-    minWidth: 120,
-    padding: 16,
+    minWidth: 0,
+    paddingHorizontal: 8,
+    paddingVertical: 10,
     borderRadius: radius.lg,
     backgroundColor: colors.card,
     borderWidth: 1,
@@ -467,11 +466,12 @@ const styles = StyleSheet.create({
   },
   metricValue: {
     fontFamily: fontFamilies.latin.bold,
-    fontSize: 26,
+    fontSize: 20,
+    lineHeight: 24,
     color: colors.primary,
   },
   metricLabel: {
-    marginTop: 6,
+    marginTop: 2,
     fontSize: 12,
     color: colors.textSecondary,
     fontFamily: fontFamilies.latin.regular,
@@ -571,66 +571,86 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: spacing.xxl,
+    padding: 12,
     backgroundColor: colors.overlay,
   },
   qrCard: {
     maxHeight: "100%",
     flexGrow: 0,
     width: "100%",
-    maxWidth: 360,
-    padding: 22,
+    maxWidth: 380,
     borderRadius: radius.card,
-    backgroundColor: colors.background,
+    backgroundColor: colors.surface,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: withAlpha(colors.primary, 0.12),
+    boxShadow: `0px 12px 36px ${withAlpha(colors.primary, 0.18)}`,
+  },
+  qrContent: { gap: 20 },
+  qrBody: { paddingHorizontal: 18, paddingBottom: 22 },
+  qrIdLine: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: 8,
+    rowGap: 2,
+    alignItems: "baseline",
+  },
+  qrIdLabel: {
+    fontFamily: fontFamilies.latin.regular,
+    fontSize: 13,
+    lineHeight: 20,
+    color: colors.textSecondary,
+  },
+  qrMemberId: {
+    flexShrink: 1,
+    fontFamily: fontFamilies.latin.regular,
+    fontSize: 13,
+    lineHeight: 20,
+    color: colors.primary,
   },
   qrHeader: {
     flexDirection: "row",
     alignItems: "flex-start",
-    justifyContent: "space-between",
+    gap: 12,
+    marginHorizontal: 18,
+    paddingTop: 20,
   },
-  qrEyebrow: {
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 2,
-    color: colors.primary,
-
-    fontFamily: fontFamilies.latin.bold,
+  qrHeadingCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 5,
+    paddingLeft: 12,
+    borderLeftWidth: 3,
+    borderLeftColor: colors.accent,
   },
-  qrTitle: {
-    marginTop: 6,
-    fontFamily: fontFamilies.latin.regular,
-    fontSize: 26,
-    color: colors.text,
+  qrClose: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: withAlpha(colors.primary, 0.14),
+    backgroundColor: colors.surface,
   },
-  closeText: {
-    fontSize: 30,
-    lineHeight: 30,
-    color: colors.textSecondary,
-    fontFamily: fontFamilies.latin.regular,
+  qrClosePressed: { backgroundColor: colors.backgroundSelected },
+  qrCloseFocused: {
+    outlineWidth: 2,
+    outlineColor: colors.accent,
+    outlineOffset: 2,
   },
   qrImage: {
     alignSelf: "center",
-    marginTop: 18,
-    padding: 12,
+    padding: 16,
     borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: withAlpha(colors.primary, 0.12),
     backgroundColor: colors.surface,
   },
   qrName: {
-    marginTop: 12,
-    textAlign: "center",
-    fontSize: 16,
-    fontWeight: "700",
+    fontSize: 20,
+    lineHeight: 26,
     color: colors.text,
-
-    fontFamily: fontFamilies.latin.bold,
-  },
-  qrDescription: {
-    marginTop: 6,
-    textAlign: "center",
-    fontSize: 12,
-    lineHeight: 18,
-    color: colors.textSecondary,
-
-    fontFamily: fontFamilies.latin.regular,
+    fontFamily: fontFamilies.latin.medium,
   },
 });

@@ -25,8 +25,10 @@ export function PortalPage({
   actions,
   onBack,
   onRefresh,
+  showTitle = true,
 }: {
   title: string;
+  showTitle?: boolean;
   children: ReactNode;
   actions?: ReactNode;
   onBack?: () => void;
@@ -79,7 +81,7 @@ export function PortalPage({
                 <NavigationHeader title={title} onBack={onBack} />
                 {actions}
               </>
-            ) : (
+            ) : showTitle ? (
               <View style={portalStyles.row}>
                 <Text
                   accessibilityRole="header"
@@ -92,6 +94,8 @@ export function PortalPage({
                 </Text>
                 {actions}
               </View>
+            ) : (
+              actions
             )}
             {children}
           </ScrollView>

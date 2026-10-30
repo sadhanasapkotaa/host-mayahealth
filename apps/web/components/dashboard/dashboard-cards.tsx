@@ -159,9 +159,7 @@ export function TrustFooter() {
       <span className="trust-lock" aria-hidden="true">
         ✓
       </span>
-      <p>
-        <LocalizedValue value="web-dashboard-cards:your_health_information_is_encrypted_and_private_mayahealth_never_16ebd9" />
-      </p>
+
       {/* <Link href="/settings">
         Privacy & trust <span aria-hidden="true">→</span>
       </Link> */}

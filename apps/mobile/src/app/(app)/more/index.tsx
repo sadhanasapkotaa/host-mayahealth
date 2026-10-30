@@ -8,6 +8,7 @@ import {
   LocalizedText as Text,
 } from "@/components/localized-text";
 import { colors } from "@/constants/theme";
+import { fontFamilies } from "@mayahealth/theme";
 import { textStyles } from "@/components/ui";
 
 const destinations = {
@@ -91,7 +92,8 @@ function Destination({
       >
         <Ionicons
           name={item.icon}
-          size={compact ? 26 : 28}
+          size={featured ? 26 : 22}
+          accessible={false}
           color={
             featured ? colors.accent : compact ? colors.teal : colors.primary
           }
@@ -109,7 +111,8 @@ function Destination({
       </View>
       <Ionicons
         name="chevron-forward"
-        size={20}
+        accessible={false}
+        size={18}
         color={featured ? colors.accent : colors.textSecondary}
         style={compact ? styles.compactChevron : undefined}
       />
@@ -120,7 +123,6 @@ function Destination({
 export default function MoreScreen() {
   return (
     <PortalPage title="common:more">
-      <Text style={styles.intro}>{"common:more_description"}</Text>
       <Destination name="reports" featured />
       <View style={styles.pair}>
         <Destination name="family" compact />
@@ -141,62 +143,69 @@ export default function MoreScreen() {
 }
 
 const styles = StyleSheet.create({
-  intro: {
-    ...textStyles.body,
-    color: colors.textSecondary,
-    marginTop: -12,
-    maxWidth: 340,
-  },
   destination: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    padding: 18,
-    minHeight: 94,
+    gap: 12,
+    padding: 14,
+    minHeight: 78,
   },
   featured: {
     backgroundColor: colors.primary,
-    borderRadius: 24,
-    padding: 22,
-    minHeight: 154,
-    borderBottomWidth: 4,
-    borderBottomColor: colors.accent,
+    borderRadius: 22,
+    padding: 18,
+    minHeight: 116,
   },
   icon: {
-    width: 44,
-    height: 44,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.successSoft,
     alignItems: "center",
     justifyContent: "center",
   },
   featuredIcon: {
-    width: 52,
-    height: 64,
+    width: 44,
+    height: 52,
+    backgroundColor: colors.primary,
     borderWidth: 1,
     borderColor: colors.tabBarInactive,
     borderRadius: 10,
   },
-  copy: { flex: 1, minWidth: 0, gap: 6 },
-  label: { ...textStyles.heading, fontSize: 20, lineHeight: 28 },
-  featuredLabel: { color: colors.textOnNavy, fontSize: 26, lineHeight: 34 },
+  copy: { flex: 1, minWidth: 0, gap: 4 },
+  label: {
+    ...textStyles.heading,
+    fontFamily: fontFamilies.latin.semiBold,
+    fontSize: 17,
+    lineHeight: 24,
+  },
+  featuredLabel: { color: colors.textOnNavy, fontSize: 22, lineHeight: 28 },
   description: {
     ...textStyles.supporting,
     color: colors.textSecondary,
-    lineHeight: 22,
+    fontSize: 13,
+    lineHeight: 19,
   },
   featuredDescription: { color: colors.textOnNavy },
   pair: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   compact: {
     flex: 1,
-    flexBasis: 140,
+    flexBasis: 120,
+    minWidth: 120,
     flexDirection: "column",
     alignItems: "flex-start",
     backgroundColor: colors.successSoft,
     borderRadius: 18,
-    padding: 18,
-    gap: 14,
+    padding: 16,
+    gap: 12,
   },
-  compactIcon: { alignItems: "flex-start", width: 36, height: 32 },
-  compactChevron: { alignSelf: "flex-end" },
+  compactIcon: {
+    width: 36,
+    height: 36,
+    backgroundColor: colors.surface,
+    borderRadius: 10,
+  },
+  compactChevron: { position: "absolute", top: 16, right: 14 },
   utilities: {
     backgroundColor: colors.surface,
     borderRadius: 18,
@@ -206,7 +215,8 @@ const styles = StyleSheet.create({
   divider: {
     height: 1,
     backgroundColor: colors.borderSubtle,
-    marginHorizontal: 18,
+    marginLeft: 66,
+    marginRight: 14,
   },
   pressed: { opacity: 0.76 },
   focus: { outlineWidth: 2, outlineColor: colors.teal, outlineOffset: 3 },

@@ -1,6 +1,12 @@
 import { useCallback, useRef, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
-import { ActivityIndicator, AppState, StyleSheet, View } from "react-native";
+import {
+  ActivityIndicator,
+  AppState,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import { useFocusEffect } from "expo-router";
 import {
   LocalizedText as Text,
@@ -8,7 +14,7 @@ import {
   LocalizedTextInput as TextInput,
 } from "@/components/localized-text";
 import { Action, textStyles, uiStyles } from "./ui";
-import { Colors } from "@mayahealth/theme";
+import { Colors, fontFamilies, withAlpha } from "@mayahealth/theme";
 import {
   VITAL_KEYS,
   type CurrentVitals,
@@ -24,6 +30,14 @@ const labels = {
   randomBloodSugar: "common:randomBloodSugar",
   spo2: "common:spo2",
   weight: "common:weight",
+} as const;
+const readingIcons = {
+  systolic: "heart-outline",
+  diastolic: "heart-outline",
+  pulse: "pulse-outline",
+  randomBloodSugar: "water-outline",
+  spo2: "fitness-outline",
+  weight: "scale-outline",
 } as const;
 const sourceLabels = {
   customer: "common:customer",
@@ -95,6 +109,10 @@ function ReadingControl({
 }
 
 export function VitalsPanel() {
+  const { fontScale } = useWindowDimensions();
+  const [gridWidth, setGridWidth] = useState(0);
+  const readingCardWidth =
+    gridWidth / fontScale >= 280 ? (gridWidth - 10) / 2 : "100%";
   const [vitals, setVitals] = useState<CurrentVitals>({});
   const [draft, setDraft] = useState<Partial<Record<VitalKey, string>> | null>(
     null,
@@ -228,7 +246,6 @@ export function VitalsPanel() {
           <Text accessibilityRole="header" style={styles.title}>
             {"common:vitals"}
           </Text>
-          <Text style={styles.description}>{"common:vitals_description"}</Text>
         </View>
       </View>
       {loading && (
@@ -236,7 +253,10 @@ export function VitalsPanel() {
           {"common:loading"}
         </Text>
       )}
-      <View style={styles.grid}>
+      <View
+        style={styles.grid}
+        onLayout={({ nativeEvent }) => setGridWidth(nativeEvent.layout.width)}
+      >
         {[
           ["systolic", "diastolic"] as VitalKey[],
           ...VITAL_KEYS.filter(
@@ -251,7 +271,14 @@ export function VitalsPanel() {
           return (
             <View
               key={group[0]}
-              style={pressure ? styles.pressure : styles.measurement}
+              style={
+                pressure
+                  ? styles.pressure
+                  : [
+                      styles.measurement,
+                      { width: editing ? "100%" : readingCardWidth },
+                    ]
+              }
             >
               {pressure && (
                 <View style={styles.pressureHeading}>
@@ -265,22 +292,50 @@ export function VitalsPanel() {
                   </Text>
                 </View>
               )}
-              <View style={pressure ? styles.pressureReadings : undefined}>
+              <View
+                style={
+                  pressure
+                    ? [
+                        styles.pressureReadings,
+                        editing && styles.pressureReadingsEditing,
+                      ]
+                    : undefined
+                }
+              >
                 {group.map((key) => {
                   const value = editing ? draft?.[key] : vitals[key];
                   const hasValue =
                     value !== undefined && value !== null && value !== "";
                   return (
-                    <View key={key} style={styles.metric}>
-                      <Text
-                        style={[
-                          styles.label,
-                          pressure && styles.onNavy,
-                          editing && activeField === key && styles.editingLabel,
-                        ]}
-                      >
-                        {labels[key]}
-                      </Text>
+                    <View
+                      key={key}
+                      style={[
+                        styles.metric,
+                        pressure && styles.pressureMetric,
+                        pressure && editing && styles.pressureMetricEditing,
+                      ]}
+                    >
+                      <View style={styles.measurementHeading}>
+                        {!pressure && (
+                          <Ionicons
+                            name={readingIcons[key]}
+                            size={18}
+                            color={colors.teal}
+                            accessible={false}
+                          />
+                        )}
+                        <Text
+                          style={[
+                            styles.label,
+                            pressure && styles.onNavy,
+                            editing &&
+                              activeField === key &&
+                              styles.editingLabel,
+                          ]}
+                        >
+                          {labels[key]}
+                        </Text>
+                      </View>
                       <View
                         style={[
                           styles.reading,
@@ -447,18 +502,23 @@ export function VitalsPanel() {
   );
 }
 const styles = StyleSheet.create({
-  card: { gap: 14 },
-  heading: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
+  card: { gap: 18 },
+  heading: { flexDirection: "row", gap: 10, alignItems: "center" },
   headingIcon: {
     backgroundColor: colors.successSoft,
-    width: 48,
-    height: 48,
-    borderRadius: 14,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },
   headingCopy: { flex: 1, gap: 6 },
-  title: { ...textStyles.heading, fontSize: 24, lineHeight: 32 },
+  title: {
+    ...textStyles.heading,
+    fontFamily: fontFamilies.latin.semiBold,
+    fontSize: 22,
+    lineHeight: 28,
+  },
   description: { ...textStyles.supporting, lineHeight: 23 },
   row: {
     flexDirection: "row",
@@ -467,25 +527,47 @@ const styles = StyleSheet.create({
     gap: 12,
     minHeight: 48,
   },
-  grid: { gap: 10 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   pressure: {
     width: "100%",
     backgroundColor: colors.primary,
-    borderRadius: 18,
-    padding: 16,
-    gap: 12,
-    borderBottomWidth: 4,
-    borderBottomColor: colors.accent,
+    borderRadius: 22,
+    padding: 18,
+    gap: 18,
+    borderWidth: 1,
+    borderColor: withAlpha(colors.primary, 0.16),
   },
   pressureHeading: { flexDirection: "row", gap: 10, alignItems: "center" },
-  pressureTitle: { ...textStyles.heading, color: colors.textOnNavy },
-  pressureReadings: { gap: 8 },
-  metric: {
+  pressureTitle: {
+    ...textStyles.heading,
+    fontFamily: fontFamilies.latin.semiBold,
+    fontSize: 18,
+    lineHeight: 24,
+    flex: 1,
+    color: colors.textOnNavy,
+  },
+  pressureReadings: {
     flexDirection: "row",
     flexWrap: "wrap",
-    alignItems: "center",
-    columnGap: 12,
-    rowGap: 4,
+    gap: 16,
+    paddingTop: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: withAlpha(colors.textOnNavy, 0.22),
+  },
+  pressureMetric: { flex: 1, minWidth: 96 },
+  pressureReadingsEditing: { flexDirection: "column" },
+  pressureMetricEditing: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: "auto",
+    width: "100%",
+  },
+  metric: { gap: 8, alignItems: "flex-start" },
+  measurementHeading: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    width: "100%",
   },
   measurement: {
     width: "100%",
@@ -493,16 +575,23 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
+    borderColor: withAlpha(colors.primary, 0.1),
   },
   reading: {
+    width: "100%",
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
     gap: 6,
     minHeight: 48,
   },
-  label: { ...textStyles.label, flex: 1, minWidth: 100 },
+  label: {
+    ...textStyles.label,
+    flex: 1,
+    fontFamily: fontFamilies.latin.medium,
+    fontSize: 13,
+    lineHeight: 19,
+  },
   valueButton: {
     minHeight: 44,
     flexDirection: "row",
@@ -510,7 +599,12 @@ const styles = StyleSheet.create({
     gap: 8,
     borderRadius: 6,
   },
-  value: { ...textStyles.title, fontSize: 28, lineHeight: 36 },
+  value: {
+    ...textStyles.title,
+    fontFamily: fontFamilies.latin.semiBold,
+    fontSize: 30,
+    lineHeight: 38,
+  },
   addReading: {
     minWidth: 44,
     minHeight: 44,
@@ -526,8 +620,10 @@ const styles = StyleSheet.create({
     width: "100%",
     flexDirection: "row",
     flexWrap: "wrap",
-    columnGap: 8,
-    rowGap: 2,
+    gap: 2,
+    paddingTop: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: withAlpha(colors.teal, 0.2),
   },
   onNavy: { color: colors.textOnNavy },
   inlineControls: { flexDirection: "row", gap: 0, alignItems: "center" },
@@ -545,7 +641,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  editingLabel: { flexBasis: "100%", flexGrow: 0, marginBottom: 4 },
+  editingLabel: { marginBottom: 4 },
   editingReading: { width: "100%", flexWrap: "nowrap", gap: 6 },
   inputField: {
     flex: 1,

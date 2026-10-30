@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Alert, Image, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@/constants/theme";
+import { fontFamilies } from "@mayahealth/theme";
 import type { ImagePickerAsset } from "expo-image-picker";
 import {
   PortalPage,
@@ -23,13 +24,7 @@ import { useCustomerQuery, refreshCustomerData } from "@/lib/customer-query";
 import { nextDose, validMedicineSchedule } from "@mayahealth/types/medication";
 import { translateText } from "@/lib/language-context";
 import { api } from "@/lib/api/client";
-import {
-  Detail,
-  SectionHeading,
-  Status,
-  textStyles,
-  uiStyles,
-} from "@/components/ui";
+import { SectionHeading, Status, textStyles, uiStyles } from "@/components/ui";
 import type { Medication } from "@/types/auth";
 const fields = [
   "name",
@@ -524,7 +519,7 @@ export default function MedicationsScreen() {
                 }
               />
             </View>
-            <View style={styles.flex}>
+            <View style={[styles.flex, styles.medicineCopy]}>
               <Text style={styles.medicineName}>{medicine.name}</Text>
               {!!medicine.dosage && (
                 <Text style={styles.strength}>{medicine.dosage}</Text>
@@ -567,12 +562,12 @@ export default function MedicationsScreen() {
           </Pressable>
           {expanded === medicine._id ? (
             <View style={styles.medicineDetails}>
-              <Detail label="common:status" value={medicine.status} />
-              <Detail
+              <MedicineDetail label="common:status" value={medicine.status} />
+              <MedicineDetail
                 label="common:instructions"
                 value={medicine.instructions}
               />
-              <Detail
+              <MedicineDetail
                 label="common:next_dose"
                 value={
                   nextDose(medicine, scheduleNow)?.toLocaleString(undefined, {
@@ -580,59 +575,131 @@ export default function MedicationsScreen() {
                   }) ?? translateText("common:schedule_not_set")
                 }
               />
-              <Detail
+              <MedicineDetail
                 label="common:startDate"
                 value={medicine.startDate?.slice(0, 10)}
               />
-              <Detail
+              <MedicineDetail
                 label="common:endDate"
                 value={medicine.endDate?.slice(0, 10)}
               />
-              <Detail
+              <MedicineDetail
                 label="common:dose_times"
                 value={medicine.times?.join(", ")}
               />
-              <Detail label="common:quantity" value={medicine.quantity} />
-              <Detail
+              <MedicineDetail
+                label="common:quantity"
+                value={medicine.quantity}
+              />
+              <MedicineDetail
                 label="common:refillsRemaining"
                 value={medicine.refillsRemaining}
               />
-              <Detail
+              <MedicineDetail
                 label="common:refillDate"
                 value={medicine.refillDate?.slice(0, 10)}
               />
-              <Detail label="common:prescriber" value={medicine.prescriber} />
-              <Detail label="common:pharmacy" value={medicine.pharmacy} />
-              <Detail label="common:notes" value={medicine.notes} />
-              <Action
-                variant="secondary"
-                label="common:edit"
-                disabled={busy}
-                onPress={() =>
-                  setDraft({ ...draftOf(medicine), id: medicine._id })
-                }
+              <MedicineDetail
+                label="common:prescriber"
+                value={medicine.prescriber}
               />
-              <Action
-                variant="secondary"
-                label={
-                  medicine.status === "active"
-                    ? "common:pause"
-                    : "common:reactivate"
-                }
-                disabled={busy}
-                onPress={() => status(medicine)}
+              <MedicineDetail
+                label="common:pharmacy"
+                value={medicine.pharmacy}
               />
-              <Action
-                variant="destructive"
-                label="common:delete"
-                disabled={busy}
-                onPress={() => remove(medicine)}
-              />
+              <MedicineDetail label="common:notes" value={medicine.notes} />
+              <View style={styles.medicineActions}>
+                <MedicineAction
+                  icon="pencil-outline"
+                  label="common:edit"
+                  disabled={busy}
+                  onPress={() =>
+                    setDraft({ ...draftOf(medicine), id: medicine._id })
+                  }
+                />
+                <MedicineAction
+                  icon={
+                    medicine.status === "active"
+                      ? "pause-outline"
+                      : "play-outline"
+                  }
+                  label={
+                    medicine.status === "active"
+                      ? "common:pause"
+                      : "common:reactivate"
+                  }
+                  disabled={busy}
+                  onPress={() => status(medicine)}
+                />
+                <MedicineAction
+                  icon="trash-outline"
+                  label="common:delete"
+                  destructive
+                  disabled={busy}
+                  onPress={() => remove(medicine)}
+                />
+              </View>
             </View>
           ) : null}
         </View>
       ))}
     </PortalPage>
+  );
+}
+
+function MedicineAction({
+  icon,
+  label,
+  onPress,
+  disabled,
+  destructive = false,
+}: {
+  icon: "pencil-outline" | "pause-outline" | "play-outline" | "trash-outline";
+  label: string;
+  onPress: () => void;
+  disabled: boolean;
+  destructive?: boolean;
+}) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      style={({ pressed }) => [
+        styles.medicineAction,
+        destructive && styles.deleteAction,
+        pressed && styles.pressed,
+        focused && styles.focus,
+        disabled && styles.disabledAction,
+      ]}
+    >
+      <Ionicons
+        name={icon}
+        size={20}
+        color={destructive ? colors.destructive : colors.primary}
+        accessible={false}
+      />
+    </Pressable>
+  );
+}
+function MedicineDetail({
+  label,
+  value,
+}: {
+  label: string;
+  value?: string | number | null;
+}) {
+  if (value === undefined || value === null || value === "") return null;
+  return (
+    <View style={styles.medicineDetail}>
+      <Text style={styles.detailLabel}>{label}</Text>
+      <Text style={styles.detailValue}>{value}</Text>
+    </View>
   );
 }
 
@@ -702,40 +769,77 @@ const styles = StyleSheet.create({
     borderColor: colors.borderSubtle,
     overflow: "hidden",
   },
+  medicineCopy: { gap: 3 },
+  medicineDetail: {
+    flexDirection: "row",
+    paddingVertical: 6,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.borderSubtle,
+  },
+  detailLabel: {
+    ...textStyles.supporting,
+    width: "40%",
+    paddingRight: 10,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  detailValue: {
+    ...textStyles.label,
+    fontFamily: fontFamilies.latin.medium,
+    flex: 1,
+    minWidth: 0,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  medicineActions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: 8,
+    paddingTop: 8,
+  },
+  medicineAction: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.backgroundElement,
+  },
+  deleteAction: { backgroundColor: colors.errorSoft },
+  disabledAction: { opacity: 0.45 },
   medicineExpanded: { borderColor: colors.teal },
   medicineHeader: {
     flexDirection: "row",
     alignItems: "flex-start",
-    padding: 18,
-    gap: 14,
-    minHeight: 100,
+    padding: 12,
+    gap: 8,
   },
   medicineIcon: {
-    width: 44,
-    height: 48,
-    borderRadius: 12,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     backgroundColor: colors.successSoft,
     alignItems: "center",
     justifyContent: "center",
   },
   inactiveIcon: { backgroundColor: colors.backgroundElement },
-  medicineName: { ...textStyles.heading, fontSize: 20, lineHeight: 28 },
+  medicineName: { ...textStyles.heading, fontSize: 17, lineHeight: 23 },
   strength: { ...textStyles.label, color: colors.textSecondary },
-  schedule: { ...textStyles.supporting, lineHeight: 22 },
+  schedule: { ...textStyles.supporting, lineHeight: 18 },
   status: {
     alignSelf: "flex-start",
     backgroundColor: colors.successSoft,
     borderRadius: 6,
     paddingHorizontal: 8,
-    paddingVertical: 3,
-    marginTop: 4,
+    paddingVertical: 2,
+    marginTop: 2,
   },
   inactiveStatus: { backgroundColor: colors.backgroundElement },
   statusText: { ...textStyles.supporting, fontSize: 12, color: colors.primary },
   medicineDetails: {
-    padding: 18,
-    paddingTop: 20,
-    gap: 14,
+    padding: 12,
+    paddingTop: 6,
+    gap: 0,
     borderTopWidth: 1,
     borderTopColor: colors.borderSubtle,
   },
