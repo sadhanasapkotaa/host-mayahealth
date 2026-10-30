@@ -1,8 +1,6 @@
 {
-  "sms_verification_is_not_connected_yet_1560c1": "SMS प्रमाणीकरण अझै जडान भएको छैन।",
   "otp_verification_8a3557": "ओटीपी पुष्टि",
   "confirm_their_phone_number_c682e7": "उहाँको फोन नम्बर पुष्टि गर्नुहोस्।",
-  "sms_verification_is_not_connected_yet_no_code_has_been_sent_90e9b8": "SMS प्रमाणीकरण अझै जडान भएको छैन। कुनै कोड पठाइएको छैन।",
   "verification_code_80f2f2": "पुष्टि कोड",
-  "verification_unavailable_8bc328": "प्रमाणीकरण उपलब्ध छैन"
+  "change_phone": "फोन नम्बर परिवर्तन गर्नुहोस्"
 }

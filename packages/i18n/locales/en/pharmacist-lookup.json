@@ -23,5 +23,7 @@
   "enroll_new_customer_3139c8": "Enroll New Customer",
   "your_privacy_matters_e0806b": "Your privacy matters",
   "we_only_use_this_information_to_help_youvalue_serve_the_customer__42415f": "We only use this information to help you{v0} serve the customer and keep their health records safe.",
-  "one_medication": "1 medication"
+  "one_medication": "1 medication",
+  "enrollment_phone_required": "Enter a valid phone number to enroll.",
+  "enrollment_existing_member": "This number is already enrolled. Use Search customer to find their record."
 }

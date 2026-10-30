@@ -23,5 +23,7 @@
   "enroll_new_customer_3139c8": "नयाँ ग्राहक दर्ता",
   "your_privacy_matters_e0806b": "तपाईंको गोपनीयता महत्त्वपूर्ण छ",
   "we_only_use_this_information_to_help_youvalue_serve_the_customer__42415f": "हामी यो जानकारी ग्राहकलाई{v0} सेवा दिन र स्वास्थ्य अभिलेख सुरक्षित राख्न मात्र प्रयोग गर्छौँ।",
-  "one_medication": "1 औषधि"
+  "one_medication": "1 औषधि",
+  "enrollment_phone_required": "दर्ता गर्न मान्य फोन नम्बर प्रविष्ट गर्नुहोस्।",
+  "enrollment_existing_member": "यो नम्बर पहिले नै दर्ता भएको छ। विवरण हेर्न ग्राहक खोज्नुहोस् प्रयोग गर्नुहोस्।"
 }
