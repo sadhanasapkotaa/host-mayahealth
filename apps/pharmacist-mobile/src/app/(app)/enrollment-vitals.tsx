@@ -1,7 +1,7 @@
 import { normalizePhone } from "@mayahealth/types/phone";
 import { message as uiMessage } from "@mayahealth/i18n/core";
 import { reviewColors } from "@mayahealth/theme/tokens";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -11,8 +11,8 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { randomUUID } from "expo-crypto";
+import { Redirect, useFocusEffect, useRouter } from "expo-router";
+import { ApiResponseError } from "@mayahealth/api";
 import {
   LocalizedText as Text,
   LocalizedTextInput as TextInput,
@@ -21,22 +21,23 @@ import {
   Header,
   Notice,
   PrimaryButton,
+  SecondaryButton,
   Screen,
 } from "@/components/enrollment-primitives";
 import { Colors } from "@/constants/theme";
 import { fontFamilies } from "@mayahealth/theme";
+import { enrollmentError } from "@/lib/enrollment-client";
+import type {
+  EnrollmentRequest,
+  EnrollmentResult,
+} from "@mayahealth/types/pharmacist";
 import { apiClient } from "@/lib/api-client";
-import { demoSkipOtp } from "@/lib/demo-mode";
+import { clearEnrollment, enrollmentStore } from "@/lib/enrollment-store";
 
 type Vitals =
   "systolic" | "diastolic" | "pulse" | "randomBloodSugar" | "weight" | "spo2";
-type Enrolled = {
-  memberId: string;
-  mayaId: string;
-  fullName: string;
-  phone: string;
-};
-const measurements: Array<{ key: Vitals; label: string; unit: string }> = [
+type Enrolled = EnrollmentResult;
+const measurements: { key: Vitals; label: string; unit: string }[] = [
   {
     key: "pulse",
     label: "pharmacist-enrollment-vitals:pulse_b3cc66",
@@ -62,28 +63,47 @@ const palette = Colors.light;
 
 export default function EnrollmentVitalsScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{
-    phone?: string;
-    customerName?: string;
-  }>();
-  const [name, setName] = useState(params.customerName ?? "");
-  const [phone, setPhone] = useState(params.phone ?? "");
-  const [values, setValues] = useState<Record<Vitals, string>>({
-    systolic: "",
-    diastolic: "",
-    pulse: "",
-    randomBloodSugar: "",
-    weight: "",
-    spo2: "",
-  });
+  const flow = enrollmentStore();
+  const [name, setName] = useState(flow.draft?.name ?? "");
+  const [phone] = useState(flow.phone);
+  const [values, setValues] = useState<Record<Vitals, string>>(
+    (flow.draft?.values as Record<Vitals, string> | undefined) ?? {
+      systolic: "",
+      diastolic: "",
+      pulse: "",
+      randomBloodSugar: "",
+      weight: "",
+      spo2: "",
+    },
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [enrolled, setEnrolled] = useState<Enrolled | null>(null);
-  const requestId = useRef<string | null>(null);
+  const active = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      active.current = true;
+      return () => {
+        active.current = false;
+      };
+    }, []),
+  );
+  useEffect(() => {
+    if (flow.requestId) enrollmentStore.setState({ draft: { name, values } });
+  }, [name, values, flow.requestId]);
   const submitting = useRef(false);
 
   async function save() {
-    if (submitting.current || enrolled || !demoSkipOtp) return;
+    if (submitting.current || enrolled) return;
+    if (!flow.proof || flow.proofExpiresAt <= Date.now()) {
+      enrollmentStore.setState({
+        proof: null,
+        proofExpiresAt: 0,
+        codeExpiresAt: 0,
+      });
+      router.replace("/(app)/otp");
+      return;
+    }
     if (!name.trim()) {
       setError("pharmacist-enrollment-vitals:enter_the_customer_s_name_b359a7");
       return;
@@ -123,25 +143,48 @@ export default function EnrollmentVitalsScreen() {
     submitting.current = true;
     setBusy(true);
     setError("");
-    requestId.current ??= randomUUID();
     try {
-      const result = await apiClient.request<Enrolled>("/members/demo-enroll", {
+      const payload: EnrollmentRequest = {
+        requestId: flow.requestId!,
+        verificationProof: flow.proof,
+        fullName: name.trim(),
+        phone: normalizedPhone,
+        consentAccepted: true,
+        vitals,
+      };
+      const result = await apiClient.request<Enrolled>("/members/enroll", {
         method: "POST",
-        body: JSON.stringify({
-          requestId: requestId.current,
-          fullName: name.trim(),
-          phone: normalizedPhone,
-          consentAccepted: true,
-          vitals,
-        }),
+        body: JSON.stringify(payload),
       });
+      if (
+        !active.current ||
+        enrollmentStore.getState().requestId !== flow.requestId
+      )
+        return;
       Keyboard.dismiss();
       setEnrolled(result);
+      clearEnrollment();
     } catch (cause) {
+      if (
+        !active.current ||
+        enrollmentStore.getState().requestId !== flow.requestId
+      )
+        return;
+      if (cause instanceof ApiResponseError && cause.status === 401) {
+        enrollmentStore.setState({
+          proof: null,
+          proofExpiresAt: 0,
+          codeExpiresAt: 0,
+        });
+        router.replace("/(app)/otp");
+        return;
+      }
       setError(
-        cause instanceof Error
-          ? cause.message
-          : "pharmacist-enrollment-vitals:could_not_save_enrollment_try_again_a7f163",
+        cause instanceof ApiResponseError && cause.status === 409
+          ? "pharmacist-lookup:enrollment_existing_member"
+          : cause instanceof ApiResponseError && cause.status === 400
+            ? "pharmacist-enrollment-vitals:could_not_save_enrollment_try_again_a7f163"
+            : enrollmentError(cause),
       );
     } finally {
       submitting.current = false;
@@ -174,6 +217,7 @@ export default function EnrollmentVitalsScreen() {
     );
   }
 
+  if (!flow.requestId && !enrolled) return <Redirect href="/(app)/lookup" />;
   return (
     <Screen>
       <SafeAreaView style={styles.safe}>
@@ -185,7 +229,12 @@ export default function EnrollmentVitalsScreen() {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.content}
           >
-            <Header onBack={() => router.back()} />
+            <Header
+              onBack={() => {
+                clearEnrollment();
+                router.replace("/(app)/lookup");
+              }}
+            />
             <Text style={styles.title}>
               {"pharmacist-enrollment-vitals:enroll_customer_9b79f0"}
             </Text>
@@ -194,13 +243,6 @@ export default function EnrollmentVitalsScreen() {
                 "pharmacist-enrollment-vitals:add_their_details_and_today_s_readings_leave_anything_not_measure_c2a3fb"
               }
             </Text>
-            {!demoSkipOtp && (
-              <Notice>
-                {
-                  "pharmacist-enrollment-vitals:demo_enrollment_is_unavailable_in_this_build_3b6131"
-                }
-              </Notice>
-            )}
             <View style={styles.form}>
               <Text style={styles.section}>
                 {"pharmacist-enrollment-vitals:customer_details_8bded5"}
@@ -223,17 +265,19 @@ export default function EnrollmentVitalsScreen() {
               <TextInput
                 accessibilityLabel="pharmacist-enrollment-vitals:customer_mobile_number_b71fff"
                 value={phone}
-                onChangeText={setPhone}
                 keyboardType="phone-pad"
                 style={styles.textInput}
-                editable={!busy && !enrolled}
+                editable={false}
                 maxLength={20}
               />
-              <Text style={styles.note}>
-                {
-                  "pharmacist-enrollment-vitals:demo_phone_number_remains_unverified_37f15a"
-                }
-              </Text>
+              <SecondaryButton
+                label="pharmacist-otp:change_phone"
+                disabled={busy || Boolean(enrolled)}
+                onPress={() => {
+                  clearEnrollment();
+                  router.replace("/(app)/lookup");
+                }}
+              />
               <View style={styles.divider} />
               <Text style={styles.section}>
                 {"pharmacist-enrollment-vitals:vital_signs_d773f8"}
@@ -284,7 +328,7 @@ export default function EnrollmentVitalsScreen() {
                     : "pharmacist-enrollment-vitals:create_maya_id_6c5b9e"
               }
               loading={busy}
-              disabled={!demoSkipOtp}
+              disabled={busy}
               onPress={
                 enrolled
                   ? () =>
@@ -294,7 +338,7 @@ export default function EnrollmentVitalsScreen() {
                           memberId: enrolled.memberId,
                           customerName: enrolled.fullName,
                           phone: enrolled.phone,
-                          customerType: "demo",
+                          customerType: "new",
                         },
                       })
                   : save

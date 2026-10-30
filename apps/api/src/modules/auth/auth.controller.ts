@@ -69,7 +69,10 @@ export class AuthController {
         body,
         request.socket.remoteAddress ?? 'unknown',
       );
-      return this.authService.authenticateOtp(verified);
+      return this.authService.authenticateOtp({
+        ...verified,
+        purpose: body.purpose,
+      });
     });
   }
 

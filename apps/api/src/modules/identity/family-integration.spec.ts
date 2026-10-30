@@ -18,6 +18,7 @@ import { FamilyService } from './family.service.js';
 import { FamilyLinkSchema, FamilySendLimitSchema } from './family.schema.js';
 import { FamilyController } from './family.controller.js';
 import { MemberSchema } from './member.schema.js';
+import { EnrollmentVerificationService } from './enrollment-verification.service.js';
 import { MembersController } from './members.controller.js';
 import { MembersService } from './members.service.js';
 import { JwtStrategy } from '../auth/strategies/jwt.strategy.js';
@@ -126,7 +127,7 @@ local(
       service = new FamilyService(links, limits, members, sms as never, config);
       const rewardService = new RewardsService(rewards);
       const membersService = new MembersService(
-        config,
+        {} as never,
         members,
         rewardService,
         service,
@@ -164,6 +165,7 @@ local(
           },
           { provide: FamilyService, useValue: service },
           { provide: MembersService, useValue: membersService },
+          { provide: EnrollmentVerificationService, useValue: {} },
           { provide: HealthService, useValue: health },
           { provide: VitalsService, useValue: new VitalsService(members) },
           { provide: VisitService, useValue: {} },

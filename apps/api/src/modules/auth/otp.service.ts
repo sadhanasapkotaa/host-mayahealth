@@ -24,7 +24,17 @@ import { OTP_CHANNEL, OTP_TEXT } from './otp-channel.js';
 import type { OtpChannel } from './otp-channel.js';
 import { OtpChallenge, OtpIpLimit } from './otp.schema.js';
 import type { OtpChallengeDocument, OtpIpLimitDocument } from './otp.schema.js';
-import type { RequestOtpDto, VerifyOtpDto } from './dto/otp.dto.js';
+import type { OtpPurpose } from '@mayahealth/types/customer';
+type RequestCode = {
+  phoneNumber: string;
+  purpose: OtpPurpose | 'enrollment';
+  fullName?: string;
+};
+type VerifyCode = {
+  phoneNumber: string;
+  purpose: OtpPurpose | 'enrollment';
+  otp: string;
+};
 
 const HOUR = 60 * 60 * 1_000;
 const MINUTE = 60 * 1_000;
@@ -189,7 +199,14 @@ export class OtpService implements OnModuleInit {
     throw new OtpRateLimitException(Math.max(1, Math.ceil(wait / 1_000)));
   }
 
-  async request(input: RequestOtpDto, ip: string, eligible = true) {
+  async request(
+    input: RequestCode,
+    ip: string,
+    eligible = true,
+    context?: string,
+  ) {
+    if (input.purpose === 'enrollment' && !context)
+      throw new BadRequestException('Enrollment context required');
     const phone = normalizePhone(input.phoneNumber);
     if (!phone)
       throw new BadRequestException('Enter a valid Nepal mobile number');
@@ -237,6 +254,8 @@ export class OtpService implements OnModuleInit {
               generation,
               fullName: { $literal: input.fullName ?? '' },
               purpose: { $literal: input.purpose },
+              context: { $literal: context ?? '' },
+              consentAcceptedAt: input.purpose === 'enrollment' ? now : null,
               attempts: 0,
               state: 'pending',
             },
@@ -334,7 +353,9 @@ export class OtpService implements OnModuleInit {
     };
   }
 
-  async verify(input: VerifyOtpDto, ip: string) {
+  async verify(input: VerifyCode, ip: string, context?: string) {
+    if (input.purpose === 'enrollment' && !context)
+      throw new UnauthorizedException(INVALID_CODE);
     const phone = normalizePhone(input.phoneNumber);
     if (!phone || !/^\d{6}$/.test(input.otp))
       throw new UnauthorizedException(INVALID_CODE);
@@ -348,6 +369,7 @@ export class OtpService implements OnModuleInit {
           .findOne({
             phone,
             purpose: input.purpose,
+            ...(input.purpose === 'enrollment' ? { context } : {}),
             state: 'active',
             expiresAt: { $gt: new Date() },
             attempts: { $lt: 5 },
@@ -401,6 +423,7 @@ export class OtpService implements OnModuleInit {
         fullName: challenge.fullName,
         purpose: input.purpose,
         verifiedVia: this.channel.verifiedVia,
+        consentAcceptedAt: challenge.consentAcceptedAt,
       };
     }
     throw new UnauthorizedException(INVALID_CODE);

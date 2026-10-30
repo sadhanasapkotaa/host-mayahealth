@@ -20,8 +20,14 @@ export class OtpChallenge {
   @Prop({ type: String })
   fullName?: string;
 
-  @Prop({ enum: ['login', 'register'] })
+  @Prop({ enum: ['login', 'register', 'enrollment'] })
   purpose: string;
+
+  @Prop({ type: String })
+  context?: string;
+
+  @Prop({ type: Date })
+  consentAcceptedAt?: Date;
 
   @Prop({ type: String, select: false })
   digest?: string;

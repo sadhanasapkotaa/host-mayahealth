@@ -1,3 +1,4 @@
+import { EnrollmentVerificationService } from './enrollment-verification.service.js';
 import { FamilyService } from './family.service.js';
 import { FamilyController } from './family.controller.js';
 import { FamilyLinkSchema, FamilySendLimitSchema } from './family.schema.js';
@@ -32,7 +33,12 @@ import { RewardsModule } from '../rewards/reward.module.js';
 
   controllers: [MembersController, FamilyController],
 
-  providers: [MembersService, VitalsService, FamilyService],
+  providers: [
+    EnrollmentVerificationService,
+    MembersService,
+    VitalsService,
+    FamilyService,
+  ],
 
   exports: [MongooseModule, MembersService, VitalsService],
 })

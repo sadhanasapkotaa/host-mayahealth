@@ -5,12 +5,20 @@ import {
   Header,
   Notice,
   PrimaryButton,
+  SecondaryButton,
   Screen,
 } from "@/components/enrollment-primitives";
 import { Colors } from "@/constants/theme";
-import { demoSkipOtp } from "@/lib/demo-mode";
-import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { enrollmentStore, clearEnrollment } from "@/lib/enrollment-store";
+import { enrollmentError, sendEnrollmentCode } from "@/lib/enrollment-client";
+import type {
+  EnrollmentOtpVerify,
+  EnrollmentVerification,
+} from "@mayahealth/types/pharmacist";
+import { apiClient } from "@/lib/api-client";
+import { message as uiMessage } from "@mayahealth/i18n/core";
+import { Redirect, useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -18,33 +26,97 @@ const palette = Colors.light;
 
 export default function OtpScreen() {
   const router = useRouter();
-  const { phone, memberId, customerName } = useLocalSearchParams<{
-    phone?: string;
-    memberId?: string;
-    customerName?: string;
-  }>();
+  const flow = enrollmentStore();
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
-
-  const verify = () => {
-    setError("pharmacist-otp:sms_verification_is_not_connected_yet_1560c1");
-  };
-
-  if (demoSkipOtp)
-    return (
-      <Redirect
-        href={{
-          pathname: "/(app)/enrollment-vitals",
-          params: {
-            phone: phone ?? "",
-            memberId: memberId ?? "",
-            customerName: customerName ?? "",
-            customerType: "demo",
-          },
-        }}
-      />
-    );
-
+  const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const active = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      active.current = true;
+      return () => {
+        active.current = false;
+      };
+    }, []),
+  );
+  const submitting = useRef(false);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, []);
+  const remaining = Math.max(0, Math.ceil((flow.resendAt - now) / 1000));
+  const expired = now >= flow.codeExpiresAt;
+  async function verify() {
+    if (submitting.current) return;
+    if (expired) {
+      setError("common:otp_expired");
+      return;
+    }
+    if (!/^\d{6}$/.test(code)) {
+      setError("common:otp_invalid_format");
+      return;
+    }
+    submitting.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const payload: EnrollmentOtpVerify = {
+        phone: flow.phone,
+        requestId: flow.requestId!,
+        consentAccepted: true,
+        otp: code,
+      };
+      const result = await apiClient.request<EnrollmentVerification>(
+        "/members/enrollment/otp/verify",
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+      );
+      if (
+        !active.current ||
+        enrollmentStore.getState().requestId !== flow.requestId
+      )
+        return;
+      enrollmentStore.setState({
+        proof: result.verificationProof,
+        proofExpiresAt: Date.now() + result.expiresIn * 1000,
+      });
+      router.replace("/(app)/enrollment-vitals");
+    } catch (cause) {
+      if (
+        active.current &&
+        enrollmentStore.getState().requestId === flow.requestId
+      )
+        setError(enrollmentError(cause));
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+  async function resend() {
+    if (submitting.current || remaining > 0) return;
+    submitting.current = true;
+    setBusy(true);
+    setError("");
+    setCode("");
+    try {
+      await sendEnrollmentCode();
+    } catch (cause) {
+      if (
+        active.current &&
+        enrollmentStore.getState().requestId === flow.requestId
+      )
+        setError(enrollmentError(cause));
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+  if (!flow.requestId) return <Redirect href="/(app)/lookup" />;
   return (
     <Screen>
       <SafeAreaView style={styles.safe}>
@@ -53,7 +125,12 @@ export default function OtpScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <Header onBack={() => router.back()} />
+          <Header
+            onBack={() => {
+              clearEnrollment();
+              router.replace("/(app)/lookup");
+            }}
+          />
 
           <Text style={styles.kicker}>
             {"pharmacist-otp:otp_verification_8a3557"}
@@ -63,12 +140,9 @@ export default function OtpScreen() {
             {"pharmacist-otp:confirm_their_phone_number_c682e7"}
           </Text>
 
-          <Text style={styles.body}>
-            {
-              "pharmacist-otp:sms_verification_is_not_connected_yet_no_code_has_been_sent_90e9b8"
-            }
-          </Text>
+          <Text style={styles.body}>{"common:otp_check_sms"}</Text>
 
+          <Text style={styles.body}>{flow.phone}</Text>
           <Field
             label="pharmacist-otp:verification_code_80f2f2"
             value={code}
@@ -81,12 +155,24 @@ export default function OtpScreen() {
             maxLength={6}
           />
 
+          {expired ? <Notice>{"common:otp_expired"}</Notice> : null}
           {error ? <Notice>{error}</Notice> : null}
+          {remaining > 0 ? (
+            <Notice>
+              {uiMessage("common:otp_resend_in", { seconds: remaining })}
+            </Notice>
+          ) : null}
+          <SecondaryButton
+            label="common:otp_resend"
+            onPress={resend}
+            disabled={busy || remaining > 0}
+          />
 
           <PrimaryButton
-            label="pharmacist-otp:verification_unavailable_8bc328"
+            label="common:otp_verify"
             onPress={verify}
-            disabled
+            loading={busy}
+            disabled={busy || expired}
           />
         </ScrollView>
       </SafeAreaView>

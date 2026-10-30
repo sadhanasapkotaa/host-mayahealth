@@ -10,12 +10,9 @@ config({ path: path.resolve(dirname, '../.env') });
 
 const mongoUri =
   process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/mayahealth';
-const staffId =
-  process.env.LOCAL_PHARMACIST_STAFF_ID ?? 'maya-pharma-01';
-const password =
-  process.env.LOCAL_PHARMACIST_PASSWORD ?? 'MayaLocal-2026!';
-const email =
-  process.env.LOCAL_PHARMACIST_EMAIL ?? 'pharmacist@local.test';
+const staffId = process.env.LOCAL_PHARMACIST_STAFF_ID ?? 'pharmacist01';
+const password = process.env.LOCAL_PHARMACIST_PASSWORD ?? 'test@12345678';
+const email = process.env.LOCAL_PHARMACIST_EMAIL ?? 'pharmacist@local.test';
 
 async function main() {
   await mongoose.connect(mongoUri);

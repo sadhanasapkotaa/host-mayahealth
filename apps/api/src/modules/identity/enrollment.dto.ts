@@ -21,7 +21,8 @@ export class EnrollmentVitalsDto {
   @IsOptional() @IsNumber() @Min(0.01) @Max(100) spo2?: number;
 }
 
-export class DemoEnrollmentDto {
+export class EnrollmentDto {
+  @IsString() @MinLength(1) @MaxLength(2048) verificationProof: string;
   @IsUUID() requestId: string;
   @IsString() @MinLength(1) @MaxLength(120) fullName: string;
   @IsString() @MaxLength(20) phone: string;

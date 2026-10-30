@@ -15,7 +15,7 @@ import { Colors, radius } from "@/constants/theme";
 import { apiClient } from "@/lib/api-client";
 import { MaterialCommunityIcons } from "@/components/icon";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -44,7 +44,12 @@ type Medication = {
 
 export default function LookupScreen() {
   const router = useRouter();
+  const searchVersion = useRef(0);
+  const enrollmentVersion = useRef(0);
 
+  const [enrollmentPhone, setEnrollmentPhone] = useState("");
+  const [enrolling, setEnrolling] = useState(false);
+  const [enrollmentMessage, setEnrollmentMessage] = useState("");
   const [phone, setPhone] = useState("");
   const [member, setMember] = useState<Member | null>(null);
   const [medications, setMedications] = useState<Medication[]>([]);
@@ -56,6 +61,8 @@ export default function LookupScreen() {
   const digits = normalizePhone(phone);
 
   const resetResult = () => {
+    searchVersion.current += 1;
+    setBusy(false);
     setSearched(false);
     setMember(null);
     setMedications([]);
@@ -64,6 +71,8 @@ export default function LookupScreen() {
   };
 
   const search = async () => {
+    if (busy) return;
+    const version = ++searchVersion.current;
     if (!digits) {
       setMessage(
         "pharmacist-lookup:enter_a_valid_phone_number_to_search_12d727",
@@ -83,6 +92,7 @@ export default function LookupScreen() {
         member: Member | null;
       }>(`/members/lookup?phone=${encodeURIComponent(digits)}`);
 
+      if (version !== searchVersion.current) return;
       if (response.member) {
         setMember(response.member);
 
@@ -91,20 +101,25 @@ export default function LookupScreen() {
             medications: Medication[];
           }>(`/staff-auth/member/${response.member._id}/medications`);
 
+          if (version !== searchVersion.current) return;
           setMedications(medsResponse.medications ?? []);
         } catch {
+          if (version !== searchVersion.current) return;
           console.error("Failed to load medications");
           setMedications([]);
         }
       }
     } catch {
+      if (version !== searchVersion.current) return;
       console.error("Member lookup failed");
       setMessage(
         "pharmacist-lookup:could_not_search_right_now_try_again_cf8b07",
       );
     } finally {
-      setBusy(false);
-      setSearched(true);
+      if (version === searchVersion.current) {
+        setBusy(false);
+        setSearched(true);
+      }
     }
   };
 
@@ -146,75 +161,33 @@ export default function LookupScreen() {
   };
 
   const enrollNewCustomer = async () => {
-    if (!digits) {
-      setMessage(
-        "pharmacist-lookup:enter_a_valid_phone_number_to_search_12d727",
-      );
-      setBlocked(false);
+    if (enrolling) return;
+    const version = ++enrollmentVersion.current;
+    const number = normalizePhone(enrollmentPhone);
+    if (!number) {
+      setEnrollmentMessage("pharmacist-lookup:enrollment_phone_required");
       return;
     }
-
-    if (member) {
-      setMessage(
-        uiMessage(
-          "pharmacist-lookup:value_is_already_an_active_member_on_this_number_use_record_medic_690b52",
-          { v0: member.fullName },
-        ),
+    setEnrolling(true);
+    setEnrollmentMessage("");
+    try {
+      const response = await apiClient.request<{ member: Member | null }>(
+        `/members/lookup?phone=${encodeURIComponent(number)}`,
       );
-      setBlocked(true);
-      return;
-    }
-
-    if (!searched) {
-      setBusy(true);
-      setMessage("");
-      setBlocked(false);
-
-      try {
-        const response = await apiClient.request<{
-          member: Member | null;
-        }>(`/members/lookup?phone=${encodeURIComponent(digits)}`);
-
-        setSearched(true);
-
-        if (response.member) {
-          setMember(response.member);
-          setMessage(
-            uiMessage(
-              "pharmacist-lookup:value_is_already_an_active_member_on_this_number_use_record_medic_690b52",
-              { v0: response.member.fullName },
-            ),
-          );
-          setBlocked(true);
-
-          try {
-            const medsResponse = await apiClient.request<{
-              medications: Medication[];
-            }>(`/staff-auth/member/${response.member._id}/medications`);
-
-            setMedications(medsResponse.medications ?? []);
-          } catch {
-            console.error("Failed to load medications");
-            setMedications([]);
-          }
-
-          return;
-        }
-      } catch {
-        console.error("Member lookup failed");
-        setMessage(
-          "pharmacist-lookup:could_not_verify_this_number_right_now_try_again_941a2b",
-        );
+      if (version !== enrollmentVersion.current) return;
+      if (response.member) {
+        setEnrollmentMessage("pharmacist-lookup:enrollment_existing_member");
         return;
-      } finally {
-        setBusy(false);
       }
+      router.push({ pathname: "/consent", params: { phone: number } });
+    } catch {
+      if (version !== enrollmentVersion.current) return;
+      setEnrollmentMessage(
+        "pharmacist-lookup:could_not_verify_this_number_right_now_try_again_941a2b",
+      );
+    } finally {
+      if (version === enrollmentVersion.current) setEnrolling(false);
     }
-
-    router.push({
-      pathname: "/consent",
-      params: { phone: digits },
-    });
   };
 
   return (
@@ -229,20 +202,6 @@ export default function LookupScreen() {
 
           <Text style={styles.kicker}>
             {"pharmacist-lookup:customer_lookup_0158c4"}
-          </Text>
-
-          <Text style={styles.title}>
-            {uiMessage(
-              "pharmacist-lookup:find_a_returningvaluecustomer_6bea59",
-              { v0: `\n` },
-            )}
-          </Text>
-
-          <Text style={[styles.body, styles.pageCopy]}>
-            {uiMessage(
-              "pharmacist-lookup:search_by_phone_number_if_they_are_alreadyvalue_enrolled_record_t_5d4686",
-              { v0: `\n`, v1: `\n` },
-            )}
           </Text>
 
           <View style={styles.card}>
@@ -401,7 +360,7 @@ export default function LookupScreen() {
             </>
           ) : null}
 
-          {searched && !member && !busy ? (
+          {searched && !member && !busy && !message ? (
             <Notice tone="neutral">
               {
                 "pharmacist-lookup:no_enrolled_customer_found_for_this_number_enroll_them_below_c1cd47"
@@ -409,31 +368,40 @@ export default function LookupScreen() {
             </Notice>
           ) : null}
 
-          {!member && !blocked ? (
+          {
             <View style={styles.enrollCard}>
-              <MaterialCommunityIcons
-                name="account-plus-outline"
-                size={50}
-                color={palette.accent}
+              <View style={styles.enrollHeading}>
+                <MaterialCommunityIcons
+                  name="account-plus-outline"
+                  size={50}
+                  color={palette.accent}
+                />
+                <Text style={styles.enrollTitle}>
+                  {"pharmacist-lookup:new_customer_153e80"}
+                </Text>
+              </View>
+
+              <Field
+                label="pharmacist-lookup:customer_phone_number_e898bb"
+                value={enrollmentPhone}
+                onChangeText={(value) => {
+                  enrollmentVersion.current += 1;
+                  setEnrolling(false);
+                  setEnrollmentPhone(value);
+                  setEnrollmentMessage("");
+                }}
+                placeholder="+977 9800000000"
+                keyboardType="phone-pad"
+                onLightSurface
               />
-
-              <Text style={styles.enrollTitle}>
-                {"pharmacist-lookup:new_customer_153e80"}
-              </Text>
-
-              <Text style={styles.enrollBody}>
-                {uiMessage(
-                  "pharmacist-lookup:if_the_customer_is_not_registered_yet_value_you_can_enroll_them_i_b708b2",
-                  { v0: `\n` },
-                )}
-              </Text>
-
+              {enrollmentMessage ? <Notice>{enrollmentMessage}</Notice> : null}
               <PrimaryButton
+                loading={enrolling}
                 label="pharmacist-lookup:enroll_new_customer_3139c8"
                 onPress={enrollNewCustomer}
               />
             </View>
-          ) : null}
+          }
 
           <View style={styles.privacyCard}>
             <MaterialCommunityIcons
@@ -521,7 +489,14 @@ const styles = StyleSheet.create({
     borderColor: palette.border,
   },
 
+  enrollHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+
   enrollTitle: {
+    flex: 1,
     color: palette.text,
     fontSize: 26,
     fontWeight: "700",

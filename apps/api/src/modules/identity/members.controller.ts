@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  Res,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -11,14 +13,20 @@ import {
 } from '@nestjs/common';
 import { StaffJwtGuard } from '../staff/staff-jwt.guard.js';
 
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 
 import { UpdateProfileDto } from '../auth/dto/update-profile.dto.js';
 
 import { MembersService } from './members.service.js';
-import { DemoEnrollmentDto } from './demo-enrollment.dto.js';
+import { EnrollmentDto } from './enrollment.dto.js';
+import { EnrollmentVerificationService } from './enrollment-verification.service.js';
+import {
+  EnrollmentOtpRequestDto,
+  EnrollmentOtpVerifyDto,
+} from './enrollment-otp.dto.js';
+import { OtpRateLimitException } from '../auth/otp.service.js';
 import { CreateFamilyMemberDto } from './create-family-member.dto.js';
 
 interface AuthenticatedRequest extends Request {
@@ -31,14 +39,62 @@ interface AuthenticatedRequest extends Request {
 @Controller('members')
 export class MembersController {
   @UseGuards(StaffJwtGuard)
-  @Post('demo-enroll')
-  enrollDemo(
+  @Post('enroll')
+  enroll(
     @Req() request: Request & { user: { staffId: string; pharmacyId: string } },
-    @Body() body: DemoEnrollmentDto,
+    @Body() body: EnrollmentDto,
   ) {
-    return this.membersService.enrollDemo(request.user, body);
+    return this.membersService.enroll(request.user, body);
   }
-  constructor(private readonly membersService: MembersService) {}
+  constructor(
+    private readonly membersService: MembersService,
+    private readonly enrollment: EnrollmentVerificationService,
+  ) {}
+
+  private async retryAfter<T>(response: Response, work: () => Promise<T>) {
+    try {
+      return await work();
+    } catch (error) {
+      if (error instanceof OtpRateLimitException)
+        response.setHeader(
+          'Retry-After',
+          String((error.getResponse() as { retryAfter: number }).retryAfter),
+        );
+      throw error;
+    }
+  }
+  @UseGuards(StaffJwtGuard)
+  @HttpCode(200)
+  @Post('enrollment/otp/request')
+  requestEnrollmentOtp(
+    @Req() request: Request & { user: { staffId: string; pharmacyId: string } },
+    @Body() body: EnrollmentOtpRequestDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return this.retryAfter(response, () =>
+      this.enrollment.request(
+        request.user,
+        body,
+        request.socket.remoteAddress ?? 'unknown',
+      ),
+    );
+  }
+  @UseGuards(StaffJwtGuard)
+  @HttpCode(200)
+  @Post('enrollment/otp/verify')
+  verifyEnrollmentOtp(
+    @Req() request: Request & { user: { staffId: string; pharmacyId: string } },
+    @Body() body: EnrollmentOtpVerifyDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return this.retryAfter(response, () =>
+      this.enrollment.verify(
+        request.user,
+        body,
+        request.socket.remoteAddress ?? 'unknown',
+      ),
+    );
+  }
 
   @UseGuards(JwtAuthGuard)
   @Get('family')

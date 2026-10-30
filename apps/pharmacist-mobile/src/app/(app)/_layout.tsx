@@ -1,6 +1,13 @@
-import { Stack } from "expo-router";
+import { useEffect } from "react";
+import { clearEnrollment } from "@/lib/enrollment-store";
+import { Stack, usePathname } from "expo-router";
 
 export default function AppLayout() {
+  const pathname = usePathname();
+  useEffect(() => {
+    if (!["/consent", "/otp", "/enrollment-vitals"].includes(pathname))
+      clearEnrollment();
+  }, [pathname]);
   return (
     <Stack>
       <Stack.Screen name="index" options={{ headerShown: false }} />

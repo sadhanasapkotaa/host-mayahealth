@@ -1,7 +1,7 @@
 # Prescription workflow setup
 
-- Development demos skip OTP after consent and open the enrollment form. Create Maya ID saves a member with optional enrollment vitals, then continues to services. Set EXPO_PUBLIC_DEMO_SKIP_OTP=false and restart Metro to disable the skip. Release builds never enable it; phones remain unverified.
-- The staff-only POST /members/demo-enroll endpoint requires DEMO_ENROLLMENT_ENABLED=true in apps/api env and rejects production. Local demo env is enabled; .env.example defaults to disabled. It saves name, phone, Maya ID, consent time and enrollment vitals in the member record. No password is displayed or issued; customer login setup is deferred.
+- New customer enrollment requires consent and Sparrow SMS OTP verification before entering customer details and optional vitals. Verification is required in development and release builds.
+- Staff-only POST /members/enrollment/otp/request and /members/enrollment/otp/verify reuse the customer OTP service and return an enrollment proof. POST /members/enroll requires that proof and saves a verified phone, Maya ID, consent time, staff/pharmacy attribution and optional vitals. Customer credentials are never issued to the pharmacist. The demo enrollment endpoint and bypass flags have been retired.
 - Enrollment readings: systolic/diastolic in mmHg, pulse in bpm, random blood sugar in mg/dL, weight in kg and oxygen saturation in percent. Leave unmeasured fields blank. Blood pressure requires both readings if provided. Values are recorded without clinical interpretation. Existing records need no backfill.
 
 - Upload prescription image works with Expo Go, development builds and web. Select one synthetic image; it is resized and converted to JPEG before binary multipart upload. Imported images should already be cropped and readable.

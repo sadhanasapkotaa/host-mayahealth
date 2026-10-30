@@ -8,8 +8,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { DemoEnrollmentDto } from './demo-enrollment.dto.js';
+import { EnrollmentVerificationService } from './enrollment-verification.service.js';
+import { EnrollmentDto } from './enrollment.dto.js';
 import { generateMayaId } from './mayaid.util.js';
 import { normalizePhone } from '../../common/phone.util.js';
 import type { FamilyMember } from '@mayahealth/types/family';
@@ -26,27 +26,30 @@ import { RewardsService } from '../rewards/rewards.service.js';
 @Injectable()
 export class MembersService {
   constructor(
-    private readonly config: ConfigService,
+    private readonly verification: EnrollmentVerificationService,
     @InjectModel(Member.name)
     private readonly memberModel: Model<MemberDocument>,
     private readonly rewardsService: RewardsService,
     private readonly family: FamilyService,
   ) {}
 
-  async enrollDemo(
+  async enroll(
     actor: { staffId: string; pharmacyId: string },
-    input: DemoEnrollmentDto,
+    input: EnrollmentDto,
   ) {
-    if (
-      this.config.get('NODE_ENV') === 'production' ||
-      this.config.get('DEMO_ENROLLMENT_ENABLED') !== 'true'
-    )
-      throw new NotFoundException('Demo enrollment unavailable');
     const phone = normalizePhone(input.phone);
     if (!phone || !input.fullName.trim() || !input.vitals)
       throw new BadRequestException(
         'Name, valid phone and vitals object required',
       );
+    if (input.consentAccepted !== true)
+      throw new BadRequestException('Consent is required');
+    const proof = this.verification.assert(
+      input.verificationProof,
+      actor,
+      phone,
+      input.requestId,
+    );
     if (
       (input.vitals.systolic === undefined) !==
       (input.vitals.diastolic === undefined)
@@ -60,14 +63,18 @@ export class MembersService {
       mayaId: member.mayaId,
       fullName: member.fullName,
       phone: member.phone_number,
-      phoneVerified: false,
+      phoneVerified: true,
     });
     const previous = await this.memberModel.findOne({
       enrollmentRequestId: input.requestId,
       enrollmentStaffId: actor.staffId,
       enrollmentPharmacyId: actor.pharmacyId,
     });
-    if (previous) return response(previous);
+    if (previous) {
+      if (previous.phone_number !== phone || !previous.phoneVerified)
+        throw new ConflictException('Enrollment request already used');
+      return response(previous);
+    }
     if (await this.memberModel.exists({ phone_number: phone }))
       throw new ConflictException(
         'Customer already exists. Use customer lookup.',
@@ -79,11 +86,13 @@ export class MembersService {
         phone_number: phone,
         preferredLanguage: 'en',
         isActive: true,
-        phoneVerified: false,
+        phoneVerified: true,
+        phone_verified_at: new Date(proof.verifiedAt),
+        verified_via: 'sms',
         enrollmentRequestId: input.requestId,
         enrollmentPharmacyId: actor.pharmacyId,
         enrollmentStaffId: actor.staffId,
-        consentAcceptedAt: new Date(),
+        consentAcceptedAt: new Date(proof.consentAcceptedAt),
         currentVitals: vitalSnapshot(input.vitals, 'pharmacist'),
       });
       return response(member);
@@ -94,7 +103,8 @@ export class MembersService {
         enrollmentStaffId: actor.staffId,
         enrollmentPharmacyId: actor.pharmacyId,
       });
-      if (retry) return response(retry);
+      if (retry && retry.phone_number === phone && retry.phoneVerified)
+        return response(retry);
       throw new ConflictException(
         'Customer already exists. Use customer lookup.',
       );

@@ -4,13 +4,21 @@ import { fontFamilies } from "@mayahealth/theme";
 import {
   Header,
   PrimaryButton,
+  Notice,
   Screen,
   SecondaryButton,
 } from "@/components/enrollment-primitives";
 import { Colors, radius } from "@/constants/theme";
-import { demoSkipOtp } from "@/lib/demo-mode";
+import {
+  beginEnrollment,
+  clearEnrollment,
+  enrollmentStore,
+} from "@/lib/enrollment-store";
+import { enrollmentError, sendEnrollmentCode } from "@/lib/enrollment-client";
+import { normalizePhone } from "@mayahealth/types/phone";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MaterialCommunityIcons } from "@/components/icon";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -18,12 +26,60 @@ const palette = Colors.light;
 
 export default function ConsentScreen() {
   const router = useRouter();
-  const { phone, memberId, customerName } = useLocalSearchParams<{
+  const { phone } = useLocalSearchParams<{
     phone?: string;
     memberId?: string;
     customerName?: string;
   }>();
 
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const resendAt = enrollmentStore((state) => state.resendAt);
+  const [now, setNow] = useState(() => Date.now());
+  const active = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      active.current = true;
+      return () => {
+        active.current = false;
+      };
+    }, []),
+  );
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, []);
+  const remaining = Math.max(0, Math.ceil((resendAt - now) / 1000));
+  async function agree() {
+    if (busy || remaining) return;
+    const normalized = normalizePhone(phone);
+    if (!normalized) {
+      setError("common:otp_invalid_phone");
+      return;
+    }
+    const flow = beginEnrollment(normalized);
+    setBusy(true);
+    setError("");
+    try {
+      const sent = await sendEnrollmentCode();
+      if (
+        active.current &&
+        sent &&
+        enrollmentStore.getState().requestId === flow.requestId
+      )
+        router.push("/(app)/otp");
+    } catch (cause) {
+      if (
+        active.current &&
+        enrollmentStore.getState().requestId === flow.requestId
+      )
+        setError(enrollmentError(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <Screen>
       <SafeAreaView style={styles.safe}>
@@ -32,7 +88,12 @@ export default function ConsentScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <Header onBack={() => router.back()} />
+          <Header
+            onBack={() => {
+              clearEnrollment();
+              router.back();
+            }}
+          />
           <View style={styles.customerPill}>
             <MaterialCommunityIcons
               name="account"
@@ -89,26 +150,25 @@ export default function ConsentScreen() {
             {"pharmacist-consent:would_you_like_to_continue_9dd087"}
           </Text>
 
+          {error ? <Notice>{error}</Notice> : null}
+          {remaining > 0 ? (
+            <Notice>
+              {uiMessage("common:otp_resend_in", { seconds: remaining })}
+            </Notice>
+          ) : null}
           <PrimaryButton
             label="pharmacist-consent:yes_i_agree_1bb521"
-            onPress={() =>
-              router.push({
-                pathname: demoSkipOtp
-                  ? "/(app)/enrollment-vitals"
-                  : "/(app)/otp",
-                params: {
-                  phone: phone ?? "",
-                  memberId: memberId ?? "",
-                  customerName: customerName ?? "",
-                  customerType: "demo",
-                },
-              })
-            }
+            onPress={agree}
+            loading={busy}
+            disabled={busy || remaining > 0}
           />
 
           <SecondaryButton
             label="pharmacist-consent:not_now_e45714"
-            onPress={() => router.replace("/(app)")}
+            onPress={() => {
+              clearEnrollment();
+              router.replace("/(app)");
+            }}
           />
         </ScrollView>
       </SafeAreaView>

@@ -4,7 +4,7 @@ import {
   LocalizedText as Text,
 } from "@/components/localized-text";
 import { fontFamilies } from "@mayahealth/theme";
-import { Header, Notice, Screen } from "@/components/enrollment-primitives";
+import { Header, Screen } from "@/components/enrollment-primitives";
 import { Colors, radius } from "@/constants/theme";
 import { MaterialCommunityIcons } from "@/components/icon";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -75,13 +75,6 @@ export default function ServiceSelectScreen() {
           <Text style={styles.title}>
             {"pharmacist-service-select:what_would_you_like_to_do_7b5260"}
           </Text>
-          {params.customerType === "demo" && (
-            <Notice>
-              {
-                "pharmacist-service-select:demo_enrollment_phone_number_not_verified_b8b736"
-              }
-            </Notice>
-          )}
           {params.customerName ? (
             <Text style={styles.customer}>
               {uiMessage("pharmacist-service-select:for_value_5f94c8", {

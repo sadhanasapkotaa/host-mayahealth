@@ -6,7 +6,9 @@ import type { OtpPurpose } from '@mayahealth/types/customer';
 const phone = '9812345678';
 type Challenge = {
   phone: string;
-  purpose: OtpPurpose;
+  purpose: OtpPurpose | 'enrollment';
+  context?: string;
+  consentAcceptedAt?: Date;
   fullName?: string;
   state: string;
   generation: string;
@@ -56,6 +58,7 @@ function setup() {
         stored = {
           ...values,
           phone,
+          context: (values.context as { $literal: string }).$literal,
           fullName: (values.fullName as { $literal: string }).$literal,
           requestedAt: [new Date()],
           purpose: (values.purpose as { $literal: OtpPurpose }).$literal,
@@ -68,6 +71,7 @@ function setup() {
         const snapshot =
           stored &&
           (!filter.purpose || stored.purpose === filter.purpose) &&
+          (!filter.context || stored.context === filter.context) &&
           (!filter.state || stored.state === filter.state) &&
           (!filter.expiresAt || stored.expiresAt > new Date()) &&
           stored.attempts < 5
@@ -270,5 +274,50 @@ describe('purpose-bound customer OTPs', () => {
     expect(getStored().state).toBe('burned');
     expect(getStored()).not.toHaveProperty('digest');
     expect(getStored().resendAfter).toBeInstanceOf(Date);
+  });
+});
+
+describe('staff-bound enrollment OTPs', () => {
+  it('rejects other staff/request contexts and customer purposes without consuming the code', async () => {
+    const { service, getCode, getStored } = setup();
+    await service.request(
+      { phoneNumber: phone, purpose: 'enrollment' },
+      'ip',
+      true,
+      'staff:pharmacy:request',
+    );
+    for (const context of [
+      'other:pharmacy:request',
+      'staff:other:request',
+      'staff:pharmacy:other',
+    ]) {
+      await expect(
+        service.verify(
+          { phoneNumber: phone, purpose: 'enrollment', otp: getCode() },
+          'ip',
+          context,
+        ),
+      ).rejects.toThrow(UnauthorizedException);
+    }
+    await expect(
+      service.verify(
+        { phoneNumber: phone, purpose: 'register', otp: getCode() },
+        'ip',
+      ),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(getStored().state).toBe('active');
+    const result = await service.verify(
+      { phoneNumber: phone, purpose: 'enrollment', otp: getCode() },
+      'ip',
+      'staff:pharmacy:request',
+    );
+    expect(result.consentAcceptedAt).toBeInstanceOf(Date);
+    await expect(
+      service.verify(
+        { phoneNumber: phone, purpose: 'enrollment', otp: getCode() },
+        'ip',
+        'staff:pharmacy:request',
+      ),
+    ).rejects.toThrow(UnauthorizedException);
   });
 });
