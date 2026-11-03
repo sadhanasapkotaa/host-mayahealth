@@ -205,7 +205,11 @@ export class HealthService {
       }),
 
       this.medicalRecordModel
-        .find({ memberId: legacyOwner(memberId) })
+        // Daily check-ins were removed; hide leftover records from activity.
+        .find({
+          memberId: legacyOwner(memberId),
+          type: { $ne: 'check-in' },
+        })
         .sort({ recordDate: -1, createdAt: -1 })
         .limit(5)
         .select('title type recordDate createdAt')

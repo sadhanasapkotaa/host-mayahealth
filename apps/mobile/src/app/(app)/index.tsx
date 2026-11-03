@@ -14,6 +14,7 @@ import { Screen } from "@mayahealth/theme/components";
 import { logoHorizontalInverse } from "@mayahealth/brand-assets";
 import { colors, radius, spacing } from "@/constants/theme";
 import { getHealthOverview } from "@/services/health.service";
+import { reportTitle } from "@/services/report-title";
 import { customerSessionStore, useCustomerSession } from "@/lib/session-store";
 import { queryKeys } from "@mayahealth/api";
 import { router, useFocusEffect } from "expo-router";
@@ -222,7 +223,7 @@ export default function HomeScreen() {
                       <Text style={styles.iconText}>+</Text>
                     </View>
                     <View style={styles.activityText}>
-                      <Text style={styles.activityTitle}>{record.title}</Text>
+                      <Text style={styles.activityTitle}>{reportTitle(record.title)}</Text>
                       <Text style={styles.activityMeta}>
                         {record.type ?? "mobile-app:health_record_a9637a"}
                       </Text>
