@@ -23,7 +23,8 @@ import { PortalPage, Action, portalStyles as s } from "@/components/portal";
 import { LocalizedText as Text } from "@/components/localized-text";
 import { getHealthRecords } from "@/services/health.service";
 import { useCustomerQuery, refreshCustomerData } from "@/lib/customer-query";
-import { SectionHeading, Status } from "@/components/ui";
+import { Status } from "@/components/ui";
+import { SettingsGroup } from "@/components/settings/settings-group";
 import type { HealthRecord } from "@/types/auth";
 export default function ReportsScreen() {
   const { t: localize } = useLanguage();
@@ -135,7 +136,6 @@ export default function ReportsScreen() {
         />
       )}
       {query.isLoading ? <Status label="common:loading" loading /> : null}
-      <SectionHeading>{"web-records:all_reports"}</SectionHeading>
       {!query.isLoading && !query.isError && filtered.length === 0 && (
         <ReportsEmpty
           searching={Boolean(search.trim())}
@@ -144,13 +144,17 @@ export default function ReportsScreen() {
           }
         />
       )}
-      {filtered.map((record, index) => (
-        <ReportRow
-          key={record._id ?? index}
-          record={record}
-          onPress={() => setReport(record)}
-        />
-      ))}
+      {filtered.length > 0 && (
+        <SettingsGroup title="web-records:all_reports">
+          {filtered.map((record, index) => (
+            <ReportRow
+              key={record._id ?? index}
+              record={record}
+              onPress={() => setReport(record)}
+            />
+          ))}
+        </SettingsGroup>
+      )}
       <ReportReader record={report} onClose={() => setReport(null)} />
     </PortalPage>
   );

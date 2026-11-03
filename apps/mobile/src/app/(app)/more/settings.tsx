@@ -1,19 +1,26 @@
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { Alert } from "react-native";
 import { router } from "expo-router";
-import { SectionHeading, Status } from "@/components/ui";
-import { PortalPage, Action, portalStyles as s } from "@/components/portal";
-import { LocalizedText as Text } from "@/components/localized-text";
+import Constants from "expo-constants";
+import { Status } from "@/components/ui";
+import { PortalPage } from "@/components/portal";
+import { SettingsGroup } from "@/components/settings/settings-group";
+import { SettingsRow } from "@/components/settings/settings-row";
+import { OptionSheet } from "@/components/settings/option-sheet";
 import { api } from "@/lib/api/client";
 import { getSession, clearSession } from "@/lib/auth-storage";
 import { customerSessionStore } from "@/lib/session-store";
 import { queryClient } from "@/lib/query-client";
 import { logout } from "@/services/auth.service";
 import { useLanguage, translateText } from "@/lib/language-context";
+
 export default function SettingsScreen() {
   const { language, setLanguage } = useLanguage();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const version = Constants.expoConfig?.version ?? "";
+
   async function signOut() {
     try {
       const session = await getSession();
@@ -54,38 +61,56 @@ export default function SettingsScreen() {
       }
     >
       {message ? <Status label={message} error /> : null}
-      <View style={s.card}>
-        <SectionHeading>{"common:preferences"}</SectionHeading>
-        <Text style={s.label}>{"common:language"}</Text>
-        <View style={s.row}>
-          <Action
-            variant={language === "en" ? "primary" : "secondary"}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: language === "en" }}
-            label="common:english"
-            onPress={() => setLanguage("en")}
+
+      <SettingsGroup title="common:preferences">
+        <SettingsRow
+          icon="globe-outline"
+          label="common:language"
+          value={language === "ne" ? "नेपाली" : "English"}
+          onPress={() => setSheetOpen(true)}
+        />
+      </SettingsGroup>
+
+      {version ? (
+        <SettingsGroup title="common:about">
+          <SettingsRow
+            icon="information-circle-outline"
+            label="common:app_version"
+            value={version}
           />
-          <Action
-            variant={language === "ne" ? "primary" : "secondary"}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: language === "ne" }}
-            label="common:nepali"
-            onPress={() => setLanguage("ne")}
-          />
-        </View>
-      </View>
-      <SectionHeading>{"common:account_actions"}</SectionHeading>
-      <Action
-        variant="secondary"
-        label="common:logout"
-        onPress={signOut}
-        disabled={busy}
-      />
-      <Action
-        variant="destructive"
-        label="common:deactivate"
-        onPress={deactivate}
-        disabled={busy}
+        </SettingsGroup>
+      ) : null}
+
+      <SettingsGroup>
+        <SettingsRow
+          icon="log-out-outline"
+          label="common:logout"
+          onPress={signOut}
+          disabled={busy}
+        />
+      </SettingsGroup>
+
+      <SettingsGroup>
+        <SettingsRow
+          icon="trash-outline"
+          label="common:deactivate"
+          hint="common:delete_account_hint"
+          destructive
+          onPress={deactivate}
+          disabled={busy}
+        />
+      </SettingsGroup>
+
+      <OptionSheet
+        visible={sheetOpen}
+        title="common:choose_language"
+        selected={language === "ne" ? "ne" : "en"}
+        options={[
+          { value: "en", label: "common:english" },
+          { value: "ne", label: "common:nepali" },
+        ]}
+        onSelect={(value) => setLanguage(value)}
+        onClose={() => setSheetOpen(false)}
       />
     </PortalPage>
   );

@@ -158,7 +158,7 @@ export default function MayaScreen() {
                     <Ionicons
                       name="sparkles"
                       size={30}
-                      color={colors.primary}
+                      color={colors.accent}
                       accessible={false}
                     />
                   </View>
@@ -303,7 +303,7 @@ export default function MayaScreen() {
   );
 }
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.surface },
+  safe: { flex: 1, backgroundColor: colors.background },
   screen: { flex: 1 },
   header: {
     width: "100%",
@@ -339,12 +339,12 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 24,
-    backgroundColor: colors.accentSoft,
+    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   welcomeTitle: {
-    fontFamily: fontFamilies.latin.medium,
+    fontFamily: fontFamilies.latin.bold,
     fontSize: 28,
     lineHeight: 36,
     color: colors.text,
@@ -355,16 +355,17 @@ const styles = StyleSheet.create({
     maxWidth: "100%",
     minHeight: 44,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
     borderRadius: radius.pill,
     paddingHorizontal: 16,
     paddingVertical: 11,
     justifyContent: "center",
   },
   suggestionText: {
-    fontFamily: fontFamilies.latin.regular,
-    color: colors.textSecondary,
-    fontSize: 13,
+    fontFamily: fontFamilies.latin.medium,
+    color: colors.primary,
+    fontSize: 14,
     lineHeight: 20,
     textAlign: "center",
   },
@@ -382,7 +383,11 @@ const styles = StyleSheet.create({
     width: "100%",
     padding: 16,
     borderRadius: 22,
-    backgroundColor: colors.successSoft,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderLeftWidth: 4,
+    borderLeftColor: colors.accent,
   },
   messageText: {
     fontFamily: fontFamilies.latin.regular,
@@ -418,7 +423,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 10,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
   },
   inputWrap: {
     flexDirection: "row",
@@ -427,10 +432,10 @@ const styles = StyleSheet.create({
     padding: 10,
     paddingLeft: 18,
     minHeight: 64,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
+    borderWidth: 1.5,
+    borderColor: colors.border,
     borderRadius: 28,
-    backgroundColor: colors.backgroundElement,
+    backgroundColor: colors.surface,
   },
   inputFocused: { borderColor: colors.teal },
   input: {
@@ -461,9 +466,10 @@ const styles = StyleSheet.create({
     marginTop: 8,
     paddingHorizontal: 4,
     fontFamily: fontFamilies.latin.regular,
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 12,
+    lineHeight: 17,
     textAlign: "center",
-    color: colors.textSecondary,
+    color: colors.text,
+    opacity: 0.8,
   },
 });

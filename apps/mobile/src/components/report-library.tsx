@@ -24,15 +24,13 @@ export function ReportUploadPanel({
     <View style={styles.upload}>
       <View style={styles.uploadHeading}>
         <View style={styles.uploadIcon}>
-          <Ionicons name="cloud-upload-outline" size={28} color={c.accent} />
+          <Ionicons name="cloud-upload-outline" size={24} color={c.primary} />
         </View>
         <View style={styles.flex}>
           <Text accessibilityRole="header" style={styles.uploadTitle}>
             {"web-records:add_report"}
           </Text>
-          <Text style={styles.uploadBody}>
-            {"web-records:save_text_description"}
-          </Text>
+          <Text style={styles.uploadBody}>{"web-records:format_limits"}</Text>
         </View>
       </View>
       <Action
@@ -44,12 +42,11 @@ export function ReportUploadPanel({
         onPress={onUpload}
         loading={uploading}
       />
-      <Text style={styles.uploadCaption}>{"web-records:format_limits"}</Text>
       <View style={styles.sample}>
         <Ionicons
           name="information-circle-outline"
-          size={18}
-          color={c.textOnNavy}
+          size={16}
+          color={c.textSecondary}
         />
         <Text style={styles.sampleText}>{"web-records:sample_only"}</Text>
       </View>
@@ -135,33 +132,31 @@ export function ReportsEmpty({
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 4 },
   upload: {
-    backgroundColor: c.primary,
-    borderRadius: 22,
-    padding: 22,
-    gap: 16,
+    backgroundColor: c.surface,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: c.borderSubtle,
+    padding: 16,
+    gap: 14,
   },
-  uploadHeading: { flexDirection: "row", gap: 14, alignItems: "flex-start" },
-  uploadIcon: { paddingTop: 3 },
-  uploadTitle: {
-    ...textStyles.heading,
-    color: c.textOnNavy,
-    fontSize: 24,
-    lineHeight: 32,
+  uploadHeading: { flexDirection: "row", gap: 12, alignItems: "center" },
+  uploadIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: c.successSoft,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  uploadBody: { ...textStyles.body, color: c.textOnNavy, lineHeight: 24 },
-  uploadCaption: {
+  uploadTitle: { ...textStyles.heading, fontSize: 18, lineHeight: 26 },
+  uploadBody: { ...textStyles.supporting, fontSize: 13, lineHeight: 19 },
+  sample: { flexDirection: "row", alignItems: "center", gap: 6 },
+  sampleText: {
     ...textStyles.supporting,
-    color: c.textOnNavy,
-    textAlign: "center",
+    fontSize: 12,
+    lineHeight: 17,
+    flex: 1,
   },
-  sample: {
-    borderTopWidth: 1,
-    borderColor: c.tabBarInactive,
-    paddingTop: 14,
-    flexDirection: "row",
-    gap: 8,
-  },
-  sampleText: { ...textStyles.supporting, color: c.textOnNavy, flex: 1 },
   notice: {
     backgroundColor: c.surface,
     borderRadius: 12,
@@ -172,10 +167,8 @@ const styles = StyleSheet.create({
   },
   errorNotice: { backgroundColor: c.errorSoft },
   search: {
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
-    borderRadius: 12,
+    backgroundColor: c.backgroundElement,
+    borderRadius: 14,
     paddingHorizontal: 14,
     gap: 10,
     flexDirection: "row",

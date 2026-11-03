@@ -61,7 +61,7 @@ export function ReportRow({
       <View style={styles.document}>
         <Ionicons
           name="document-text-outline"
-          size={24}
+          size={22}
           color={colors.primary}
         />
       </View>
@@ -134,17 +134,41 @@ function ReaderContent({
         <NavigationHeader title="web-records:reports" onBack={onClose} />
       </View>
       <ScrollView contentContainerStyle={styles.content}>
-        <NativeText accessibilityRole="header" style={textStyles.title}>
-          {title}
-        </NativeText>
-        {!!uploaded && <Text style={textStyles.supporting}>{uploaded}</Text>}
-        <Text style={textStyles.supporting}>{"web-records:text_only"}</Text>
+        <View style={styles.hero}>
+          <View style={styles.heroIcon}>
+            <Ionicons
+              name="document-text-outline"
+              size={28}
+              color={colors.primary}
+            />
+          </View>
+          <View style={styles.heroCopy}>
+            <NativeText
+              accessibilityRole="header"
+              style={styles.heroTitle}
+              numberOfLines={3}
+            >
+              {title}
+            </NativeText>
+            {!!uploaded && <Text style={styles.heroMeta}>{uploaded}</Text>}
+          </View>
+        </View>
+        <View style={styles.badge}>
+          <Ionicons
+            name="information-circle-outline"
+            size={16}
+            color={colors.textSecondary}
+          />
+          <Text style={styles.badgeText}>{"web-records:text_only"}</Text>
+        </View>
+        <Text accessibilityRole="header" style={styles.sectionLabel}>
+          {"web-records:report_text"}
+        </Text>
         <View style={styles.paper}>
-          <Text accessibilityRole="header" style={textStyles.heading}>
-            {"web-records:report_text"}
-          </Text>
           <ReportText text={record.extractedText ?? ""} />
-          {!record.extractedText && <Text>{"web-records:no_text"}</Text>}
+          {!record.extractedText && (
+            <Text style={textStyles.supporting}>{"web-records:no_text"}</Text>
+          )}
         </View>
       </ScrollView>
     </View>
@@ -229,16 +253,59 @@ const styles = StyleSheet.create({
     maxWidth: 640,
     alignSelf: "center",
   },
+  hero: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: 16,
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+  },
+  heroIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 16,
+    backgroundColor: colors.successSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroCopy: { flex: 1, minWidth: 0, gap: 4 },
+  heroTitle: {
+    ...textStyles.heading,
+    fontSize: 19,
+    lineHeight: 26,
+  },
+  heroMeta: { ...textStyles.supporting, fontSize: 13, lineHeight: 19 },
+  badge: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: colors.backgroundElement,
+  },
+  badgeText: { ...textStyles.supporting, fontSize: 12, lineHeight: 17 },
+  sectionLabel: {
+    marginTop: 8,
+    marginLeft: 6,
+    fontFamily: fontFamilies.latin.semiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
+    color: colors.textSecondary,
+  },
   paper: {
-    marginTop: 12,
-    padding: 20,
+    padding: 18,
     gap: 20,
     backgroundColor: colors.surface,
-    borderRadius: 12,
-    borderTopWidth: 4,
-    borderTopColor: colors.accent,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderSubtle,
   },
   table: { borderWidth: 1, borderColor: colors.border, borderRadius: 8 },
   tableRow: {
@@ -252,20 +319,18 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    padding: 18,
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: colors.border,
+    padding: 14,
     minHeight: 72,
   },
   preview: { ...textStyles.supporting, lineHeight: 21, marginTop: 4 },
   rowText: { flex: 1, gap: 4 },
   document: {
-    padding: 12,
+    width: 40,
+    height: 40,
     borderRadius: 12,
-    backgroundColor: colors.accentSoft,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.successSoft,
   },
-  focus: { outlineWidth: 2, outlineColor: colors.primary, borderRadius: 12 },
+  focus: { outlineWidth: 2, outlineColor: colors.teal, outlineOffset: -2 },
 });

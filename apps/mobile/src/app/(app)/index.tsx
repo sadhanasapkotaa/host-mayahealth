@@ -36,7 +36,7 @@ export default function HomeScreen() {
   const tabBarHeight = useTabBarHeight();
   const { width } = useWindowDimensions();
   // Reserve space for the backdrop, card border, body padding, and QR quiet zone.
-  const qrSize = Math.max(1, Math.min(240, width - 96));
+  const qrSize = Math.max(1, Math.min(264, width - 112));
   const member = useCustomerSession((state) => state.user);
   const overviewQuery = useQuery({
     queryKey: queryKeys.customer.healthOverview(member?.mayaId ?? "anonymous"),
@@ -282,7 +282,7 @@ export default function HomeScreen() {
                     <Ionicons
                       name="close-outline"
                       size={24}
-                      color={colors.primary}
+                      color={colors.textOnNavy}
                       accessible={false}
                     />
                   </Pressable>
@@ -579,7 +579,7 @@ const styles = StyleSheet.create({
     maxHeight: "100%",
     flexGrow: 0,
     width: "100%",
-    maxWidth: 380,
+    maxWidth: 360,
     borderRadius: radius.card,
     backgroundColor: colors.surface,
     overflow: "hidden",
@@ -587,8 +587,8 @@ const styles = StyleSheet.create({
     borderColor: withAlpha(colors.primary, 0.12),
     boxShadow: `0px 12px 36px ${withAlpha(colors.primary, 0.18)}`,
   },
-  qrContent: { gap: 20 },
-  qrBody: { paddingHorizontal: 18, paddingBottom: 22 },
+  qrContent: { gap: 22 },
+  qrBody: { paddingHorizontal: 20, paddingBottom: 24 },
   qrIdLine: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -597,32 +597,33 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
   },
   qrIdLabel: {
-    fontFamily: fontFamilies.latin.regular,
-    fontSize: 13,
-    lineHeight: 20,
-    color: colors.textSecondary,
+    fontFamily: fontFamilies.latin.semiBold,
+    fontSize: 12,
+    lineHeight: 18,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+    color: colors.accent,
   },
   qrMemberId: {
     flexShrink: 1,
-    fontFamily: fontFamilies.latin.regular,
-    fontSize: 13,
-    lineHeight: 20,
-    color: colors.primary,
+    fontFamily: fontFamilies.latin.semiBold,
+    fontSize: 16,
+    lineHeight: 22,
+    letterSpacing: 0.4,
+    color: colors.textOnNavy,
   },
   qrHeader: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     gap: 12,
-    marginHorizontal: 18,
-    paddingTop: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 18,
+    backgroundColor: colors.primary,
   },
   qrHeadingCopy: {
     flex: 1,
     minWidth: 0,
-    gap: 5,
-    paddingLeft: 12,
-    borderLeftWidth: 3,
-    borderLeftColor: colors.accent,
+    gap: 4,
   },
   qrClose: {
     width: 44,
@@ -630,11 +631,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: withAlpha(colors.primary, 0.14),
-    backgroundColor: colors.surface,
+    backgroundColor: withAlpha(colors.textOnNavy, 0.14),
   },
-  qrClosePressed: { backgroundColor: colors.backgroundSelected },
+  qrClosePressed: { backgroundColor: withAlpha(colors.textOnNavy, 0.26) },
   qrCloseFocused: {
     outlineWidth: 2,
     outlineColor: colors.accent,
@@ -649,9 +648,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   qrName: {
-    fontSize: 20,
-    lineHeight: 26,
-    color: colors.text,
-    fontFamily: fontFamilies.latin.medium,
+    fontSize: 22,
+    lineHeight: 28,
+    color: colors.textOnNavy,
+    fontFamily: fontFamilies.latin.bold,
   },
 });

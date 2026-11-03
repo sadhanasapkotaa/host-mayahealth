@@ -3,6 +3,7 @@ import { router, type Href } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, View } from "react-native";
 import { PortalPage } from "@/components/portal";
+import { ProfileCard } from "@/components/settings/profile-card";
 import {
   LocalizedPressable as Pressable,
   LocalizedText as Text,
@@ -12,12 +13,6 @@ import { fontFamilies } from "@mayahealth/theme";
 import { textStyles } from "@/components/ui";
 
 const destinations = {
-  profile: {
-    label: "common:profile",
-    description: "common:more_profile_description",
-    icon: "person-outline",
-    route: "/(app)/more/profile",
-  },
   healthDetails: {
     label: "common:health_details",
     description: "common:more_health_details_description",
@@ -123,18 +118,16 @@ function Destination({
 export default function MoreScreen() {
   return (
     <PortalPage title="common:more">
+      <ProfileCard />
       <Destination name="reports" featured />
       <View style={styles.pair}>
         <Destination name="family" compact />
         <Destination name="delivery" compact />
       </View>
       <View style={styles.utilities}>
-        <Destination name="profile" />
+        <Destination name="rewards" />
         <View style={styles.divider} />
         <Destination name="healthDetails" />
-      </View>
-      <View style={styles.utilities}>
-        <Destination name="rewards" />
         <View style={styles.divider} />
         <Destination name="settings" />
       </View>
