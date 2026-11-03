@@ -2,6 +2,7 @@ import { useTabBarHeight } from "@/hooks/use-tab-bar-height";
 import { useFocusEffect, router } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Action } from "@/components/portal";
+import { NavigationHeader } from "@/components/navigation-header";
 import { refreshCustomerData, useCustomerQuery } from "@/lib/customer-query";
 import {
   KeyboardAvoidingView,
@@ -112,13 +113,12 @@ export default function FamilyScreen() {
             ]}
             keyboardShouldPersistTaps="handled"
           >
-            <Action
-              compact
-              variant="secondary"
-              label="web-family:back"
-              onPress={() => router.back()}
+            <NavigationHeader
+              title="web-family:family_4efb6c"
+              onBack={() =>
+                router.canGoBack() ? router.back() : router.replace("/(app)/more")
+              }
             />
-            <Text style={styles.title}>{"web-family:family_4efb6c"}</Text>
             <Text style={styles.subtitle}>{"web-family:privacy"}</Text>
             {message ? (
               <Text accessibilityLiveRegion="polite" style={styles.message}>
