@@ -1,17 +1,15 @@
-# Customer delivery addresses and tracking
+# Delivery addresses and tracking
 
-The website exposes `/delivery`; the customer mobile app exposes **More → Delivery**. Both use the authenticated API, save addresses in MongoDB, and refresh tracking every 30 seconds. There is no customer checkout or delivery-request submission in this feature.
+Web `/delivery`, mobile More → Delivery. Authenticated API, MongoDB, tracking refreshes every 30 s. No checkout, no courier GPS, payments or auto-notifications. No pharmacist order UI; staff endpoints are for pharmacy systems.
 
-Customer bearer tokens:
+## Customer (bearer token)
 
 - `GET /delivery/addresses` → `{ addresses, defaultAddressId }`
-- `POST /delivery/addresses` → save an address
-- `PATCH /delivery/addresses/:id` → edit an address
-- `PATCH /delivery/addresses/:id/default` → select the default
-- `DELETE /delivery/addresses/:id` → remove an address
-- `GET /delivery/orders` → newest 100 delivery orders, with timestamped status history
-
-Address input:
+- `POST /delivery/addresses`
+- `PATCH /delivery/addresses/:id`
+- `PATCH /delivery/addresses/:id/default`
+- `DELETE /delivery/addresses/:id`
+- `GET /delivery/orders` → newest 100, with status history
 
 ```json
 {
@@ -25,16 +23,16 @@ Address input:
 }
 ```
 
-The first address becomes the default. Deleting the default selects the first remaining address, or clears the default when none remain. Required fields are label, recipient, phone, street and city. Phone accepts a Nepali mobile number with an optional 977 country prefix. Fields are limited to 200 characters; instructions to 500.
+- Required: label, recipient, phone, street, city. Max 200 chars; instructions 500.
+- Phone: Nepali mobile, optional 977 prefix.
+- First address = default. Deleting default → first remaining, or none.
 
-Pharmacy integration uses staff bearer tokens. These endpoints are ready for an existing pharmacy system or a future staff UI; this change does not add a pharmacist order-management screen.
+## Staff (bearer token, scoped to staff's pharmacy)
 
-- `GET /delivery/staff/members/:memberId/addresses` → choose a customer's saved address
-- `POST /delivery/staff/orders` → create a delivery order assigned to the authenticated staff member's pharmacy
-- `GET /delivery/staff/orders` → newest 100 orders for that pharmacy
-- `PATCH /delivery/staff/orders/:id` → advance tracking for that pharmacy's order
-
-Create order:
+- `GET /delivery/staff/members/:memberId/addresses`
+- `POST /delivery/staff/orders`
+- `GET /delivery/staff/orders` → newest 100
+- `PATCH /delivery/staff/orders/:id`
 
 ```json
 {
@@ -45,26 +43,24 @@ Create order:
 }
 ```
 
-Update tracking:
-
 ```json
 {
   "status": "confirmed",
-  "note": "Your pharmacy has confirmed the order.",
+  "note": "optional",
   "estimatedDelivery": "2026-10-07T12:00:00+05:45"
 }
 ```
 
-Statuses progress through `placed` → `confirmed` → `preparing` → `out-for-delivery` → `delivered`. Cancellation is allowed while placed, confirmed or preparing. Terminal statuses cannot be changed. Every transition adds an event; concurrent updates return HTTP 409 rather than overwriting newer status. Estimate and note are optional.
+- Status: `placed` → `confirmed` → `preparing` → `out-for-delivery` → `delivered`.
+- Cancel allowed in placed/confirmed/preparing. Terminal states immutable.
+- Each transition adds an event. Concurrent update = 409.
+- Orders snapshot the address; later edits/deletes don't touch them.
 
-Each order saves a delivery-address snapshot. Subsequent address edits or deletion do not modify existing orders. Customer reads and address mutations are scoped to the authenticated member; staff order reads and updates are scoped to the authenticated pharmacy. No courier GPS integration, payment processing, or automatic delivery notification is included.
-
-Verification:
+## Verify
 
 ```sh
 cd apps/api
 node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --watchman=false src/modules/health/delivery.spec.ts
-node node_modules/typescript/bin/tsc --noEmit
+node node_modules/typescript/bin/tsc --noEmit   # also in apps/web, apps/mobile
+node scripts/i18n-catalogs.mjs                  # repo root
 ```
-
-Run the same TypeScript command in `apps/web` and `apps/mobile`. At the repository root, run `node scripts/i18n-catalogs.mjs` to check the English and Nepali catalogs.
