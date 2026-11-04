@@ -1,7 +1,12 @@
 import type { ApiError } from "@/types";
 import { errorKey } from "@mayahealth/i18n/core";
 
-const API_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3001";
+const API_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+if (!API_URL) {
+  throw new Error(
+    "NEXT_PUBLIC_API_BASE_URL is not set. Run `pnpm setup` from the repo root, then restart the dev server.",
+  );
+}
 
 let refreshPromise: Promise<boolean> | null = null;
 
