@@ -124,7 +124,11 @@ export default function AuthForm() {
         body: JSON.stringify({ phoneNumber, otp, purpose: mode }),
       });
       saveSession(result);
-      router.push(new URLSearchParams(window.location.search).get("next") === "family" ? "/family" : "/dashboard");
+      router.push(
+        new URLSearchParams(window.location.search).get("next") === "family"
+          ? "/family"
+          : "/dashboard",
+      );
     } catch (cause) {
       showError(cause);
     } finally {
@@ -163,9 +167,7 @@ export default function AuthForm() {
           <h1 className="font-sans text-4xl tracking-tight">
             <LocalizedValue value={titles[mode]} />
           </h1>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            <LocalizedValue value={"common:customer_verify_help"} />
-          </p>
+
           <form
             onSubmit={submit}
             noValidate

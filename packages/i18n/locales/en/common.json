@@ -221,5 +221,9 @@
   "profile": "Profile",
   "health_details": "Health details",
   "more_profile_description": "Your name, date of birth, and contact details.",
-  "more_health_details_description": "Blood group and confirmed allergies."
+  "more_health_details_description": "Blood group and confirmed allergies.",
+  "about": "About",
+  "app_version": "App version",
+  "choose_language": "Choose language",
+  "delete_account_hint": "Permanently deactivates your account"
 }

@@ -221,5 +221,9 @@
   "profile": "प्रोफाइल",
   "health_details": "स्वास्थ्य विवरण",
   "more_profile_description": "तपाईंको नाम, जन्म मिति र सम्पर्क विवरण।",
-  "more_health_details_description": "रक्त समूह र पुष्टि गरिएका एलर्जीहरू।"
+  "more_health_details_description": "रक्त समूह र पुष्टि गरिएका एलर्जीहरू।",
+  "about": "बारेमा",
+  "app_version": "एप संस्करण",
+  "choose_language": "भाषा छान्नुहोस्",
+  "delete_account_hint": "तपाईंको खाता स्थायी रूपमा निष्क्रिय गर्छ"
 }

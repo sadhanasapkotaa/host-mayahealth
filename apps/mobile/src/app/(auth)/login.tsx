@@ -176,9 +176,7 @@ export default function LoginScreen() {
                 accessibilityLabel="MayaHealth"
               />
               <Text style={styles.title}>{titles[mode]}</Text>
-              <Text style={styles.description}>
-                {"common:customer_verify_help"}
-              </Text>
+
               <View style={styles.form}>
                 {step === "details" && (
                   <>
