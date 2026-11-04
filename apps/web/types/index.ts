@@ -14,6 +14,7 @@ export type Member = {
   isActive?: boolean;
   allergies?: { type: string; value: string }[];
   allergiesConfirmed?: boolean;
+
   avatarUrl?: string;
 };
 export type Session = {
