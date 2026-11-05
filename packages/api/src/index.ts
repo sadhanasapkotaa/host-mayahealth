@@ -1,6 +1,4 @@
 import { QueryClient } from "@tanstack/react-query";
-import Constants from "expo-constants";
-import { Platform } from "react-native";
 
 const API_PORT = 3001;
 
@@ -21,23 +19,36 @@ function hostFromUrl(value?: string | null): string | null {
   return authority.split(":")[0] || null;
 }
 
+function isLocalHost(host: string): boolean {
+  return (
+    isLoopback(host) ||
+    host === "10.0.2.2" ||
+    /^\d{1,3}(\.\d{1,3}){3}$/.test(host) ||
+    host.endsWith(".local")
+  );
+}
+
+// Accepts "10.1.2.3", "10.1.2.3:3001", "api.example.com" or a full URL.
+function normalizeExplicitUrl(value: string): string {
+  const trimmed = value.trim().replace(/\/+$/, "");
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) return trimmed;
+  const host = hostFromUrl(trimmed);
+  if (host && isLocalHost(host)) {
+    const hasPort = /:\d+$/.test(trimmed);
+    return `http://${trimmed}${hasPort ? "" : `:${API_PORT}`}`;
+  }
+  return `https://${trimmed}`;
+}
+
 export function resolveApiBaseUrl(explicitOverride?: string): string {
   const explicit =
-    explicitOverride ||
-    process.env.EXPO_PUBLIC_API_BASE_URL;
-  if (explicit) return explicit.replace(/\/+$/, "");
-
-  const host =
-    hostFromUrl(Constants.expoConfig?.hostUri) ??
-    hostFromUrl(Constants.experienceUrl);
-
-  if (!host) return `http://localhost:${API_PORT}`;
-
-  if (Platform.OS === "android" && isLoopback(host)) {
-    return `http://10.0.2.2:${API_PORT}`;
+    explicitOverride?.trim() || process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
+  if (!explicit) {
+    throw new Error(
+      "EXPO_PUBLIC_API_BASE_URL is not set. Run `pnpm setup` from the repo root, set the value in this app's .env (e.g. http://192.168.1.10:3001), then restart Metro with `expo start -c`.",
+    );
   }
-
-  return `http://${host}:${API_PORT}`;
+  return normalizeExplicitUrl(explicit);
 }
 
 export function createAppQueryClient() {

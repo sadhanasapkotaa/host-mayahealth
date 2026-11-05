@@ -3,11 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "packageManager": "pnpm@10.13.1",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
   "scripts": {
+    "setup": "node scripts/setup-env.mjs",
     "dev:infra": "docker compose up -d",
     "build": "turbo build",
     "lint": "turbo lint",
@@ -24,8 +21,5 @@
   "devDependencies": {
     "prettier": "^3.9.6",
     "turbo": "^2.10.12"
-  },
-  "dependencies": {
-    "nanoid": "^6.0.1"
   }
 }

@@ -1,5 +1,7 @@
 # Brand assets
 
-Shared logos, generated platform icons and bundled fonts live in this package. Use the mark for icons, the full logo for splash or welcome surfaces, and the horizontal logo where space is wide.
+Logos, generated platform icons, fonts, `icons/` (illustrations), `word-mark.png`. Fonts are bundled via the theme package.
 
-Gilroy and Aakriti were supplied as ZIP files and are bundled by the shared theme package. Aakriti uses Preeti keyboard mapping, so it is suitable for Preeti-encoded Nepali text; Unicode Devanagari content may not render correctly. The Gilroy ZIP includes a Fontspring EULA that calls for a separate mobile app license; confirm licensing before production distribution.
+- Mark for icons, full logo for splash/welcome, horizontal logo for wide spaces.
+- Aakriti uses Preeti mapping: Preeti-encoded Nepali only; Unicode Devanagari may render wrong.
+- Gilroy Free EULA (`licenses/`) requires a separate mobile app license. Confirm before production release.
