@@ -11,6 +11,7 @@ import { PassportModule } from '@nestjs/passport';
 import { Member, MemberSchema } from './member.schema.js';
 import { MembersController } from './members.controller.js';
 import { MembersService } from './members.service.js';
+import { MemberCardService } from './member-card.service.js';
 import { RewardsModule } from '../rewards/reward.module.js';
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { RewardsModule } from '../rewards/reward.module.js';
   providers: [
     EnrollmentVerificationService,
     MembersService,
+    MemberCardService,
     VitalsService,
     FamilyService,
   ],

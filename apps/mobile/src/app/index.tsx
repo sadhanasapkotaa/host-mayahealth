@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/auth-storage";
+// import { startDevSession } from "@/lib/dev-auth-bypass"; // DEV-AUTH-BYPASS: uncomment to skip login
 import { customerSessionStore } from "@/lib/session-store";
 import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
@@ -15,7 +16,9 @@ export default function Index() {
     let active = true;
 
     getSession()
-      .then((session) => {
+      .then(async (stored) => {
+        const session = stored; // DEV-AUTH-BYPASS: comment out to skip login
+        // const session = stored ?? (await startDevSession()); // DEV-AUTH-BYPASS: uncomment to skip login
         if (!active) return;
         customerSessionStore.getState().setUser(session?.member ?? null);
         setAuthenticated(Boolean(session));

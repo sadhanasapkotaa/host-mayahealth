@@ -48,7 +48,7 @@ async function refreshAccessToken() {
       refreshToken: session.refreshToken,
     },
   );
-
+  
   const latest = await getSession();
   if (!latest) return null;
   await saveSession({

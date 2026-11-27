@@ -40,7 +40,10 @@
         {
           "cameraPermission": "Allow camera access to scan synthetic prescriptions for pharmacist review."
         }
-      ]
+      ],
+      "expo-font",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

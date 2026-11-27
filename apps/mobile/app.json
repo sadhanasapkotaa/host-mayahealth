@@ -41,7 +41,10 @@
           "cameraPermission": "Allow MayaHealth to take a prescription photo.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-font",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

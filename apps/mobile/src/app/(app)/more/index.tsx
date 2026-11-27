@@ -49,6 +49,12 @@ const destinations = {
     icon: "settings-outline",
     route: "/(app)/more/settings",
   },
+  femaleHealth: {
+    label: "common:female_health",
+    description: "common:more_female_health_description",
+    icon: "female-outline",
+    route: "/(app)/more/female-health",
+  },
 } as const;
 
 function Destination({
@@ -128,6 +134,8 @@ export default function MoreScreen() {
         <Destination name="rewards" />
         <View style={styles.divider} />
         <Destination name="healthDetails" />
+        <View style={styles.divider} />
+        <Destination name="femaleHealth" />
         <View style={styles.divider} />
         <Destination name="settings" />
       </View>

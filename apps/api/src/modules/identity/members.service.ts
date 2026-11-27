@@ -15,7 +15,7 @@ import { normalizePhone } from '../../common/phone.util.js';
 import type { FamilyMember } from '@mayahealth/types/family';
 import { CreateFamilyMemberDto } from './create-family-member.dto.js';
 
-import { InjectModel } from '@nestjs/mongoose';
+import { InjectModel } from '@nestjs/mongoose'; 
 import { Model } from 'mongoose';
 
 import { Member, MemberDocument } from './member.schema.js';
@@ -154,6 +154,10 @@ export class MembersService {
 
     if (updateProfileDto.preferredLanguage !== undefined) {
       update.preferredLanguage = updateProfileDto.preferredLanguage;
+    }
+
+    if (updateProfileDto.gender !== undefined) {
+      update.gender = updateProfileDto.gender;
     }
 
     if (updateProfileDto.bloodGroup !== undefined) {

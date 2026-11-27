@@ -3,6 +3,7 @@ import { useTabBarHeight } from "@/hooks/use-tab-bar-height";
 import { useCallback, useState, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
+  Modal,
   Platform,
   RefreshControl,
   ScrollView,
@@ -11,12 +12,13 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Screen, textStyles, uiStyles } from "@mayahealth/theme/components";
-import { MaxMobileContentWidth } from "@/constants/theme";
+import { MaxMobileContentWidth, colors } from "@/constants/theme";
 import { StatusBar } from "expo-status-bar";
 import { useFocusEffect } from "expo-router";
 import {
   LocalizedText as Text,
   LocalizedTextInput as TextInput,
+  LocalizedPressable as Pressable,
 } from "@/components/localized-text";
 export { Action } from "./ui";
 export function PortalPage({
@@ -135,7 +137,113 @@ export function Input({
     </View>
   );
 }
+export function Select({
+  label,
+  value,
+  options,
+  onChange,
+  placeholder = "",
+  disabled = false,
+}: {
+  label: string;
+  value: string;
+  options: readonly string[];
+  onChange: (value: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ gap: 6 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled, expanded: open }}
+        disabled={disabled}
+        onPress={() => setOpen(true)}
+        style={[
+          portalStyles.input,
+          portalStyles.selectField,
+          disabled && { opacity: 0.6 },
+        ]}
+      >
+        <Text style={value ? portalStyles.text : portalStyles.muted}>
+          {value || placeholder}
+        </Text>
+        <Text style={portalStyles.muted}>{"▾"}</Text>
+      </Pressable>
+      <Modal
+        visible={open}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setOpen(false)}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="common:cancel"
+          style={portalStyles.selectBackdrop}
+          onPress={() => setOpen(false)}
+        >
+          <View style={portalStyles.selectSheet}>
+            <Text style={portalStyles.label}>{label}</Text>
+            <ScrollView style={{ maxHeight: 420 }}>
+              {options.map((option) => {
+                const selected = option === value;
+                return (
+                  <Pressable
+                    key={option}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    onPress={() => {
+                      onChange(option);
+                      setOpen(false);
+                    }}
+                    style={[
+                      portalStyles.selectOption,
+                      selected && { backgroundColor: colors.accentSoft },
+                    ]}
+                  >
+                    <Text style={portalStyles.text}>{option}</Text>
+                    {selected && <Text style={portalStyles.text}>{"✓"}</Text>}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
 export const portalStyles = StyleSheet.create({
+  selectField: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  selectBackdrop: {
+    flex: 1,
+    backgroundColor: colors.overlay,
+    justifyContent: "center",
+    padding: 24,
+  },
+  selectSheet: {
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    padding: 16,
+    gap: 8,
+    width: "100%",
+    maxWidth: MaxMobileContentWidth,
+    alignSelf: "center",
+  },
+  selectOption: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+  },
   content: {
     padding: 20,
     gap: 20,

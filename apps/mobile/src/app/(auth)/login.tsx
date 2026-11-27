@@ -75,6 +75,19 @@ export default function LoginScreen() {
     setError("");
   }
   function showError(cause: unknown) {
+    if (__DEV__) {
+      console.warn(
+        "[otp] request failed:",
+        isAxiosError(cause)
+          ? {
+              code: cause.code,
+              message: cause.message,
+              url: `${cause.config?.baseURL ?? ""}${cause.config?.url ?? ""}`,
+              status: cause.response?.status,
+            }
+          : cause,
+      );
+    }
     if (isAxiosError(cause)) {
       const body = cause.response?.data;
       if (typeof body?.retryAfter === "number") {

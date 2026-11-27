@@ -3,9 +3,11 @@ import { Ionicons } from "@expo/vector-icons";
 import {
   ActivityIndicator,
   AppState,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
   StyleSheet,
   View,
-  useWindowDimensions,
 } from "react-native";
 import { useFocusEffect } from "expo-router";
 import {
@@ -15,6 +17,8 @@ import {
 } from "@/components/localized-text";
 import { Action, textStyles, uiStyles } from "./ui";
 import { Colors, fontFamilies, withAlpha } from "@mayahealth/theme";
+import { useMemberProfile } from "@/hooks/use-member-profile";
+
 import {
   VITAL_KEYS,
   type CurrentVitals,
@@ -52,73 +56,46 @@ const units: Record<VitalKey, string> = {
   spo2: "%",
   weight: "kg",
 };
-function ReadingControl({
-  icon,
-  label,
-  onPress,
-  primary = false,
-  navy = false,
-  busy = false,
-  disabled = false,
-}: {
-  icon: "checkmark" | "arrow-forward" | "close";
-  label: string;
-  onPress: () => void;
-  primary?: boolean;
-  navy?: boolean;
-  busy?: boolean;
-  disabled?: boolean;
-}) {
-  const [focused, setFocused] = useState(false);
-  const ink = primary
-    ? navy
-      ? colors.primary
-      : colors.textOnTeal
-    : navy
-      ? colors.textOnNavy
-      : colors.textSecondary;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ busy, disabled: disabled || busy }}
-      disabled={disabled || busy}
-      onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={({ pressed }) => [
-        styles.controlTarget,
-        focused && styles.addFocus,
-        pressed && { opacity: 0.7 },
-      ]}
-    >
-      <View
-        style={[
-          styles.controlFace,
-          primary && { backgroundColor: navy ? colors.accent : colors.teal },
-        ]}
-      >
-        {busy ? (
-          <ActivityIndicator size="small" color={ink} />
-        ) : (
-          <Ionicons name={icon} size={18} color={ink} />
-        )}
-      </View>
-    </Pressable>
-  );
-}
+
+// "Nov 5, 10:30 AM" this year; "Nov 3, 2025, 10:30 AM" for older readings.
+const formatUpdatedAt = (value: string) => {
+  const date = new Date(value);
+  return date.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    ...(date.getFullYear() !== new Date().getFullYear() && {
+      year: "numeric",
+    }),
+    hour: "numeric",
+    minute: "2-digit",
+  });
+};
+
+const GRID_GAP = 10;
+const bpPartner = { systolic: "diastolic", diastolic: "systolic" } as const;
+const isBloodPressure = (key: VitalKey): key is keyof typeof bpPartner =>
+  key in bpPartner;
 
 export function VitalsPanel() {
-  const { fontScale } = useWindowDimensions();
+  const { profile } = useMemberProfile();
+  // Show the customer's own name on readings they entered, when we have it.
+  const customerName = profile.data?.fullName?.trim();
+  const sourceLabel = (source: keyof typeof sourceLabels) =>
+    source === "customer" && customerName
+      ? customerName
+      : sourceLabels[source];
   const [gridWidth, setGridWidth] = useState(0);
-  const readingCardWidth =
-    gridWidth / fontScale >= 280 ? (gridWidth - 10) / 2 : "100%";
+  // Two readings per row, however many vitals there are. Before the first
+  // layout pass we don't know the width yet, so fall back to a percentage.
+  const readingCardWidth = gridWidth
+    ? Math.floor((gridWidth - GRID_GAP) / 2)
+    : "48%";
   const [vitals, setVitals] = useState<CurrentVitals>({});
-  const [draft, setDraft] = useState<Partial<Record<VitalKey, string>> | null>(
-    null,
-  );
-  const [activeField, setActiveField] = useState<VitalKey | null>(null);
-  const [dirty, setDirty] = useState<Set<VitalKey>>(new Set());
+  // Keys being edited in the popup: usually one. Both BP keys only when
+  // neither has been recorded yet, since the API needs them as a pair.
+  const [editKeys, setEditKeys] = useState<VitalKey[] | null>(null);
+  const [focusKey, setFocusKey] = useState<VitalKey | null>(null);
+  const [draft, setDraft] = useState<Partial<Record<VitalKey, string>>>({});
   const [focusedReading, setFocusedReading] = useState<VitalKey | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -126,9 +103,12 @@ export function VitalsPanel() {
   const [loading, setLoading] = useState(true);
   const sequence = useRef(0);
   const writing = useRef(false);
+  const editingRef = useRef(false);
+  editingRef.current = editKeys !== null;
   const path = "/health/vitals";
   const load = useCallback(async () => {
-    if (writing.current) return;
+    // Don't poll while the popup is open or a save is in flight.
+    if (writing.current || editingRef.current) return;
     const request = ++sequence.current;
     try {
       const snapshot = await api
@@ -160,51 +140,40 @@ export function VitalsPanel() {
     }, [load]),
   );
   function edit(key: VitalKey) {
-    if (busy || draft) return;
+    if (busy || editKeys) return;
     const keys: VitalKey[] =
-      key === "systolic" || key === "diastolic"
+      isBloodPressure(key) && vitals[bpPartner[key]] == null
         ? ["systolic", "diastolic"]
         : [key];
-    setActiveField(key);
     setDraft(
-      Object.fromEntries(
-        keys.map((key) => [key, vitals[key]?.toString() ?? ""]),
-      ),
+      Object.fromEntries(keys.map((k) => [k, vitals[k]?.toString() ?? ""])),
     );
-    setDirty(new Set());
+    setFocusKey(key);
+    setError("");
+    setEditKeys(keys);
+  }
+  function close() {
+    if (writing.current) return;
+    setEditKeys(null);
+    setFocusKey(null);
+    setDraft({});
     setError("");
   }
   async function save() {
-    if (!draft || writing.current) return;
-    if (activeField && !draft[activeField]?.trim()) {
-      setError("common:invalid_vitals");
+    if (!editKeys || writing.current) return;
+    const changed = editKeys.some(
+      (key) => (draft[key]?.trim() ?? "") !== (vitals[key]?.toString() ?? ""),
+    );
+    if (!changed) {
+      close();
       return;
     }
-    const keys = new Set(dirty);
-    if (keys.has("systolic") || keys.has("diastolic")) {
-      keys.add("systolic");
-      keys.add("diastolic");
-    }
     const payload: VitalsUpdate = {};
-    for (const key of keys) {
+    for (const key of editKeys) {
       const text = draft[key]?.trim();
-      if (!text) {
-        if (
-          (key === "systolic" || key === "diastolic") &&
-          key !== activeField
-        ) {
-          const current = Number(draft[activeField!]);
-          if (Number.isFinite(current) && current > 0) {
-            setActiveField(key);
-            setError("");
-            return;
-          }
-        }
-        setError("common:invalid_vitals");
-        return;
-      }
       const value = Number(text);
       if (
+        !text ||
         !Number.isFinite(value) ||
         value <= 0 ||
         (key === "spo2" && value > 100)
@@ -214,9 +183,12 @@ export function VitalsPanel() {
       }
       payload[key] = value;
     }
-    if (!keys.size) {
-      setDraft(null);
-      return;
+    // The API only accepts BP as a pair, so a single-reading BP edit
+    // re-sends the other reading's current value alongside it.
+    for (const key of editKeys) {
+      if (!isBloodPressure(key)) continue;
+      const partner = bpPartner[key];
+      if (payload[partner] === undefined) payload[partner] = vitals[partner];
     }
     writing.current = true;
     sequence.current++;
@@ -227,8 +199,8 @@ export function VitalsPanel() {
           .patch<CurrentVitals>(path, payload)
           .then((response) => response.data),
       );
-      setDraft(null);
-      setError("");
+      writing.current = false;
+      close();
     } catch {
       setError("common:retry_error");
     } finally {
@@ -264,20 +236,13 @@ export function VitalsPanel() {
           ).map((key) => [key]),
         ].map((group) => {
           const pressure = group.length === 2;
-          const editing = draft !== null && group.some((key) => key in draft);
-          const needsNext =
-            pressure &&
-            group.some((key) => key !== activeField && !draft?.[key]?.trim());
           return (
             <View
               key={group[0]}
               style={
                 pressure
                   ? styles.pressure
-                  : [
-                      styles.measurement,
-                      { width: editing ? "100%" : readingCardWidth },
-                    ]
+                  : [styles.measurement, { width: readingCardWidth }]
               }
             >
               {pressure && (
@@ -292,28 +257,14 @@ export function VitalsPanel() {
                   </Text>
                 </View>
               )}
-              <View
-                style={
-                  pressure
-                    ? [
-                        styles.pressureReadings,
-                        editing && styles.pressureReadingsEditing,
-                      ]
-                    : undefined
-                }
-              >
+              <View style={pressure ? styles.pressureReadings : undefined}>
                 {group.map((key) => {
-                  const value = editing ? draft?.[key] : vitals[key];
-                  const hasValue =
-                    value !== undefined && value !== null && value !== "";
+                  const value = vitals[key];
+                  const hasValue = value !== undefined && value !== null;
                   return (
                     <View
                       key={key}
-                      style={[
-                        styles.metric,
-                        pressure && styles.pressureMetric,
-                        pressure && editing && styles.pressureMetricEditing,
-                      ]}
+                      style={[styles.metric, pressure && styles.pressureMetric]}
                     >
                       <View style={styles.measurementHeading}>
                         {!pressure && (
@@ -325,57 +276,18 @@ export function VitalsPanel() {
                           />
                         )}
                         <Text
-                          style={[
-                            styles.label,
-                            pressure && styles.onNavy,
-                            editing &&
-                              activeField === key &&
-                              styles.editingLabel,
-                          ]}
+                          style={[styles.label, pressure && styles.onNavy]}
                         >
                           {labels[key]}
                         </Text>
                       </View>
-                      <View
-                        style={[
-                          styles.reading,
-                          editing &&
-                            activeField === key &&
-                            styles.editingReading,
-                        ]}
-                      >
-                        {editing && activeField === key ? (
-                          <View
-                            style={[
-                              styles.inputField,
-                              pressure && styles.inputFieldOnNavy,
-                              !!error && styles.inputError,
-                            ]}
-                          >
-                            <TextInput
-                              accessibilityLabel={labels[key]}
-                              style={styles.input}
-                              keyboardType="decimal-pad"
-                              selectionColor={colors.teal}
-                              autoFocus
-                              returnKeyType={needsNext ? "next" : "done"}
-                              onSubmitEditing={() => void save()}
-                              value={draft?.[key] ?? ""}
-                              editable={!busy}
-                              selectTextOnFocus
-                              onChangeText={(value) => {
-                                setDraft({ ...draft, [key]: value });
-                                setDirty(new Set([...dirty, key]));
-                              }}
-                            />
-                            <Text style={styles.inputUnit}>{units[key]}</Text>
-                          </View>
-                        ) : hasValue ? (
+                      <View style={styles.reading}>
+                        {hasValue ? (
                           <Pressable
                             accessibilityRole="button"
                             accessibilityLabel={labels[key]}
                             accessibilityHint="common:edit"
-                            disabled={busy || draft !== null}
+                            disabled={busy || editKeys !== null}
                             onPress={() => edit(key)}
                             onFocus={() => setFocusedReading(key)}
                             onBlur={() => setFocusedReading(null)}
@@ -410,7 +322,7 @@ export function VitalsPanel() {
                             accessibilityLabel={labels[key]}
                             accessibilityHint="common:add_readings"
                             onPress={() => edit(key)}
-                            disabled={busy || draft !== null}
+                            disabled={busy || editKeys !== null}
                             onFocus={() => setFocusedReading(key)}
                             onBlur={() => setFocusedReading(null)}
                             style={({ pressed }) => [
@@ -426,40 +338,12 @@ export function VitalsPanel() {
                             />
                           </Pressable>
                         )}
-                        {!(editing && activeField === key) && hasValue && (
+                        {hasValue && (
                           <Text
                             style={[styles.meta, pressure && styles.onNavy]}
                           >
                             {units[key]}
                           </Text>
-                        )}
-                        {editing && activeField === key && (
-                          <View style={styles.inlineControls}>
-                            <ReadingControl
-                              icon={needsNext ? "arrow-forward" : "checkmark"}
-                              label={
-                                busy
-                                  ? "common:saving"
-                                  : needsNext
-                                    ? "common:next"
-                                    : "common:save"
-                              }
-                              primary
-                              navy={pressure}
-                              busy={busy}
-                              onPress={() => void save()}
-                            />
-                            <ReadingControl
-                              icon="close"
-                              label="common:cancel"
-                              navy={pressure}
-                              disabled={busy}
-                              onPress={() => {
-                                setDraft(null);
-                                setError("");
-                              }}
-                            />
-                          </View>
                         )}
                       </View>
                       {vitals.metadata?.[key] && (
@@ -467,14 +351,12 @@ export function VitalsPanel() {
                           <Text
                             style={[styles.meta, pressure && styles.onNavy]}
                           >
-                            {sourceLabels[vitals.metadata[key]!.source]}
+                            {sourceLabel(vitals.metadata[key]!.source)}
                           </Text>
                           <Text
                             style={[styles.meta, pressure && styles.onNavy]}
                           >
-                            {new Date(
-                              vitals.metadata[key]!.updatedAt,
-                            ).toLocaleString()}
+                            {formatUpdatedAt(vitals.metadata[key]!.updatedAt)}
                           </Text>
                         </View>
                       )}
@@ -486,9 +368,9 @@ export function VitalsPanel() {
           );
         })}
       </View>
-      {error || loadError ? (
+      {loadError ? (
         <Text accessibilityRole="alert" style={styles.error}>
-          {error || loadError}
+          {loadError}
         </Text>
       ) : null}
       {loadError && (
@@ -498,6 +380,100 @@ export function VitalsPanel() {
           onPress={() => void load()}
         />
       )}
+
+      <Modal
+        visible={editKeys !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={close}
+      >
+        <KeyboardAvoidingView
+          style={styles.backdrop}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        >
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={close}
+          />
+          <View accessibilityViewIsModal style={styles.sheet}>
+            <Text accessibilityRole="header" style={styles.sheetTitle}>
+              {editKeys && editKeys.length === 2
+                ? "common:blood_pressure"
+                : editKeys
+                  ? labels[editKeys[0]]
+                  : ""}
+            </Text>
+            {editKeys?.map((key) => (
+              <View key={key} style={styles.sheetField}>
+                {editKeys.length === 2 && (
+                  <Text style={styles.label}>{labels[key]}</Text>
+                )}
+                <View style={[styles.inputField, !!error && styles.inputError]}>
+                  <TextInput
+                    accessibilityLabel={labels[key]}
+                    style={styles.input}
+                    keyboardType="decimal-pad"
+                    selectionColor={colors.teal}
+                    autoFocus={key === focusKey}
+                    returnKeyType="done"
+                    onSubmitEditing={() => void save()}
+                    value={draft[key] ?? ""}
+                    editable={!busy}
+                    selectTextOnFocus
+                    onChangeText={(text) =>
+                      setDraft((current) => ({ ...current, [key]: text }))
+                    }
+                  />
+                  <Text style={styles.inputUnit}>{units[key]}</Text>
+                </View>
+              </View>
+            ))}
+            {error ? (
+              <Text accessibilityRole="alert" style={styles.error}>
+                {error}
+              </Text>
+            ) : null}
+            <View style={styles.sheetActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="common:cancel"
+                disabled={busy}
+                onPress={close}
+                style={({ pressed }) => [
+                  styles.sheetButton,
+                  styles.sheetButtonSecondary,
+                  pressed && { opacity: 0.7 },
+                ]}
+              >
+                <Text style={styles.sheetButtonSecondaryText}>
+                  {"common:cancel"}
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={busy ? "common:saving" : "common:save"}
+                accessibilityState={{ busy, disabled: busy }}
+                disabled={busy}
+                onPress={() => void save()}
+                style={({ pressed }) => [
+                  styles.sheetButton,
+                  styles.sheetButtonPrimary,
+                  pressed && { opacity: 0.7 },
+                ]}
+              >
+                {busy ? (
+                  <ActivityIndicator size="small" color={colors.textOnTeal} />
+                ) : (
+                  <Text style={styles.sheetButtonPrimaryText}>
+                    {"common:save"}
+                  </Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 }
@@ -520,14 +496,7 @@ const styles = StyleSheet.create({
     lineHeight: 28,
   },
   description: { ...textStyles.supporting, lineHeight: 23 },
-  row: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: 12,
-    minHeight: 48,
-  },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: GRID_GAP },
   pressure: {
     width: "100%",
     backgroundColor: colors.primary,
@@ -547,6 +516,7 @@ const styles = StyleSheet.create({
     color: colors.textOnNavy,
   },
   pressureReadings: {
+    width: "100%",
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 16,
@@ -554,13 +524,12 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: withAlpha(colors.textOnNavy, 0.22),
   },
-  pressureMetric: { flex: 1, minWidth: 96 },
-  pressureReadingsEditing: { flexDirection: "column" },
-  pressureMetricEditing: {
-    flexGrow: 0,
-    flexShrink: 0,
-    flexBasis: "auto",
-    width: "100%",
+  pressureMetric: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 130,
+    minWidth: 0,
+    maxWidth: "100%",
   },
   metric: { gap: 8, alignItems: "flex-start" },
   measurementHeading: {
@@ -570,7 +539,6 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   measurement: {
-    width: "100%",
     padding: 14,
     borderRadius: 18,
     backgroundColor: colors.surface,
@@ -626,27 +594,58 @@ const styles = StyleSheet.create({
     borderTopColor: withAlpha(colors.teal, 0.2),
   },
   onNavy: { color: colors.textOnNavy },
-  inlineControls: { flexDirection: "row", gap: 0, alignItems: "center" },
-  controlTarget: {
-    width: 44,
-    height: 44,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  controlFace: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  editingLabel: { marginBottom: 4 },
-  editingReading: { width: "100%", flexWrap: "nowrap", gap: 6 },
-  inputField: {
+
+  // Popup
+  backdrop: {
     flex: 1,
-    minWidth: 0,
-    minHeight: 36,
+    justifyContent: "center",
+    padding: 20,
+    backgroundColor: withAlpha(colors.primary, 0.55),
+  },
+  sheet: {
+    width: "100%",
+    maxWidth: 420,
+    alignSelf: "center",
+    backgroundColor: colors.surface,
+    borderRadius: 22,
+    padding: 20,
+    gap: 16,
+  },
+  sheetTitle: {
+    ...textStyles.heading,
+    fontFamily: fontFamilies.latin.semiBold,
+    fontSize: 20,
+    lineHeight: 26,
+  },
+  sheetField: { gap: 6 },
+  sheetActions: { flexDirection: "row", gap: 10, justifyContent: "flex-end" },
+  sheetButton: {
+    minHeight: 48,
+    minWidth: 96,
+    paddingHorizontal: 18,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sheetButtonPrimary: { backgroundColor: colors.teal },
+  sheetButtonSecondary: {
+    borderWidth: 1,
+    borderColor: withAlpha(colors.primary, 0.2),
+  },
+  sheetButtonPrimaryText: {
+    ...textStyles.label,
+    fontFamily: fontFamilies.latin.semiBold,
+    fontSize: 15,
+    color: colors.textOnTeal,
+  },
+  sheetButtonSecondaryText: {
+    ...textStyles.label,
+    fontFamily: fontFamilies.latin.medium,
+    fontSize: 15,
+    color: colors.textSecondary,
+  },
+  inputField: {
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: colors.background,
@@ -655,10 +654,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 12,
     gap: 6,
-  },
-  inputFieldOnNavy: {
-    backgroundColor: colors.surface,
-    borderColor: colors.accent,
   },
   inputError: { borderColor: colors.error },
   inputUnit: {
@@ -670,9 +665,9 @@ const styles = StyleSheet.create({
     ...textStyles.heading,
     flex: 1,
     minWidth: 0,
-    minHeight: 32,
-    fontSize: 18,
-    lineHeight: 24,
+    minHeight: 40,
+    fontSize: 20,
+    lineHeight: 26,
     paddingVertical: 4,
     paddingHorizontal: 0,
     color: colors.text,

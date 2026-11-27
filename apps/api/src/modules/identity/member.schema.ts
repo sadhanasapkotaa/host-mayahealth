@@ -18,6 +18,14 @@ export const BLOOD_GROUPS = [
 ] as const;
 export type BloodGroup = (typeof BLOOD_GROUPS)[number];
 
+export const GENDERS = [
+  'female',
+  'male',
+  'other',
+  'prefer_not_to_say',
+] as const;
+export type Gender = (typeof GENDERS)[number];
+
 export const ALLERGY_TYPES = ['medication', 'food', 'other'] as const;
 export type AllergyType = (typeof ALLERGY_TYPES)[number];
 
@@ -140,6 +148,9 @@ export class Member {
     enum: ['en', 'ne'],
   })
   preferredLanguage: 'en' | 'ne';
+
+  @Prop({ type: String, enum: GENDERS })
+  gender?: Gender;
 
   @Prop({ type: String, enum: BLOOD_GROUPS })
   bloodGroup?: BloodGroup;

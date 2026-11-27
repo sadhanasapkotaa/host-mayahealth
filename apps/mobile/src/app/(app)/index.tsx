@@ -14,6 +14,7 @@ import { Screen } from "@mayahealth/theme/components";
 import { logoHorizontalInverse } from "@mayahealth/brand-assets";
 import { colors, radius, spacing } from "@/constants/theme";
 import { getHealthOverview } from "@/services/health.service";
+import { createMemberCardLink } from "@/services/member-card.service";
 import { reportTitle } from "@/services/report-title";
 import { customerSessionStore, useCustomerSession } from "@/lib/session-store";
 import { queryKeys } from "@mayahealth/api";
@@ -21,6 +22,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  ActivityIndicator,
   Image,
   Modal,
   ScrollView,
@@ -71,6 +73,16 @@ export default function HomeScreen() {
     ? "mobile-app:we_couldn_t_load_your_health_overview_12cfc5"
     : "";
   const [qrVisible, setQrVisible] = useState(false);
+  // Fetched only while the QR sheet is open. Links expire after 15 minutes, so
+  // refresh well before that for as long as the sheet stays open.
+  const cardLink = useQuery({
+    queryKey: ["member-card-link", member?.mayaId ?? "anonymous"],
+    queryFn: createMemberCardLink,
+    enabled: qrVisible && Boolean(member),
+    staleTime: 0,
+    gcTime: 0,
+    refetchInterval: 10 * 60 * 1000,
+  });
   const [qrCloseFocused, setQrCloseFocused] = useState(false);
   const [idRevealed, setIdRevealed] = useState(false);
 
@@ -82,11 +94,6 @@ export default function HomeScreen() {
 
   const firstName = member?.fullName?.split(" ")[0] ?? "common:friend";
   const initial = member?.fullName?.charAt(0).toUpperCase() ?? "M";
-  const memberQrValue = JSON.stringify({
-    type: "mayahealth-member",
-    id: member?.email ?? member?.fullName ?? "guest",
-    name: member?.fullName ?? "MayaHealth member",
-  });
   const maskedId = "•••• •••• ••••";
   const memberId = member?.mayaId ?? "—";
 
@@ -289,13 +296,54 @@ export default function HomeScreen() {
                 </View>
                 <View style={styles.qrBody}>
                   <View style={styles.qrImage}>
-                    <QRCode
-                      value={memberQrValue}
-                      size={qrSize}
-                      color={colors.primary}
-                      backgroundColor={colors.surface}
-                    />
+                    {cardLink.data ? (
+                      <QRCode
+                        value={cardLink.data.url}
+                        size={qrSize}
+                        color={colors.primary}
+                        backgroundColor={colors.surface}
+                      />
+                    ) : (
+                      <View
+                        style={{
+                          width: qrSize,
+                          height: qrSize,
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: 12,
+                        }}
+                      >
+                        {cardLink.isError ? (
+                          <>
+                            <Text style={{ textAlign: "center" }}>
+                              {"common:card_qr_error"}
+                            </Text>
+                            <Action
+                              label="common:refresh"
+                              variant="secondary"
+                              onPress={() => void cardLink.refetch()}
+                            />
+                          </>
+                        ) : (
+                          <>
+                            <ActivityIndicator color={colors.primary} />
+                            <Text style={{ textAlign: "center" }}>
+                              {"common:card_qr_loading"}
+                            </Text>
+                          </>
+                        )}
+                      </View>
+                    )}
                   </View>
+                  <Text
+                    style={{
+                      marginTop: 16,
+                      textAlign: "center",
+                      color: colors.textOnNavy,
+                    }}
+                  >
+                    {"common:card_qr_hint"}
+                  </Text>
                 </View>
               </ScrollView>
             </SafeAreaView>

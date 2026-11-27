@@ -30,6 +30,7 @@ export function memberProfile(member: Member & { _id?: unknown }) {
     age: age ?? null,
     address: member.address ?? '',
     preferredLanguage: member.preferredLanguage,
+    gender: member.gender,
     bloodGroup: member.bloodGroup,
     allergies: member.allergies ?? [],
     allergiesConfirmed: Boolean(member.allergiesConfirmedAt),

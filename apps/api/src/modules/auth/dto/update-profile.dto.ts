@@ -9,6 +9,7 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
+import { GENDERS, type Gender } from '../../identity/member.schema.js';
 
 class AllergyDto {
   @IsIn(['medication', 'food', 'other'])
@@ -43,6 +44,10 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsIn(['en', 'ne'])
   preferredLanguage?: 'en' | 'ne';
+
+  @IsOptional()
+  @IsIn(GENDERS)
+  gender?: Gender;
 
   @IsOptional()
   @IsIn(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'])

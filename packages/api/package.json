@@ -7,8 +7,8 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "expo-constants": "~58.0.14",
-    "react-native": "0.88.0"
+    "expo-constants": "~58.0.16",
+    "react-native": "0.88.1"
   },
   "peerDependencies": {
     "@tanstack/react-query": "^5.102.8"

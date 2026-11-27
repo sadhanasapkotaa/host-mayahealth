@@ -1,0 +1,282 @@
+# MayaHealth learning requests — for the VS Code "REST Client" extension (humao.rest-client).
+# Click "Send Request" above any request. Named requests (# @name) feed tokens into later ones.
+# The API must be running: cd apps/api && pnpm dev
+
+@api = http://localhost:3001
+@staffId = pharmacist01
+@staffPassword = test@12345678
+@phone = 9800000001
+@secondPhone = 9800000002
+
+### Liveness (MHL-103)
+GET {{api}}/
+
+### Status endpoint you build in MHL-203
+GET {{api}}/status
+
+
+############################################################
+# STAFF (pharmacist app)
+############################################################
+
+### Staff login (MHL-104) — seed first: pnpm --filter api seed:local-pharmacist
+# @name staffLogin
+POST {{api}}/staff-auth/login
+Content-Type: application/json
+
+{ "staffId": "{{staffId}}", "password": "{{staffPassword}}" }
+
+###
+@staffToken = {{staffLogin.response.body.$.accessToken}}
+@staffRefresh = {{staffLogin.response.body.$.refreshToken}}
+
+### Dashboard stats for the staff member's pharmacy
+GET {{api}}/health/dashboard/stats
+Authorization: Bearer {{staffToken}}
+
+### Look up a customer by phone
+# @name lookup
+GET {{api}}/members/lookup?phone={{phone}}
+Authorization: Bearer {{staffToken}}
+
+### A member's current vitals (staff view)
+GET {{api}}/health/members/{{lookup.response.body.$.member._id}}/vitals
+Authorization: Bearer {{staffToken}}
+
+### Update a member's vitals as a pharmacist
+PATCH {{api}}/health/members/{{lookup.response.body.$.member._id}}/vitals
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "systolic": 118, "diastolic": 76, "pulse": 72 }
+
+### Staff list — admin only (MHL-404: expect 403 as a pharmacist)
+GET {{api}}/staff-auth/staff
+Authorization: Bearer {{staffToken}}
+
+### Add staff — admin only (MHL-404). Before your fix: 400 with email, 500 without it.
+POST {{api}}/staff-auth/staff
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "fullName": "Second Pharmacist", "email": "second@local.test" }
+
+### Staff refresh (rotation: send it twice and compare)
+POST {{api}}/staff-auth/refresh
+Content-Type: application/json
+
+{ "refreshToken": "{{staffRefresh}}" }
+
+### Staff logout
+POST {{api}}/staff-auth/logout
+Content-Type: application/json
+
+{ "refreshToken": "{{staffRefresh}}" }
+
+
+############################################################
+# CUSTOMER (app and web) — needs MHL-205 to see codes in the API log
+############################################################
+
+### Request a sign-in code for an existing customer (seed: pnpm --filter api seed:local-customer)
+POST {{api}}/auth/otp/request
+Content-Type: application/json
+
+{ "phoneNumber": "{{phone}}", "purpose": "login" }
+
+### Register a second customer (MHL-502, MHL-504)
+POST {{api}}/auth/otp/request
+Content-Type: application/json
+
+{ "phoneNumber": "{{secondPhone}}", "purpose": "register", "fullName": "Second Customer" }
+
+### Verify the code — replace 000000 with the code printed in the API log
+# @name customerLogin
+POST {{api}}/auth/otp/verify
+Content-Type: application/json
+
+{ "phoneNumber": "{{phone}}", "purpose": "login", "otp": "000000" }
+
+###
+@memberToken = {{customerLogin.response.body.$.accessToken}}
+@memberRefresh = {{customerLogin.response.body.$.refreshToken}}
+
+### Who am I (MHL-201)
+# @name customerMe
+GET {{api}}/members/me
+Authorization: Bearer {{memberToken}}
+
+###
+@memberId = {{customerMe.response.body.$.memberId}}
+
+### Update profile (MHL-302)
+PATCH {{api}}/members/me
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "address": "House 12, Ward 3, Kathmandu", "bloodGroup": "O+" }
+
+### Mass-assignment attempt (MHL-204): expect 400 "property mayaId should not exist"
+PATCH {{api}}/members/me
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "mayaId": "MAYA-HACKED" }
+
+### Validation demo (MHL-204): extra field on a public route
+POST {{api}}/auth/otp/request
+Content-Type: application/json
+
+{ "phoneNumber": "{{phone}}", "purpose": "login", "isAdmin": true }
+
+### Overview
+GET {{api}}/health/overview
+Authorization: Bearer {{memberToken}}
+
+### Vitals
+GET {{api}}/health/vitals
+Authorization: Bearer {{memberToken}}
+
+### Update vitals (partial)
+PATCH {{api}}/health/vitals
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "weight": 64.5 }
+
+### Medicines
+# @name medicines
+GET {{api}}/health/medications
+Authorization: Bearer {{memberToken}}
+
+### Add a medicine
+POST {{api}}/health/medications
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "name": "Synthetic medicine C", "dosage": "5 mg", "times": ["08:00", "20:00"] }
+
+### Ownership test (MHL-502): try to change a medicine id that belongs to the other customer
+PATCH {{api}}/health/medications/REPLACE_WITH_OTHER_MEMBERS_MEDICINE_ID
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "notes": "should not be allowed" }
+
+### Rewards wallet (MHL-701)
+GET {{api}}/health/rewards
+Authorization: Bearer {{memberToken}}
+
+### Support tickets (MHL-802)
+GET {{api}}/health/support/tickets
+Authorization: Bearer {{memberToken}}
+
+### Create a support ticket
+POST {{api}}/health/support/tickets
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "subject": "Learning ticket", "message": "Created from requests.http", "category": "other", "priority": "normal" }
+
+### Delivery: add an address (first address becomes the default)
+POST {{api}}/delivery/addresses
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "label": "Home", "recipient": "Local Customer", "phone": "{{phone}}", "street": "House 12, Ward 3", "city": "Kathmandu", "landmark": "Near the community hall", "instructions": "Call on arrival" }
+
+### Delivery: my orders
+GET {{api}}/delivery/orders
+Authorization: Bearer {{memberToken}}
+
+### Family: invitations (MHL-504)
+GET {{api}}/members/family/invitations
+Authorization: Bearer {{memberToken}}
+
+### Family: invite the second customer
+POST {{api}}/members/family/invitations
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "phone": "{{secondPhone}}", "relationship": "Sister" }
+
+### Ask Maya (MHL-403: after your fix, this needs the Authorization header)
+POST {{api}}/ai/ask
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{ "question": "How much water should I drink in a day?" }
+
+### Ask Maya without a token (MHL-403: should become 401)
+POST {{api}}/ai/ask
+Content-Type: application/json
+
+{ "question": "Hello" }
+
+### Customer refresh (MHL-402: send twice, the second must fail)
+POST {{api}}/auth/refresh
+Content-Type: application/json
+
+{ "refreshToken": "{{memberRefresh}}" }
+
+### Customer logout (MHL-402: then call /members/me again with the old access token)
+POST {{api}}/auth/logout
+Content-Type: application/json
+
+{ "refreshToken": "{{memberRefresh}}" }
+
+
+############################################################
+# DELIVERY AS A PHARMACY SYSTEM (MHL-304, MHL-503)
+############################################################
+
+### Addresses of a member (staff view)
+# @name memberAddresses
+GET {{api}}/delivery/staff/members/{{memberId}}/addresses
+Authorization: Bearer {{staffToken}}
+
+### Create an order for that member
+# @name createOrder
+POST {{api}}/delivery/staff/orders
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "memberId": "{{memberId}}", "addressId": "{{memberAddresses.response.body.$.defaultAddressId}}", "pharmacyName": "Maya Pharmacy", "items": [{ "name": "Synthetic medicine A", "quantity": 1 }] }
+
+### Advance the order (send twice quickly from two tabs in MHL-304 to see a 409)
+PATCH {{api}}/delivery/staff/orders/{{createOrder.response.body.$._id}}
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "status": "confirmed", "note": "Pharmacist confirmed the order" }
+
+
+############################################################
+# STAFF-ASSISTED ENROLLMENT (MHL-405)
+# requestId is an idempotency key: change it for every new enrollment.
+############################################################
+
+@enrollPhone = 9800000003
+@enrollRequestId = 4f6c2a1e-8b7d-4c3a-9e2f-1a2b3c4d5e6f
+
+### 1. Send the code to the customer's phone
+POST {{api}}/members/enrollment/otp/request
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "phone": "{{enrollPhone}}", "requestId": "{{enrollRequestId}}", "consentAccepted": true }
+
+### 2. Verify — replace 000000 with the code from the API log
+# @name enrollVerify
+POST {{api}}/members/enrollment/otp/verify
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "phone": "{{enrollPhone}}", "requestId": "{{enrollRequestId}}", "consentAccepted": true, "otp": "000000" }
+
+### 3. Enroll with the signed proof
+POST {{api}}/members/enroll
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "verificationProof": "{{enrollVerify.response.body.$.verificationProof}}", "requestId": "{{enrollRequestId}}", "fullName": "Enrolled Customer", "phone": "{{enrollPhone}}", "consentAccepted": true, "vitals": { "pulse": 70 } }

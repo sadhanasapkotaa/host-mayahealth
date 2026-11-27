@@ -55,12 +55,16 @@ export default function RootLayout() {
     if (fontsLoaded || fontError) void SplashScreen.hideAsync();
   }, [fontsLoaded, fontError]);
 
-  if (fontError) throw fontError;
+  useEffect(() => {
+    // A failed font download (e.g. flaky dev-server connection) should not
+    // crash the app; text falls back to the system font instead.
+    if (fontError) console.warn("Font loading failed, using system fonts:", fontError);
+  }, [fontError]);
 
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <LanguageProvider>
-        <RootContent fontsReady={fontsLoaded} />
+        <RootContent fontsReady={fontsLoaded || Boolean(fontError)} />
       </LanguageProvider>
     </SafeAreaProvider>
   );

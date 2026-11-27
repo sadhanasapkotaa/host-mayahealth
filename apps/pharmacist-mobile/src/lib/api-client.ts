@@ -112,33 +112,42 @@ class ApiClient {
     this.refreshSubscribers.push(callback);
   }
 
+  /**
+   * Returns the new access token, or null when the server rejected the
+   * refresh token (session really expired). Network failures / timeouts
+   * throw instead, so callers don't log the user out just because the API
+   * was unreachable.
+   */
   async silentRefresh(refreshToken: string): Promise<string | null> {
+    let response: Response;
     try {
-      const response = await fetchWithTimeout(`${API_BASE_URL}/staff-auth/refresh`, {
+      response = await fetchWithTimeout(`${API_BASE_URL}/staff-auth/refresh`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken }),
       });
-
-      if (!response.ok) {
-        if (response.status === 401) {
-          await this.clearTokens();
-          this.sessionExpiredHandler?.();
-          return null;
-        }
-        throw new Error(`Refresh failed: ${response.statusText}`);
-      }
-
-      const data = (await response.json()) as AuthResponse;
-      await this.saveTokens({
-        accessToken: data.accessToken,
-        refreshToken: data.refreshToken,
-      });
-      return data.accessToken;
     } catch (e) {
-      console.error("[v0] Silent refresh error:", e);
+      console.warn(
+        `[api] Could not reach ${API_BASE_URL} to refresh session. Check EXPO_PUBLIC_API_BASE_URL and that the API is running.`,
+        e,
+      );
+      throw new Error("pharmacist-api-client:network_unreachable");
+    }
+
+    if (response.status === 401 || response.status === 403) {
+      await this.clearTokens();
       return null;
     }
+    if (!response.ok) {
+      throw new Error(`Refresh failed: ${response.status} ${response.statusText}`);
+    }
+
+    const data = (await response.json()) as AuthResponse;
+    await this.saveTokens({
+      accessToken: data.accessToken,
+      refreshToken: data.refreshToken,
+    });
+    return data.accessToken;
   }
 
   async uploadFile<T>(
@@ -202,9 +211,12 @@ class ApiClient {
     if (response.status === 401 && tokens?.refreshToken && !this.isRefreshing) {
       this.isRefreshing = true;
 
-      const newAccessToken = await this.silentRefresh(tokens.refreshToken);
-
-      this.isRefreshing = false;
+      let newAccessToken: string | null;
+      try {
+        newAccessToken = await this.silentRefresh(tokens.refreshToken);
+      } finally {
+        this.isRefreshing = false;
+      }
 
       if (newAccessToken) {
         this.notifySubscribers(newAccessToken);

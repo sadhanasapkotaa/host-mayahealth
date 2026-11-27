@@ -10,6 +10,7 @@ export type Member = {
   age?: number | null;
   address?: string;
   preferredLanguage?: string;
+  gender?: "female" | "male" | "other" | "prefer_not_to_say";
   bloodGroup?: string;
   allergiesConfirmed?: boolean;
   allergies?: Array<{ type: "medication" | "food" | "other"; value: string }>;
@@ -155,6 +156,7 @@ export type ProfileUpdate = {
   address?: string;
   fullName?: string;
   preferredLanguage?: string;
+  gender?: "female" | "male" | "other" | "prefer_not_to_say";
   bloodGroup?: string;
   allergies?: Member["allergies"];
   allergiesConfirmed?: boolean;

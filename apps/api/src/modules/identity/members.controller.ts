@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Res,
   HttpCode,
   Param,
@@ -20,6 +21,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { UpdateProfileDto } from '../auth/dto/update-profile.dto.js';
 
 import { MembersService } from './members.service.js';
+import { MemberCardService } from './member-card.service.js';
 import { EnrollmentDto } from './enrollment.dto.js';
 import { EnrollmentVerificationService } from './enrollment-verification.service.js';
 import {
@@ -49,6 +51,7 @@ export class MembersController {
   constructor(
     private readonly membersService: MembersService,
     private readonly enrollment: EnrollmentVerificationService,
+    private readonly memberCard: MemberCardService,
   ) {}
 
   private async retryAfter<T>(response: Response, work: () => Promise<T>) {
@@ -124,6 +127,23 @@ export class MembersController {
   @Get('me')
   getMe(@Req() request: AuthenticatedRequest) {
     return this.membersService.getProfile(request.user.memberId);
+  }
+
+  // The URL the member's QR code encodes: a short-lived signed link to their
+  // health card page on the web app.
+  @UseGuards(JwtAuthGuard)
+  @Post('me/card-link')
+  @HttpCode(200)
+  createCardLink(@Req() request: AuthenticatedRequest) {
+    return this.memberCard.createLink(request.user.memberId);
+  }
+
+  // Public on purpose: opened by whoever scans the QR code. Access is
+  // controlled by the signed, expiring token in the URL.
+  @Get('card/:token')
+  @Header('Cache-Control', 'no-store')
+  getCard(@Param('token') token: string) {
+    return this.memberCard.getCard(token);
   }
 
   @UseGuards(JwtAuthGuard)
