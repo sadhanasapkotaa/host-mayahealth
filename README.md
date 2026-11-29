@@ -62,4 +62,4 @@ Web, mobile and pharmacist lookup share `Member.currentVitals`. Edits change onl
 
 `POST /health/reports/extract`: multipart `file` (PDF/JPEG/PNG, 10 MB, 20 PDF pages), UUID `clientRequestId`, `sampleKind=synthetic`. Returns saved record; same request ID + bytes is idempotent. Files processed in memory, never stored; `medical_records` keeps `extractedText` + provenance. Text-layer PDFs read locally, others via Gemini. Failed/empty/truncated = no record. Uses `PRESCRIPTION_*` / `GEMINI_*` config and limits.
 
-Vercel caps request bodies at 4.5 MB; 10 MB uploads need another host.
+The Vercel caps request bodies at 4.5 MB; 10 MB uploads need another host. 
