@@ -1,4 +1,4 @@
-import type { Medication } from "./customer";
+import type { Medication } from "./customer.js";
 
 // Medicine schedules follow the clinic's Nepal time zone on every device.
 export function nextDose(

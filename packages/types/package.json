@@ -4,23 +4,24 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./prescription": {
-      "types": "./src/prescription.d.ts",
-      "default": "./src/prescription.js"
-    },
-    ".": "./src/index.ts",
-    "./customer": "./src/customer.ts",
-    "./phone": "./src/phone.ts",
-    "./pharmacist": "./src/pharmacist.ts",
-    "./visit": {
-      "types": "./src/visit.d.ts",
-      "default": "./src/visit.js"
-    },
-    "./family": "./src/family.ts",
-    "./medication": "./src/medication.ts",
-    "./password": "./src/password.ts"
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./customer": { "types": "./dist/customer.d.ts", "default": "./dist/customer.js" },
+    "./phone": { "types": "./dist/phone.d.ts", "default": "./dist/phone.js" },
+    "./pharmacist": { "types": "./dist/pharmacist.d.ts", "default": "./dist/pharmacist.js" },
+    "./family": { "types": "./dist/family.d.ts", "default": "./dist/family.js" },
+    "./medication": { "types": "./dist/medication.d.ts", "default": "./dist/medication.js" },
+    "./password": { "types": "./dist/password.d.ts", "default": "./dist/password.js" },
+    "./prescription": { "types": "./dist/prescription.d.ts", "default": "./dist/prescription.js" },
+    "./visit": { "types": "./dist/visit.d.ts", "default": "./dist/visit.js" }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node -e \"const fs=require('fs');for(const f of ['prescription.js','prescription.d.ts','visit.js','visit.d.ts'])fs.copyFileSync('src/'+f,'dist/'+f)\""
   },
   "dependencies": {
     "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
   }
 }
