@@ -1,0 +1,82 @@
+
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "api": {
+      "root": "apps/api",
+      "framework": "nestjs"
+    },
+    "web": {
+      "root": "apps/web",
+      "framework": "nextjs"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/ai/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/auth/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/staff-auth/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/health/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/delivery/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/members/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/staff/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/whatsapp/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/webhooks/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/internal/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "web"
+      }
+    }
+  ]
+}
