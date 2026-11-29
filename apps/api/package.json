@@ -10,7 +10,7 @@
   },
   "license": "UNLICENSED",
   "scripts": {
-    "build": "nest build",
+    "build": "pnpm --filter @mayahealth/types build && nest build",
     "dev": "docker compose -f ../../docker-compose.yml up -d mongodb && nest start --watch --entryFile server",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
