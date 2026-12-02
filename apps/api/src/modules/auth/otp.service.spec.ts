@@ -19,7 +19,7 @@ type Challenge = {
   digest?: string;
   salt?: string;
 };
-function setup() {
+function setup(useSms = true) {
   let stored: Challenge | null = null;
   let sentCode = '';
   const challenges = {
@@ -57,7 +57,7 @@ function setup() {
         const values = pipeline[0].$set;
         stored = {
           ...values,
-          phone,
+          phone: (_filter as { phone: string }).phone,
           context: (values.context as { $literal: string }).$literal,
           fullName: (values.fullName as { $literal: string }).$literal,
           requestedAt: [new Date()],
@@ -70,6 +70,7 @@ function setup() {
       .mockImplementation((filter) => {
         const snapshot =
           stored &&
+          stored.phone === filter.phone &&
           (!filter.purpose || stored.purpose === filter.purpose) &&
           (!filter.context || stored.context === filter.context) &&
           (!filter.state || stored.state === filter.state) &&
@@ -104,7 +105,14 @@ function setup() {
         sentCode = text.match(/\b\d{6}\b/)![0];
       }),
   };
-  const config = { getOrThrow: () => Buffer.alloc(32, 7).toString('base64') };
+  const settings: Record<string, unknown> = {
+    USE_SMS: useSms,
+    LOCAL_TEST_OTP: '999999',
+    LOCAL_CUSTOMER_PHONE: phone,
+    LOCAL_ENROLLMENT_PHONE: '9800000002',
+    OTP_HMAC_SECRET: Buffer.alloc(32, 7).toString('base64'),
+  };
+  const config = { getOrThrow: (name: string) => settings[name] };
   const service = new OtpService(
     challenges as never,
     ipLimits as never,
@@ -125,6 +133,49 @@ function setup() {
 }
 
 describe('purpose-bound customer OTPs', () => {
+  it.each(['login', 'register'] as const)(
+    'checks the local test code for %s without sending SMS',
+    async (purpose) => {
+      const { service, channel } = setup(false);
+      const request = { phoneNumber: phone, purpose };
+      const verify = (otp: string) => service.verify({ ...request, otp }, 'ip');
+      await expect(verify('999999')).rejects.toThrow(UnauthorizedException);
+      await service.request(request, 'ip');
+      expect(channel.send).not.toHaveBeenCalled();
+      await expect(verify('000000')).rejects.toThrow(UnauthorizedException);
+      await expect(verify('999999')).resolves.toHaveProperty(
+        'verifiedVia',
+        'test',
+      );
+      await expect(verify('999999')).rejects.toThrow(UnauthorizedException);
+    },
+  );
+
+  it('rejects an outstanding test challenge after switching to SMS', async () => {
+    const local = setup(false);
+    const sms = setup();
+    const request = { phoneNumber: phone, purpose: 'login' as const };
+    await local.service.request(request, 'ip');
+    sms.setStored(local.getStored());
+    await expect(
+      sms.service.verify({ ...request, otp: '999999' }, 'ip'),
+    ).rejects.toThrow(UnauthorizedException);
+    await sms.service.request(request, 'ip');
+    local.setStored(sms.getStored());
+    await expect(
+      local.service.verify({ ...request, otp: sms.getCode() }, 'ip'),
+    ).rejects.toThrow(UnauthorizedException);
+  });
+
+  it('burns requests for other phone numbers in test mode', async () => {
+    const { service, channel, getStored } = setup(false);
+    await service.request(
+      { phoneNumber: '9800000002', purpose: 'register' },
+      'ip',
+    );
+    expect(channel.send).not.toHaveBeenCalled();
+    expect(getStored().state).toBe('burned');
+  });
   it.each(['register', 'login'] as const)(
     'verifies %s without requiring a name for login',
     async (purpose) => {
@@ -278,6 +329,25 @@ describe('purpose-bound customer OTPs', () => {
 });
 
 describe('staff-bound enrollment OTPs', () => {
+  it('verifies the enrollment fixture once, within the requesting staff context', async () => {
+    const { service, channel } = setup(false);
+    const request = {
+      phoneNumber: '9800000002',
+      purpose: 'enrollment' as const,
+    };
+    const input = { ...request, otp: '999999' };
+    await service.request(request, 'ip', true, 'staff:pharmacy:request');
+    expect(channel.send).not.toHaveBeenCalled();
+    await expect(
+      service.verify(input, 'ip', 'another:context'),
+    ).rejects.toThrow(UnauthorizedException);
+    await expect(
+      service.verify(input, 'ip', 'staff:pharmacy:request'),
+    ).resolves.toHaveProperty('verifiedVia', 'test');
+    await expect(
+      service.verify(input, 'ip', 'staff:pharmacy:request'),
+    ).rejects.toThrow(UnauthorizedException);
+  });
   it('rejects other staff/request contexts and customer purposes without consuming the code', async () => {
     const { service, getCode, getStored } = setup();
     await service.request(

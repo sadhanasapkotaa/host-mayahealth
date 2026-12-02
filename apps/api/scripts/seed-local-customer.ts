@@ -3,6 +3,10 @@ import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
 import { normalizePhone, maskPhone } from '@mayahealth/types/phone';
 import { config } from 'dotenv';
+import {
+  DEFAULT_LOCAL_CUSTOMER_PHONE,
+  LOCAL_CUSTOMER_MAYA_ID,
+} from '../src/otp.config.js';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -10,9 +14,9 @@ config({ path: path.resolve(dirname, '../.env') });
 
 const mongoUri =
   process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/mayahealth';
-const mayaId = process.env.LOCAL_CUSTOMER_MAYA_ID ?? 'MAYA-LOCAL-CUSTOMER';
+const mayaId = process.env.LOCAL_CUSTOMER_MAYA_ID ?? LOCAL_CUSTOMER_MAYA_ID;
 const phoneNumber = normalizePhone(
-  process.env.LOCAL_CUSTOMER_PHONE ?? '9800000001',
+  process.env.LOCAL_CUSTOMER_PHONE ?? DEFAULT_LOCAL_CUSTOMER_PHONE,
 );
 if (!phoneNumber)
   throw new Error('LOCAL_CUSTOMER_PHONE must be a Nepal mobile number');
@@ -24,7 +28,7 @@ async function main() {
   const now = new Date();
 
   await mongoose.connection.collection('members').updateOne(
-    { phone_number: phoneNumber },
+    { phone_number: phoneNumber, mayaId },
     {
       $set: {
         mayaId,
@@ -77,7 +81,7 @@ async function main() {
   console.log(`Maya ID: ${mayaId}`);
   console.log(`Phone: ${maskPhone(phoneNumber)}`);
   console.log(
-    'Sign in through the UI with an SMS code sent to LOCAL_CUSTOMER_PHONE.',
+    'Request a sign-in code through the UI for LOCAL_CUSTOMER_PHONE.',
   );
 }
 

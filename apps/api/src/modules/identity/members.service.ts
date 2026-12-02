@@ -63,15 +63,18 @@ export class MembersService {
       mayaId: member.mayaId,
       fullName: member.fullName,
       phone: member.phone_number,
-      phoneVerified: true,
+      phoneVerified: member.phoneVerified,
     });
+    const matchesEnrollment = (member: MemberDocument) =>
+      member.phone_number === phone &&
+      member.phoneVerified === !proof.testEnrollment;
     const previous = await this.memberModel.findOne({
       enrollmentRequestId: input.requestId,
       enrollmentStaffId: actor.staffId,
       enrollmentPharmacyId: actor.pharmacyId,
     });
     if (previous) {
-      if (previous.phone_number !== phone || !previous.phoneVerified)
+      if (!matchesEnrollment(previous))
         throw new ConflictException('Enrollment request already used');
       return response(previous);
     }
@@ -86,9 +89,13 @@ export class MembersService {
         phone_number: phone,
         preferredLanguage: 'en',
         isActive: true,
-        phoneVerified: true,
-        phone_verified_at: new Date(proof.verifiedAt),
-        verified_via: 'sms',
+        phoneVerified: !proof.testEnrollment,
+        ...(proof.testEnrollment
+          ? {}
+          : {
+              phone_verified_at: new Date(proof.verifiedAt),
+              verified_via: 'sms',
+            }),
         enrollmentRequestId: input.requestId,
         enrollmentPharmacyId: actor.pharmacyId,
         enrollmentStaffId: actor.staffId,
@@ -103,7 +110,7 @@ export class MembersService {
         enrollmentStaffId: actor.staffId,
         enrollmentPharmacyId: actor.pharmacyId,
       });
-      if (retry && retry.phone_number === phone && retry.phoneVerified)
+      if (retry && matchesEnrollment(retry))
         return response(retry);
       throw new ConflictException(
         'Customer already exists. Use customer lookup.',

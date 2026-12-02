@@ -24,6 +24,12 @@
       "cache": false,
       "persistent": true,
       "passThroughEnv": [
+        "USE_SMS",
+        "VERCEL_ENV",
+        "LOCAL_TEST_OTP",
+        "LOCAL_CUSTOMER_PHONE",
+        "LOCAL_ENROLLMENT_PHONE",
+        "LOCAL_PHARMACIST_STAFF_ID",
         "NODE_ENV",
         "PORT",
         "CORS_ORIGINS",

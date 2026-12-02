@@ -12,6 +12,7 @@ import { generateMayaId } from '../identity/mayaid.util.js';
 import { maskPhone, normalizePhone } from '../../common/phone.util.js';
 import type { OtpPurpose } from '@mayahealth/types/customer';
 import { RefreshTokenService } from '../auth/refresh-token.service.js';
+import { LOCAL_CUSTOMER_MAYA_ID } from '../../otp.config.js';
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -79,14 +80,20 @@ export class AuthService implements OnModuleInit {
     phone: string;
     purpose: OtpPurpose;
     fullName?: string;
-    verifiedVia: 'sms' | 'whatsapp';
+    verifiedVia: 'sms' | 'whatsapp' | 'test';
   }) {
-    if (verified.verifiedVia !== 'sms')
+    const testLogin = verified.verifiedVia === 'test';
+    if (!testLogin && verified.verifiedVia !== 'sms')
       throw new UnauthorizedException('SMS verification is required.');
     let member = await this.memberModel.findOne({
       phone_number: verified.phone,
     });
-    if (member) {
+    if (member && testLogin) {
+      if (member.mayaId !== LOCAL_CUSTOMER_MAYA_ID || !this.eligible(member))
+        throw new UnauthorizedException(
+          'Unable to continue with this account.',
+        );
+    } else if (member) {
       if (!this.eligible(member))
         throw new UnauthorizedException(
           'Unable to continue with this account.',
@@ -118,14 +125,18 @@ export class AuthService implements OnModuleInit {
         );
       try {
         member = await this.memberModel.create({
-          mayaId: generateMayaId(),
+          mayaId: testLogin ? LOCAL_CUSTOMER_MAYA_ID : generateMayaId(),
           fullName: verified.fullName,
           phone_number: verified.phone,
           preferredLanguage: 'en',
           isActive: true,
-          phoneVerified: true,
-          phone_verified_at: new Date(),
-          verified_via: 'sms',
+          ...(testLogin
+            ? { phoneVerified: false }
+            : {
+                phoneVerified: true,
+                phone_verified_at: new Date(),
+                verified_via: 'sms',
+              }),
         });
       } catch (error) {
         if ((error as { code?: number }).code === 11000)

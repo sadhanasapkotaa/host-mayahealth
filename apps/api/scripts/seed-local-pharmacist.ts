@@ -3,6 +3,10 @@ import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
 import * as bcrypt from 'bcrypt';
 import { config } from 'dotenv';
+import {
+  DEFAULT_LOCAL_PHARMACIST_ID,
+  LOCAL_PHARMACY_ID,
+} from '../src/otp.config.js';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -10,7 +14,8 @@ config({ path: path.resolve(dirname, '../.env') });
 
 const mongoUri =
   process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/mayahealth';
-const staffId = process.env.LOCAL_PHARMACIST_STAFF_ID ?? 'pharmacist01';
+const staffId =
+  process.env.LOCAL_PHARMACIST_STAFF_ID ?? DEFAULT_LOCAL_PHARMACIST_ID;
 const password = process.env.LOCAL_PHARMACIST_PASSWORD ?? 'test@12345678';
 const email = process.env.LOCAL_PHARMACIST_EMAIL ?? 'pharmacist@local.test';
 
@@ -27,7 +32,7 @@ async function main() {
         fullName: 'Local Pharmacist',
         email,
         passwordHash,
-        pharmacyId: 'city-care-01',
+        pharmacyId: LOCAL_PHARMACY_ID,
         pharmacyName: 'MayaHealth',
         role: 'pharmacist',
         isActive: true,

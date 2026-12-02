@@ -10,12 +10,17 @@ Set these values in `apps/api/.env` and the API deployment environment:
 
 | Variable          | Value                                                                                              |
 | ----------------- | -------------------------------------------------------------------------------------------------- |
+| `USE_SMS`         | Defaults to `true`. Accepts only the exact lowercase strings `true` and `false`. |
 | `SPARROW_TOKEN`   | Sparrow dashboard token                        |
 | `SPARROW_FROM`    | `test` for the requested local setup; sender identity must match Sparrow's dashboard configuration |
 | `SPARROW_URL`     | `https://api.sparrowsms.com/v2/sms/`                                                               |
 | `OTP_HMAC_SECRET` | A separate random 32-byte base64 secret, shared by all API instances                               |
 
-Configure `SPARROW_TOKEN`, `SPARROW_FROM`, `SPARROW_URL`, and `OTP_HMAC_SECRET` in `apps/api/.env`. Boot fails when configuration is missing or malformed. Keep the HMAC secret stable across restarts to preserve outstanding codes and IP budgets.
+SMS mode requires the Sparrow settings. Both modes require `OTP_HMAC_SECRET`. Keep the secret stable across restarts to preserve outstanding codes and IP budgets.
+
+Use a dedicated test database. Set `USE_SMS=false`, `NODE_ENV=development` or `test`, and a private six-digit `LOCAL_TEST_OTP` on the API, then restart it. Point both mobile preview builds (`EXPO_PUBLIC_API_BASE_URL`) and the web app (`NEXT_PUBLIC_API_BASE_URL`) at this API. Keep the code in API configuration only. In the customer app, request a code for `LOCAL_CUSTOMER_PHONE` (default `9800000001`) and enter the configured test code. Use Register the first time or sign in to the existing `MAYA-LOCAL-CUSTOMER` fixture. Test sessions preserve the member's phone-verification status. Production and unknown environments reject `USE_SMS=false` at startup.
+
+For pharmacist enrollment with `USE_SMS=false`, sign in with the local pharmacist's staff ID and password. Start a new customer enrollment using an unused `LOCAL_ENROLLMENT_PHONE` (default `9800000002`), record consent and enter the configured test code at the code prompt. The API checks the seeded pharmacist ID (`LOCAL_PHARMACIST_STAFF_ID`, default `pharmacist01`), pharmacy and enrollment request. A test enrollment saves the new customer with an unverified phone. To repeat a completed enrollment, configure another unused test number and restart the API.
 
 The template lives in `src/modules/auth/otp-channel.ts`:
 
@@ -28,7 +33,7 @@ Use the sender and wording approved by Sparrow. Tokens are sent only in POST for
 ## API contract
 
 - `POST /auth/otp/request`: `{ phoneNumber, purpose, fullName? }`. Purpose is `login` or `register`; registration requires a name. Returns `{ message, expiresIn, retryAfter }`. Unknown login numbers and blocked accounts receive a neutral response without sending SMS, while still consuming rate limits.
-- `POST /auth/otp/verify`: `{ phoneNumber, purpose, otp }`. Successful verification returns `{ accessToken, refreshToken, member }` directly. The purpose must match the requested challenge. Only SMS verification can issue a customer session.
+- `POST /auth/otp/verify`: `{ phoneNumber, purpose, otp }`. Successful verification returns `{ accessToken, refreshToken, member }` directly. The purpose must match the requested challenge.
 - Customer refresh/logout keep their existing interfaces. Successful SMS authentication revokes previous refresh sessions. Legacy credential-version fields remain for compatibility with existing sessions; stored passwords are never used for authentication.
 
 Codes expire after five minutes and are burned after five wrong attempts. Resends invalidate the previous challenge, including when purpose changes. Verification atomically consumes codes to prevent replay and concurrent reuse. Phone limits are shared across purposes: a 60-second cooldown and five requests/hour. Send IP budgets are 20/hour and five/minute; verification is limited to 60/minute. Codes are stored as HMAC digests, never plaintext. Invalid/expired codes return HTTP 401; rate limits return HTTP 429 with `retryAfter` and `Retry-After`.

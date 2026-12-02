@@ -11,6 +11,7 @@ import { type INestApplication, UnauthorizedException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { MembersController } from './members.controller.js';
 import { MembersService } from './members.service.js';
+import { MemberCardService } from './member-card.service.js';
 import { EnrollmentVerificationService } from './enrollment-verification.service.js';
 import { StaffJwtGuard } from '../staff/staff-jwt.guard.js';
 import { OtpRateLimitException } from '../auth/otp.service.js';
@@ -52,6 +53,7 @@ describe('staff enrollment HTTP flow', () => {
       controllers: [MembersController],
       providers: [
         { provide: MembersService, useValue: members },
+        { provide: MemberCardService, useValue: {} },
         { provide: EnrollmentVerificationService, useValue: verification },
       ],
     })

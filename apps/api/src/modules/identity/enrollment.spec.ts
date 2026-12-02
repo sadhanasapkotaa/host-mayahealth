@@ -18,12 +18,10 @@ const input = {
 };
 function setup() {
   const verification = {
-    assert: jest
-      .fn<() => object>()
-      .mockReturnValue({
-        verifiedAt: 1700000000000,
-        consentAcceptedAt: 1699999990000,
-      }),
+    assert: jest.fn<() => object>().mockReturnValue({
+      verifiedAt: 1700000000000,
+      consentAcceptedAt: 1699999990000,
+    }),
   };
   const model = {
     findOne: jest.fn<() => Promise<unknown>>().mockResolvedValue(null),
@@ -44,6 +42,21 @@ function setup() {
   };
 }
 describe('verified enrollment', () => {
+  it('saves and retries a test enrollment with an unverified phone', async () => {
+    const { verification, model, service } = setup();
+    verification.assert.mockReturnValue({
+      testEnrollment: true,
+      consentAcceptedAt: Date.now(),
+    });
+    const result = await service.enroll(actor, input);
+    expect(result.phoneVerified).toBe(false);
+    const saved = model.create.mock.calls[0][0];
+    expect(saved).not.toHaveProperty('verified_via');
+    expect(saved).not.toHaveProperty('phone_verified_at');
+    model.findOne.mockResolvedValue({ ...saved, _id: result.memberId });
+    await expect(service.enroll(actor, input)).resolves.toEqual(result);
+    expect(model.create).toHaveBeenCalledTimes(1);
+  });
   it.each(['9812345678', '+9779812345678'])(
     'saves verified SMS ownership for %s',
     async (phone) => {
@@ -113,13 +126,11 @@ describe('verified enrollment', () => {
   });
   it('recovers a concurrent successful insert', async () => {
     const { model, service } = setup();
-    model.findOne
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({
-        _id: 'member-a',
-        phone_number: input.phone,
-        phoneVerified: true,
-      });
+    model.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      _id: 'member-a',
+      phone_number: input.phone,
+      phoneVerified: true,
+    });
     model.create.mockRejectedValue({ code: 11000 });
     expect((await service.enroll(actor, input)).memberId).toBe('member-a');
   });
@@ -135,29 +146,78 @@ describe('verified enrollment', () => {
 });
 
 describe('enrollment verification', () => {
-  function setupProof() {
+  function setupProof(useSms = true) {
     const otp = {
       request: jest
         .fn<(...args: unknown[]) => Promise<unknown>>()
         .mockResolvedValue({ expiresIn: 300, retryAfter: 60 }),
-      verify: jest
-        .fn<() => Promise<unknown>>()
-        .mockResolvedValue({
-          phone: input.phone,
-          verifiedVia: 'sms',
-          consentAcceptedAt: new Date(),
-        }),
+      verify: jest.fn<() => Promise<unknown>>().mockResolvedValue({
+        phone: input.phone,
+        verifiedVia: 'sms',
+        consentAcceptedAt: new Date(),
+      }),
     };
     const members = {
       exists: jest.fn<() => Promise<unknown>>().mockResolvedValue(null),
     };
+    const config: Record<string, unknown> = {
+      USE_SMS: useSms,
+      LOCAL_ENROLLMENT_PHONE: input.phone,
+      OTP_HMAC_SECRET: Buffer.alloc(32, 1).toString('base64'),
+    };
     const service = new EnrollmentVerificationService(
-      { getOrThrow: () => Buffer.alloc(32, 1).toString('base64') } as never,
+      {
+        getOrThrow: (key: string) => config[key],
+        get: (key: string) => config[key],
+      } as never,
       otp as never,
       members as never,
     );
     return { service, otp, members };
   }
+  it('limits test enrollment to the local pharmacist and rejects its proof in SMS mode', async () => {
+    const { service, otp } = setupProof(false);
+    const localActor = { staffId: 'pharmacist01', pharmacyId: 'city-care-01' };
+    const code = { ...input, otp: '999999' };
+    for (const other of [
+      { ...actor, staffId: localActor.staffId },
+      { ...actor, pharmacyId: localActor.pharmacyId },
+    ]) {
+      await expect(service.request(other, input, 'ip')).rejects.toThrow(
+        UnauthorizedException,
+      );
+      await expect(service.verify(other, code, 'ip')).rejects.toThrow(
+        UnauthorizedException,
+      );
+    }
+    await expect(
+      service.request(localActor, { ...input, phone: '9800000003' }, 'ip'),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(otp.request).not.toHaveBeenCalled();
+    await service.request(localActor, input, 'ip');
+    otp.verify.mockResolvedValue({
+      phone: input.phone,
+      verifiedVia: 'test',
+      consentAcceptedAt: new Date(),
+    });
+    const { verificationProof } = await service.verify(localActor, code, 'ip');
+    expect(
+      service.assert(
+        verificationProof,
+        localActor,
+        input.phone,
+        input.requestId,
+      ).testEnrollment,
+    ).toBe(true);
+    expect(() =>
+      setupProof().service.assert(
+        verificationProof,
+        localActor,
+        input.phone,
+        input.requestId,
+      ),
+    ).toThrow(UnauthorizedException);
+  });
   it('binds challenges and proof to staff, pharmacy, phone and request', async () => {
     const { service, otp } = setupProof();
     await service.request(actor, input, 'ip');

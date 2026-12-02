@@ -15,9 +15,14 @@ import type {
   EnrollmentOtpVerifyDto,
 } from './enrollment-otp.dto.js';
 import { normalizePhone } from '../../common/phone.util.js';
+import {
+  DEFAULT_LOCAL_PHARMACIST_ID,
+  LOCAL_PHARMACY_ID,
+} from '../../otp.config.js';
 
 type Actor = { staffId: string; pharmacyId: string };
 type Proof = Actor & {
+  testEnrollment?: true;
   phone: string;
   requestId: string;
   verifiedAt: number;
@@ -27,11 +32,21 @@ type Proof = Actor & {
 @Injectable()
 export class EnrollmentVerificationService {
   private readonly key: Buffer;
+  private readonly testStaffId: string | null;
+  private readonly testPhone: string | null;
   constructor(
     config: ConfigService,
     private readonly otp: OtpService,
     @InjectModel(Member.name) private readonly members: Model<Member>,
   ) {
+    const testMode = config.getOrThrow<boolean>('USE_SMS') === false;
+    this.testStaffId = testMode
+      ? (config.get<string>('LOCAL_PHARMACIST_STAFF_ID') ??
+        DEFAULT_LOCAL_PHARMACIST_ID)
+      : null;
+    this.testPhone = testMode
+      ? config.getOrThrow<string>('LOCAL_ENROLLMENT_PHONE')
+      : null;
     this.key = createHmac(
       'sha256',
       Buffer.from(config.getOrThrow<string>('OTP_HMAC_SECRET'), 'base64'),
@@ -42,6 +57,17 @@ export class EnrollmentVerificationService {
   private context(actor: Actor, requestId: string) {
     return JSON.stringify([actor.staffId, actor.pharmacyId, requestId]);
   }
+  private checkTestEnrollment(actor: Actor, phone: string | null) {
+    if (
+      this.testStaffId !== null &&
+      (actor.staffId !== this.testStaffId ||
+        actor.pharmacyId !== LOCAL_PHARMACY_ID ||
+        phone !== this.testPhone)
+    )
+      throw new UnauthorizedException(
+        'Use the local pharmacist and test enrollment phone.',
+      );
+  }
   private signature(payload: string) {
     return createHmac('sha256', this.key).update(payload).digest();
   }
@@ -49,6 +75,7 @@ export class EnrollmentVerificationService {
     const phone = normalizePhone(input.phone);
     if (!phone || input.consentAccepted !== true)
       throw new BadRequestException('Valid phone and consent required');
+    this.checkTestEnrollment(actor, phone);
     if (await this.members.exists({ phone_number: phone }))
       throw new ConflictException(
         'Customer already exists. Use customer lookup.',
@@ -61,15 +88,21 @@ export class EnrollmentVerificationService {
     );
   }
   async verify(actor: Actor, input: EnrollmentOtpVerifyDto, ip: string) {
+    this.checkTestEnrollment(actor, normalizePhone(input.phone));
     const result = await this.otp.verify(
       { phoneNumber: input.phone, purpose: 'enrollment', otp: input.otp },
       ip,
       this.context(actor, input.requestId),
     );
-    if (result.verifiedVia !== 'sms' || !result.consentAcceptedAt)
-      throw new UnauthorizedException('SMS verification is required');
+    const testEnrollment = this.testStaffId !== null;
+    if (
+      result.verifiedVia !== (testEnrollment ? 'test' : 'sms') ||
+      !result.consentAcceptedAt
+    )
+      throw new UnauthorizedException('Phone verification is required');
     const now = Date.now();
     const proof: Proof = {
+      ...(testEnrollment ? { testEnrollment: true } : {}),
       staffId: actor.staffId,
       pharmacyId: actor.pharmacyId,
       phone: result.phone,
@@ -86,6 +119,7 @@ export class EnrollmentVerificationService {
   }
   assert(token: string, actor: Actor, phone: string, requestId: string): Proof {
     try {
+      this.checkTestEnrollment(actor, phone);
       const [payload, signature, extra] = token.split('.');
       if (!payload || !signature || extra) throw new Error();
       const expected = this.signature(payload);
@@ -99,6 +133,7 @@ export class EnrollmentVerificationService {
         Buffer.from(payload, 'base64url').toString(),
       ) as Proof;
       if (
+        (proof.testEnrollment === true) !== (this.testStaffId !== null) ||
         proof.phone !== phone ||
         proof.staffId !== actor.staffId ||
         proof.pharmacyId !== actor.pharmacyId ||

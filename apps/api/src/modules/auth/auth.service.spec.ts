@@ -59,6 +59,37 @@ function setup(existing: object | null = member) {
   };
 }
 describe('customer SMS authentication', () => {
+  it('issues a test session only for the local fixture and preserves its verification status', async () => {
+    const input = {
+      phone,
+      purpose: 'login' as const,
+      verifiedVia: 'test' as const,
+    };
+    const fixture = setup({ ...member, mayaId: 'MAYA-LOCAL-CUSTOMER' });
+    await expect(fixture.auth.authenticateOtp(input)).resolves.toHaveProperty(
+      'accessToken',
+    );
+    expect(fixture.model.findOneAndUpdate).not.toHaveBeenCalled();
+    await expect(setup().auth.authenticateOtp(input)).rejects.toThrow(
+      'Unable to continue',
+    );
+
+    const registration = setup(null);
+    await registration.auth.authenticateOtp({
+      ...input,
+      purpose: 'register',
+      fullName: 'Tester',
+    });
+    expect(registration.model.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mayaId: 'MAYA-LOCAL-CUSTOMER',
+        phoneVerified: false,
+      }),
+    );
+    expect(registration.model.create.mock.calls[0][0]).not.toHaveProperty(
+      'verified_via',
+    );
+  });
   it('logs in existing members without passwords and marks their phone verified', async () => {
     const { auth, model } = setup();
     expect(await auth.canRequestOtp(phone, 'login')).toBe(true);

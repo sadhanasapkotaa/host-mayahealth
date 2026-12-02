@@ -80,6 +80,7 @@ export class OtpRateLimitException extends HttpException {
 @Injectable()
 export class OtpService implements OnModuleInit {
   private readonly secret: Buffer;
+  private readonly useSms: boolean;
   private readonly logger = new Logger(OtpService.name);
 
   constructor(
@@ -88,8 +89,9 @@ export class OtpService implements OnModuleInit {
     @InjectModel(OtpIpLimit.name)
     private readonly ipLimits: Model<OtpIpLimitDocument>,
     @Inject(OTP_CHANNEL) private readonly channel: OtpChannel,
-    config: ConfigService,
+    private readonly config: ConfigService,
   ) {
+    this.useSms = config.getOrThrow<boolean>('USE_SMS') !== false;
     this.secret = Buffer.from(
       config.getOrThrow<string>('OTP_HMAC_SECRET'),
       'base64',
@@ -117,9 +119,17 @@ export class OtpService implements OnModuleInit {
   }
 
   private digest(phone: string, generation: string, salt: string, otp: string) {
-    return createHmac('sha256', this.secret)
-      .update(JSON.stringify([phone, generation, salt, otp]))
-      .digest();
+    const hmac = createHmac('sha256', this.secret);
+    if (!this.useSms) hmac.update('fixture:');
+    return hmac.update(JSON.stringify([phone, generation, salt, otp])).digest();
+  }
+
+  private testPhone(purpose: RequestCode['purpose']) {
+    return this.config.getOrThrow<string>(
+      purpose === 'enrollment'
+        ? 'LOCAL_ENROLLMENT_PHONE'
+        : 'LOCAL_CUSTOMER_PHONE',
+    );
   }
 
   private async reserveIp(ip: string, verification = false) {
@@ -285,7 +295,13 @@ export class OtpService implements OnModuleInit {
       throw new OtpRateLimitException(Math.max(1, Math.ceil(wait / 1_000)));
     }
 
-    if (!eligible) {
+    const message = this.useSms
+      ? 'A verification code has been requested. Check your SMS.'
+      : 'A verification code has been requested.';
+    if (
+      !eligible ||
+      (!this.useSms && phone !== this.testPhone(input.purpose))
+    ) {
       // Preserve budgets and a neutral response without spending SMS on ineligible identities.
       try {
         await this.challenges.updateOne(
@@ -296,13 +312,15 @@ export class OtpService implements OnModuleInit {
         this.failStorage();
       }
       return {
-        message: 'A verification code has been requested. Check your SMS.',
+        message,
         expiresIn: 300,
         retryAfter: 60,
       };
     }
 
-    const otp = randomInt(0, 1_000_000).toString().padStart(6, '0');
+    const otp = this.useSms
+      ? randomInt(0, 1_000_000).toString().padStart(6, '0')
+      : this.config.getOrThrow<string>('LOCAL_TEST_OTP');
     const salt = randomBytes(16).toString('hex');
     try {
       const stored = await this.challenges.updateOne(
@@ -320,7 +338,8 @@ export class OtpService implements OnModuleInit {
     }
 
     try {
-      await this.channel.send(phone, OTP_TEXT.replace('{otp}', otp));
+      if (this.useSms)
+        await this.channel.send(phone, OTP_TEXT.replace('{otp}', otp));
     } catch (error) {
       try {
         await this.challenges.updateOne(
@@ -347,7 +366,7 @@ export class OtpService implements OnModuleInit {
     }
     const remainingMs = now.getTime() - Date.now();
     return {
-      message: 'A verification code has been requested. Check your SMS.',
+      message,
       expiresIn: Math.max(0, Math.floor((TTL + remainingMs) / 1_000)),
       retryAfter: Math.max(0, Math.ceil((MINUTE + remainingMs) / 1_000)),
     };
@@ -392,7 +411,9 @@ export class OtpService implements OnModuleInit {
       const expected = Buffer.from(challenge.digest, 'hex');
       const actual = this.digest(phone, generation, challenge.salt, input.otp);
       const matches =
-        expected.length === actual.length && timingSafeEqual(expected, actual);
+        (this.useSms || phone === this.testPhone(input.purpose)) &&
+        expected.length === actual.length &&
+        timingSafeEqual(expected, actual);
       const attempts = challenge.attempts + 1;
       const ended = matches || attempts === 5;
       let updated;
@@ -422,7 +443,7 @@ export class OtpService implements OnModuleInit {
         phone,
         fullName: challenge.fullName,
         purpose: input.purpose,
-        verifiedVia: this.channel.verifiedVia,
+        verifiedVia: this.useSms ? this.channel.verifiedVia : ('test' as const),
         consentAcceptedAt: challenge.consentAcceptedAt,
       };
     }

@@ -25,6 +25,8 @@ export class SparrowSmsService {
     let status: number | undefined;
     let body: unknown;
     try {
+      const token = this.config.getOrThrow<string>('SPARROW_TOKEN').trim();
+      if (!token) throw new Error('SMS delivery is not configured');
       // retries and redirects can duplicate paid sends or leak credentials to another host.
       const response = await fetch(
         this.config.getOrThrow<string>('SPARROW_URL'),
@@ -32,7 +34,7 @@ export class SparrowSmsService {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           body: new URLSearchParams({
-            token: this.config.getOrThrow<string>('SPARROW_TOKEN'),
+            token,
             from: this.config.getOrThrow<string>('SPARROW_FROM'),
             to: normalized,
             text,

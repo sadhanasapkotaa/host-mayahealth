@@ -66,6 +66,7 @@
     "lint": "expo lint && node ../../scripts/check-theme.mjs .",
     "typecheck": "tsc --noEmit",
     "build": "expo export --platform web --output-dir dist --max-workers 2",
+    "eas-build-post-install": "pnpm --filter @mayahealth/types build",
     "build:apk": "eas build --platform android --profile preview"
   },
   "private": true
