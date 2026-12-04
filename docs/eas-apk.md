@@ -38,8 +38,16 @@ pnpm --filter pharmacist-mobile build:apk
 
 - First build: let EAS generate the keystore; reuse it so updates install over old builds.
 - Share the EAS install link with testers.
-- URL change = new build. No EAS Update. Root `build` scripts export web; use `build:apk`.
+- URL change = new build. JavaScript and asset changes can use EAS Update when the installed build has the matching update configuration. Root `build` scripts export web; use `build:apk` for a local APK build.
 - iOS and Play Store out of scope.
+
+## Automatic builds from GitHub
+
+`.github/workflows/eas-build.yml` submits an Android APK build for each app on every push to a branch. Pushes to `main` also publish compatible Android OTA updates to the `preview` channel. The workflow submits app builds to EAS in parallel; find their status and install links in the Expo dashboard.
+
+Before the first push, add a GitHub Actions repository secret named `EXPO_TOKEN` containing an Expo access token. Create the token in your Expo account, then add it under **GitHub repository → Settings → Secrets and variables → Actions**. The workflow can also be started manually from the Actions tab.
+
+Each push submits two EAS builds and uses the account's build quota. This creates new APKs; testers still need to install them. On `main`, compatible JavaScript and asset changes also reach existing installs through EAS Update. The apps check for updates at startup and ask before downloading and restarting. Native changes still require a new APK.
 
 ## Check
 

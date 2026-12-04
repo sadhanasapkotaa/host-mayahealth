@@ -50,7 +50,6 @@
   "text_only": "Automatically extracted text. The original file is not saved.",
   "add_report": "Add a report",
   "choose_file": "Choose a file",
-  "save_text_description": "Save the text from your reports in one place.",
   "format_limits": "PDF, JPG or PNG • Up to 10 MB",
   "sample_only": "Synthetic samples only. PDFs can have up to 20 pages.",
   "nothing_found": "No matching records",

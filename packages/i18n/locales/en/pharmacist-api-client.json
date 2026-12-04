@@ -1,3 +1,4 @@
 {
+  "network_unreachable": "Unable to reach the server. Check your connection and try again.",
   "session_expired_b82819": "Session expired"
 }

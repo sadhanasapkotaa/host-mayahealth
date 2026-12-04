@@ -8,6 +8,7 @@
   --primary: #1C3864;
   --primary-foreground: #F8F6EF;
   --brand: #1C3864;
+  --brand-deep: #152745;
   --brand-foreground: #F8F6EF;
   --brand-muted: rgba(248, 246, 239, 0.7);
   --brand-border: rgba(248, 246, 239, 0.22);
@@ -71,6 +72,28 @@
   --type-body-leading: 24px;
   --type-caption-size: 12px;
   --type-caption-leading: 16px;
+  --site-heading-1: clamp(2.75rem, 5.2vw, 4.375rem);
+  --site-heading-1-leading: 0.99;
+  --site-heading-2: clamp(2rem, 3.6vw, 3rem);
+  --site-heading-2-leading: 1.08;
+  --site-heading-3: 1.3125rem;
+  --site-heading-3-leading: 1.3;
+  --site-heading-4: 1.125rem;
+  --site-heading-4-leading: 1.4;
+  --site-body: 1rem;
+  --site-body-leading: 1.6;
+  --site-small: 0.875rem;
+  --site-small-leading: 1.5;
+  --site-kicker: 0.75rem;
+  --site-control-height: 3rem;
+  --site-radius-control: 999px;
+  --site-radius-card: 1.25rem;
+  --site-content-width: 71.5rem;
+  --site-space-section: clamp(3.75rem, 7vw, 5.625rem);
+  --site-error: var(--destructive);
+  --site-error-soft: var(--danger-soft);
+  --site-success: var(--success);
+  --site-focus: var(--success);
 }
 
 @theme inline {
@@ -84,6 +107,7 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-muted: var(--brand-muted);
   --color-brand-border: var(--brand-border);

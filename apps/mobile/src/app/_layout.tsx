@@ -14,6 +14,7 @@ import { useEffect } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Colors } from "@/constants/theme";
 import { LanguageProvider, useLanguage } from "@/lib/language-context";
+import { useAppUpdatePrompt } from "@/lib/app-update-prompt";
 
 const palette = Colors.light;
 
@@ -21,6 +22,7 @@ void SplashScreen.preventAutoHideAsync();
 
 function RootContent({ fontsReady }: { fontsReady: boolean }) {
   const { isReady: languageReady } = useLanguage();
+  useAppUpdatePrompt(fontsReady && languageReady);
 
   if (!fontsReady || !languageReady) {
     return (

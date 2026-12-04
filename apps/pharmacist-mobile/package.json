@@ -16,7 +16,6 @@
     "@tanstack/react-query": "^5.102.8",
     "expo": "^58.0.25",
     "expo-asset": "~58.0.21",
-    "expo-blob": "^57.0.2",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.8",
     "expo-device": "~58.0.5",
@@ -33,6 +32,7 @@
     "expo-status-bar": "~58.0.5",
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
+    "expo-updates": "~58.0.23",
     "expo-web-browser": "~58.0.8",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -63,7 +63,8 @@
     "typecheck": "tsc --noEmit",
     "build": "expo export --platform web --output-dir dist --max-workers 2",
     "eas-build-post-install": "pnpm --filter @mayahealth/types build",
-    "build:apk": "eas build --platform android --profile preview"
+    "build:apk": "eas build --platform android --profile preview",
+    "update:preview": "eas update --platform android --channel preview --environment preview"
   },
   "private": true
 }

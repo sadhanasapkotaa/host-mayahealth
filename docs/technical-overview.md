@@ -740,7 +740,7 @@ pnpm contrast && pnpm theme:check && pnpm i18n:check
 
 ### 8.3 Delivery
 
-There is no deployment automation. Mobile binaries are built by hand with `pnpm --filter mobile build:apk` and `pnpm --filter pharmacist-mobile build:apk` and shared through EAS install links. API and web deployment steps are not documented beyond the Vercel config.
+GitHub Actions submits Android APK builds for both mobile apps to EAS on every branch push and publishes compatible OTA updates to the `preview` channel on `main` ([workflow](../.github/workflows/eas-build.yml)); it requires the repository's `EXPO_TOKEN` Actions secret. The apps prompt users to install OTA updates. Local builds remain available with `pnpm --filter mobile build:apk` and `pnpm --filter pharmacist-mobile build:apk`. API and web deployment steps are not documented beyond the Vercel config.
 
 ---
 

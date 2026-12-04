@@ -9,6 +9,5 @@
   "value_linked_membervalue_22ca78": "{count, plural, one {# जोडिएको सदस्य} other {# जोडिएका सदस्यहरू}}",
   "linked_value_abb6e7": "जोडिएका: {v0}",
   "you_haven_t_linked_any_family_members_yet_d40844": "तपाईंले अहिलेसम्म परिवारका सदस्य जोड्नुभएको छैन।",
-  "link_another_family_member_d5ebfb": "परिवारको अर्को सदस्य जोड्नुहोस्",
-  "your_health_information_is_encrypted_and_private_mayahealth_never_16ebd9": "तपाईंको स्वास्थ्य जानकारी गोप्य र इन्क्रिप्ट गरिएको छ। MayaHealth ले तपाईंको सहमतिबिना जानकारी साझा गर्दैन।"
+  "link_another_family_member_d5ebfb": "परिवारको अर्को सदस्य जोड्नुहोस्"
 }

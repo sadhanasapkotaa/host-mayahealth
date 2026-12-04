@@ -4,12 +4,9 @@
   "maya_health_logo_defa9f": "माया हेल्थ लोगो",
   "your_care_space_b284a6": "तपाईंको स्वास्थ्य सेवा",
   "good_morning_value_f7df88": "शुभ प्रभात, {v0}",
-  "your_health_information_thoughtfully_together_05f34a": "तपाईंको स्वास्थ्य जानकारी, एकै ठाउँमा।",
   "mayaid_fe0e92": "माया आईडी",
   "hide_my_id_da2553": "मेरो आईडी लुकाउनुहोस्",
   "show_my_id_f84559": "मेरो आईडी देखाउनुहोस्",
-  "hide_id_784d5e": "आईडी लुकाउनुहोस्",
-  "show_id_81aa1c": "आईडी देखाउनुहोस्",
   "your_health_overview_83d8e8": "तपाईंको स्वास्थ्य विवरण",
   "records_e51c55": "रेकर्डहरू",
   "medicines_3e833b": "औषधिहरू",
@@ -18,6 +15,5 @@
   "value_records_26f499": "{v0} अभिलेखहरू",
   "health_record_a9637a": "स्वास्थ्य अभिलेख",
   "your_recent_health_activity_will_appear_here_d9b8e7": "तपाईंका हालैका स्वास्थ्य गतिविधि यहाँ देखिनेछन्।",
-  "show_this_code_to_securely_identify_your_mayahealth_profile_ddc970": "आफ्नो MayaHealth प्रोफाइल सुरक्षित रूपमा पहिचान गर्न यो कोड देखाउनुहोस्।",
   "value_record": "{v0} अभिलेख"
 }

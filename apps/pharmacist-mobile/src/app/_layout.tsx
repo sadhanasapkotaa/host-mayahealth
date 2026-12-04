@@ -13,6 +13,7 @@ import { queryClient } from "@/lib/query-client";
 import { fontAssets } from "@mayahealth/theme/fonts";
 import { useFonts } from "expo-font";
 import { LanguageProvider, useLanguage } from "@/lib/language-context";
+import { useAppUpdatePrompt } from "@/lib/app-update-prompt";
 
 function AuthRouter() {
   const auth = useAuth();
@@ -28,6 +29,7 @@ function AuthRouter() {
 
 function RootContent({ fontsReady }: { fontsReady: boolean }) {
   const { isReady: languageReady } = useLanguage();
+  useAppUpdatePrompt(fontsReady && languageReady);
   const colorScheme = useColorScheme();
   if (!fontsReady || !languageReady)
     return (

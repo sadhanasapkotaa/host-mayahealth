@@ -9,6 +9,5 @@
   "value_linked_membervalue_22ca78": "{count, plural, one {# linked member} other {# linked members}}",
   "linked_value_abb6e7": "Linked: {v0}",
   "you_haven_t_linked_any_family_members_yet_d40844": "You haven't linked any family members yet.",
-  "link_another_family_member_d5ebfb": "Link another family member",
-  "your_health_information_is_encrypted_and_private_mayahealth_never_16ebd9": "Your health information is encrypted and private. MayaHealth never shares your data without your consent."
+  "link_another_family_member_d5ebfb": "Link another family member"
 }

@@ -87,7 +87,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       lang={language}
       className={`${gilroy.className} ${gilroy.variable} ${devanagari.variable} h-full bg-background antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans">
+      <body className="web-app min-h-full flex flex-col font-sans">
         <LanguageProvider
           initialLanguage={language}
           hasSavedChoice={isLanguage(saved)}

@@ -35,6 +35,7 @@
     "expo-status-bar": "~58.0.5",
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
+    "expo-updates": "~58.0.23",
     "expo-web-browser": "~58.0.8",
     "qrcode": "^1.5.4",
     "react": "19.3.0",
@@ -67,7 +68,8 @@
     "typecheck": "tsc --noEmit",
     "build": "expo export --platform web --output-dir dist --max-workers 2",
     "eas-build-post-install": "pnpm --filter @mayahealth/types build",
-    "build:apk": "eas build --platform android --profile preview"
+    "build:apk": "eas build --platform android --profile preview",
+    "update:preview": "eas update --platform android --channel preview --environment preview"
   },
   "private": true
 }
