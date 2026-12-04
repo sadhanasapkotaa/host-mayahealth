@@ -259,6 +259,7 @@ export const semanticColors = {
   primary: LightTheme.primary,
   "primary-foreground": LightTheme.textOnNavy,
   brand: LightTheme.header,
+  "brand-deep": "#152745",
   "brand-foreground": LightTheme.textOnNavy,
   "brand-muted": LightTheme.tabBarInactive,
   "brand-border": withAlpha(LightTheme.textOnNavy, 0.22),
@@ -295,4 +296,34 @@ export const semanticColors = {
   shadow: LightTheme.border,
   transparent: "transparent",
   "image-surface": reviewColors.imageSurface,
+} as const;
+
+// Website roles from the Maya component board and final landing-page frame.
+export const websiteTokens = {
+  "heading-1": "clamp(2.75rem, 5.2vw, 4.375rem)",
+  "heading-1-leading": "0.99",
+  "heading-2": "clamp(2rem, 3.6vw, 3rem)",
+  "heading-2-leading": "1.08",
+  "heading-3": "1.3125rem",
+  "heading-3-leading": "1.3",
+  "heading-4": "1.125rem",
+  "heading-4-leading": "1.4",
+  "body": "1rem",
+  "body-leading": "1.6",
+  "small": "0.875rem",
+  "small-leading": "1.5",
+  "kicker": "0.75rem",
+  "control-height": "3rem",
+  "radius-control": "999px",
+  "radius-card": "1.25rem",
+  "content-width": "71.5rem",
+  "space-section": "clamp(3.75rem, 7vw, 5.625rem)",
+  "error": "var(--destructive)",
+  "error-soft": "var(--danger-soft)",
+  "success": "var(--success)",
+  "focus": "var(--success)",
+  "radius-button": "var(--radius-md)",
+  "article-heading": "clamp(2.25rem, 4.2vw, 3.5rem)",
+  "surface-teal": "var(--success)",
+  "hero-background": "var(--brand)"
 } as const;

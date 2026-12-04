@@ -2,6 +2,8 @@
 
 @import "../../../packages/theme/src/theme.css";
 
+@import "../components/marketing/pharmacy.css";
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

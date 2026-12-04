@@ -94,6 +94,10 @@
   --site-error-soft: var(--danger-soft);
   --site-success: var(--success);
   --site-focus: var(--success);
+  --site-radius-button: var(--radius-md);
+  --site-article-heading: clamp(2.25rem, 4.2vw, 3.5rem);
+  --site-surface-teal: var(--success);
+  --site-hero-background: var(--brand);
 }
 
 @theme inline {

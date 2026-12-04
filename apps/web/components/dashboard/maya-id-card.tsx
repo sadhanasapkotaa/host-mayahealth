@@ -96,7 +96,7 @@ export function MayaIdCard({ member }: { member: Member | null }) {
         </div>
 
         <Link
-          href="/maya-id"
+          href="/account/maya-id"
           className="mt-4 inline-flex text-sm font-semibold text-primary"
         >
           <LocalizedValue value="web-maya-id-card:manage_consent_1c63dd" />

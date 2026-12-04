@@ -5,6 +5,14 @@ import { cn } from "@/lib/utils";
 
 type ButtonVariant = "primary" | "secondary" | "quiet" | "danger";
 
+export function SiteHeading({ children }: { children: ReactNode }) {
+  return <h1>{children}</h1>;
+}
+
+export function SiteSubheading({ children }: { children: ReactNode }) {
+  return <h2>{children}</h2>;
+}
+
 const buttonClasses: Record<ButtonVariant, string> = {
   primary: "site-button-primary",
   secondary: "site-button-secondary",

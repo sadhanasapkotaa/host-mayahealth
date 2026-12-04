@@ -25,10 +25,10 @@ const titles = {
   register: "common:customer_register",
 } as const;
 
-export default function AuthForm() {
+export default function AuthForm({ initialMode = "login" }: { initialMode?: Mode }) {
   const { localize, language, setLanguage } = useLanguage();
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>("login");
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [step, setStep] = useState<"details" | "otp">("details");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [fullName, setFullName] = useState("");
