@@ -52,8 +52,8 @@ interface LoginScreenProps {
 
 export function LoginScreen({ onSuccess }: LoginScreenProps) {
   const auth = useAuth();
-  const [staffId, setStaffId] = useState("");
-  const [password, setPassword] = useState("");
+  const [staffId, setStaffId] = useState(__DEV__ ? "pharmacist01" : "");
+  const [password, setPassword] = useState(__DEV__ ? "test@12345678" : "");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 

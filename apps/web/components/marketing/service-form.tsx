@@ -82,4 +82,3 @@ export function ServiceForm({ kind, label, initialStore, preview }: {
     {kind === "tracking" && <SiteLink href="/delivery">View delivery orders in my account</SiteLink>}
   </section>;
 }
-

@@ -6,6 +6,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: config.name ?? expo.name,
   slug: config.slug ?? expo.slug,
+  extra: {
+    ...config.extra,
+    apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL,
+  },
   android: {
     ...config.android,
     adaptiveIcon: {

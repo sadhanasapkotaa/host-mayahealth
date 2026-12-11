@@ -1,0 +1,40 @@
+{
+  "info": {
+    "name": "Midas local Vault key check",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Verify partner_private_key",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const registeredPublicKey = \"-----BEGIN PUBLIC KEY-----\\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAquN7ejVEgBdRVccCr8X7\\n6w79Y1FuZmzJjl7fg3obEgtfMzDrja/xtFws+RC91jNH3fDvP8oQkdbeizU+Wl5s\\nCbm3JN3tWbUI1Nc6QAV8mGSsL3IdQO8a8rjcXPVhTVFMK6+xyZMG+bjUi0OyKMiS\\n4XExm+oh/jxuCify25gSofcuyCplwHKo8+UU/UwQCj0RYDoC2Ah9JGxUV1z1bxLF\\nt/rRB2pLmJB+AMXfC7Jdv367UqWtr/sy4R9ilGVzA1XUdOf/knRZrJ57HliIK2Os\\nal0YG/MIJxRfjLuh0876ZpLVU9ksIV5gseejieUtCOsGM1HsCWMmwIlcehDJ/PnF\\nQgUk2NVWAkNAz6ZLobchf2jur6hifIQGEbDlskOEujL6dVtNbymZzflQ5kFTrC3B\\nykpf62grtWCysl2aqkYRA3aiHSpbxJx9AF7Wgsx9qnNFWUUKHnLFoCpJhIQPr0Da\\nVuBdCViYnfSfjkiSeNv6fMRIE6KtwFa/zRu32rwjdhkrAgMBAAE=\\n-----END PUBLIC KEY-----\";",
+              "async function check(){",
+              "  const pem=await pm.vault.get('partner_private_key');",
+              "  if(typeof pem!=='string'||!pem.trim()) throw Error('Vault secret partner_private_key is missing or empty.');",
+              "  const normalized=pem.replace(/\\\\n/g,'\\n').trim();",
+              "  if(!/^-----BEGIN PRIVATE KEY-----\\s+[A-Za-z0-9+/=\\s]+\\s+-----END PRIVATE KEY-----$/.test(normalized)) throw Error('Expected an unencrypted PKCS#8 PEM with BEGIN PRIVATE KEY and END PRIVATE KEY lines.');",
+              "  const decode=p=>Uint8Array.from(atob(p.replace(/-----[^-]+-----/g,'').replace(/\\s/g,'')),c=>c.charCodeAt(0));",
+              "  const alg={name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'};",
+              "  const key=await crypto.subtle.importKey('pkcs8',decode(normalized),alg,false,['sign']);",
+              "  const pub=await crypto.subtle.importKey('spki',decode(registeredPublicKey),alg,false,['verify']);",
+              "  const data=crypto.getRandomValues(new Uint8Array(32));",
+              "  const signature=await crypto.subtle.sign(alg.name,key,data);",
+              "  if(!await crypto.subtle.verify(alg.name,pub,signature,data)) throw Error('Valid RSA private key, but it differs from the registered Midas local key.');",
+              "}",
+              "try { await check(); console.info('PASS: partner_private_key is valid PKCS#8 RSA and matches the registered Midas local partner.'); } finally { pm.execution.skipRequest(); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1/"
+      }
+    }
+  ]
+}

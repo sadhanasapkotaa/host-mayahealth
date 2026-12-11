@@ -36,7 +36,7 @@ export function SiteHeader({ groups, path }: { groups: NavigationGroup[]; path: 
 
   return <header className="ph-header" ref={panel}>
     <a className="ph-skip" href="#main-content">Skip to content</a>
-    <div className="ph-notice">Opening soon in Maitidevi and Kamal Pokhari, Kathmandu</div>
+    <div className="ph-notice">Opening soon in Maitidevi and Kamal Pokhari, Kathmandu !!!</div>
     <div className="ph-nav ph-width">
       <Link href="/" aria-label="Maya Pharmacy home"><BrandLogo className="ph-logo" /></Link>
       <nav aria-label="Main navigation" className="ph-nav-main">

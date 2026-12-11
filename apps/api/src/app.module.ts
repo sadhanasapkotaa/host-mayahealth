@@ -13,6 +13,7 @@ import { IdentityModule } from './modules/identity/identity.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { AiModule } from './modules/ai/ai.module.js';
 import { StaffAuthModule } from './modules/staff/staff-auth.module.js';
+import { MidasModule } from './modules/midas/midas.module.js';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { StaffAuthModule } from './modules/staff/staff-auth.module.js';
     HealthModule,
     AiModule,
     StaffAuthModule,
+    MidasModule,
   ],
 
   controllers: [AppController],

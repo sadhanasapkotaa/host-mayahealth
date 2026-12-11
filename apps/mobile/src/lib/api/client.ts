@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { clearSession, getSession, saveSession } from "@/lib/auth-storage";
 import type { TokenRefreshResponse } from "@/types/auth";
 import { resolveApiBaseUrl } from "@mayahealth/api";
+import Constants from "expo-constants";
 import axios from "axios";
 
 function publicAuth(path?: string) {
@@ -13,7 +14,7 @@ function publicAuth(path?: string) {
   );
 }
 
-const API_URL = resolveApiBaseUrl();
+const API_URL = resolveApiBaseUrl(Constants.expoConfig?.extra?.apiBaseUrl);
 
 export const api = axios.create({
   baseURL: API_URL,

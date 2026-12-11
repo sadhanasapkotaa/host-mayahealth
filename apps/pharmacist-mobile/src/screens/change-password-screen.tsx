@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     color: palette.textOnNavy,
     marginTop: Spacing.one,
     lineHeight: 34,
-
+    
     fontFamily: fontFamilies.latin.bold,
   },
   body: {

@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { configureApp } from './app.setup.js';
+import { configureMidasHttp } from './modules/midas/auth/midas-http.js';
 
 let appPromise: Promise<ReturnType<typeof createApp>> | undefined;
 
@@ -9,6 +10,7 @@ async function createApp() {
   const app = await NestFactory.create(AppModule);
 
   configureApp(app);
+  configureMidasHttp(app);
 
   await app.init();
 

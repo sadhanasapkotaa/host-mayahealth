@@ -16,7 +16,9 @@
     "theme:generate": "node --experimental-strip-types scripts/theme-build.mjs",
     "theme:check": "node --experimental-strip-types scripts/theme-build.mjs --check && node scripts/check-theme.mjs",
     "i18n:generate": "node scripts/i18n-catalogs.mjs --generate",
-    "i18n:check": "node scripts/i18n-catalogs.mjs"
+    "i18n:check": "node scripts/i18n-catalogs.mjs",
+    "midas:keys:generate": "node scripts/generate-rsa-keys.mjs midas",
+    "midas:keys:test-partner": "node scripts/generate-rsa-keys.mjs partner"
   },
   "devDependencies": {
     "prettier": "^3.9.6",
