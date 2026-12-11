@@ -1,7 +1,8 @@
 {
   "info": {
     "name": "Midas local Vault key check",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Select Midas local. Send T01 to fill the environment with the issued token, negative test tokens and manual snapshots. Run Guards after member login. Run Manual scenarios individually after preparing the required partner state. Rerun T01 when the access token expires."
   },
   "item": [
     {
@@ -12,9 +13,9 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "const registeredPublicKey = \"-----BEGIN PUBLIC KEY-----\\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAquN7ejVEgBdRVccCr8X7\\n6w79Y1FuZmzJjl7fg3obEgtfMzDrja/xtFws+RC91jNH3fDvP8oQkdbeizU+Wl5s\\nCbm3JN3tWbUI1Nc6QAV8mGSsL3IdQO8a8rjcXPVhTVFMK6+xyZMG+bjUi0OyKMiS\\n4XExm+oh/jxuCify25gSofcuyCplwHKo8+UU/UwQCj0RYDoC2Ah9JGxUV1z1bxLF\\nt/rRB2pLmJB+AMXfC7Jdv367UqWtr/sy4R9ilGVzA1XUdOf/knRZrJ57HliIK2Os\\nal0YG/MIJxRfjLuh0876ZpLVU9ksIV5gseejieUtCOsGM1HsCWMmwIlcehDJ/PnF\\nQgUk2NVWAkNAz6ZLobchf2jur6hifIQGEbDlskOEujL6dVtNbymZzflQ5kFTrC3B\\nykpf62grtWCysl2aqkYRA3aiHSpbxJx9AF7Wgsx9qnNFWUUKHnLFoCpJhIQPr0Da\\nVuBdCViYnfSfjkiSeNv6fMRIE6KtwFa/zRu32rwjdhkrAgMBAAE=\\n-----END PUBLIC KEY-----\";",
+              "const registeredPublicKey = pm.environment.get('partner_public_key');",
               "async function check(){",
-              "  const pem=await pm.vault.get('partner_private_key');",
+              "  const pem=pm.environment.get('partner_private_key') || await pm.vault.get('partner_private_key');",
               "  if(typeof pem!=='string'||!pem.trim()) throw Error('Vault secret partner_private_key is missing or empty.');",
               "  const normalized=pem.replace(/\\\\n/g,'\\n').trim();",
               "  if(!/^-----BEGIN PRIVATE KEY-----\\s+[A-Za-z0-9+/=\\s]+\\s+-----END PRIVATE KEY-----$/.test(normalized)) throw Error('Expected an unencrypted PKCS#8 PEM with BEGIN PRIVATE KEY and END PRIVATE KEY lines.');",
@@ -35,6 +36,659 @@
         "method": "GET",
         "url": "http://127.0.0.1/"
       }
+    },
+    {
+      "name": "Token endpoint",
+      "item": [
+        {
+          "name": "T01 Valid assertion",
+          "request": {
+            "method": "POST",
+            "url": "{{token_endpoint_url}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"client_credentials\",\n  \"client_assertion_type\": \"urn:ietf:params:oauth:client-assertion-type:jwt-bearer\",\n  \"client_assertion\": \"{{client_assertion}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.name) throw Error('Select the Midas local environment.');",
+                  "const client = pm.environment.get('client_id');",
+                  "const kid = pm.environment.get('partner_kid');",
+                  "const endpoint = pm.variables.replaceIn('{{token_endpoint_url}}');",
+                  "const target = new URL(endpoint);",
+                  "if (target.protocol !== 'https:' && !(target.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(target.hostname))) throw Error('Use HTTPS for a hosted token endpoint.');",
+                  "const pem = pm.environment.get('partner_private_key') || await pm.vault.get('partner_private_key');",
+                  "if (!client || !kid || !pem) throw Error('Set client_id, partner_kid and the registered PKCS#8 partner_private_key (environment or Vault).');",
+                  "const der = pem.replace(/\\\\n/g, '\\n').replace(/-----[^-]+-----|\\s/g, '');",
+                  "const rsa = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };",
+                  "const key = await crypto.subtle.importKey('pkcs8', Uint8Array.from(atob(der), c => c.charCodeAt(0)), rsa, false, ['sign']);",
+                  "function base64url(bytes) {",
+                  "  return btoa(String.fromCharCode(...bytes)).replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
+                  "}",
+                  "function encode(object) {",
+                  "  return base64url(new TextEncoder().encode(JSON.stringify(object)));",
+                  "}",
+                  "const now = Math.floor(Date.now() / 1000);",
+                  "const header = encode({ alg: 'RS256', kid, typ: 'JWT' });",
+                  "const claims = encode({ iss: client, sub: client, aud: endpoint, iat: now, exp: now + 30, jti: pm.variables.replaceIn('{{$guid}}') });",
+                  "const message = header + '.' + claims;",
+                  "const signature = await crypto.subtle.sign(rsa.name, key, new TextEncoder().encode(message));",
+                  "pm.variables.set('client_assertion', message + '.' + base64url(new Uint8Array(signature)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Token endpoint issued a bearer access token', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().token_type).to.equal('Bearer');",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  const { access_token: token, token_type } = pm.response.json();",
+                  "  if (token_type !== 'Bearer' || typeof token !== 'string' || !/^[\\w-]+\\.[\\w-]+\\.[\\w-]+$/.test(token)) throw Error('Expected a signed bearer JWT.');",
+                  "  const [header, payload, signature] = token.split('.');",
+                  "  const message = header + '.' + payload;",
+                  "  const rsa = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256', modulusLength: 3072, publicExponent: new Uint8Array([1, 0, 1]) };",
+                  "  const pair = await crypto.subtle.generateKey(rsa, false, ['sign', 'verify']);",
+                  "  const wrongSignature = await crypto.subtle.sign(rsa.name, pair.privateKey, new TextEncoder().encode(message));",
+                  "  const encoded = btoa(String.fromCharCode(...new Uint8Array(wrongSignature))).replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
+                  "  const assertion = pm.variables.get('client_assertion');",
+                  "  const values = {",
+                  "    access_token: token,",
+                  "    guard_valid_jwt: token,",
+                  "    guard_scope_jwt: token,",
+                  "    guard_basic_authorization: 'Basic ' + btoa('guard-test:invalid'),",
+                  "    client_assertion: assertion,",
+                  "    last_assertion: assertion,",
+                  "    tampered_token: message + '.' + (signature[0] === 'A' ? 'B' : 'A') + signature.slice(1),",
+                  "    guard_wrong_key_jwt: message + '.' + encoded,",
+                  "    guard_malformed_jwt: 'malformed-test-token'",
+                  "  };",
+                  "  for (const [name, value] of Object.entries(values)) pm.environment.set(name, value);",
+                  "  // Keep the original credentials across subsequent exchanges for the lifecycle checks.",
+                  "  for (const name of ['manual_suspended_jwt', 'manual_invalidated_jwt', 'manual_expired_jwt']) {",
+                  "    if (!pm.environment.get(name)) pm.environment.set(name, token);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Member login for G04",
+      "description": "Use a registered test member. Send Request member OTP, enter the code in member_otp, then send Verify member OTP. An existing member_jwt can also be used.",
+      "item": [
+        {
+          "name": "Request member OTP",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/otp/request",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"purpose\": \"login\",\n  \"phoneNumber\": \"{{member_phone}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('member_phone')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Member login request succeeds', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify member OTP",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/otp/verify",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"purpose\": \"login\",\n  \"phoneNumber\": \"{{member_phone}}\",\n  \"otp\": \"{{member_otp}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('member_phone') || !pm.environment.get('member_otp')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Member login request succeeds', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const token = pm.response.json().accessToken;",
+                  "  if (typeof token !== 'string' || token.split('.').length !== 3) throw Error('Expected a member accessToken.');",
+                  "  pm.environment.set('member_jwt', token);",
+                  "  pm.environment.unset('member_otp');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Guards",
+      "item": [
+        {
+          "name": "G01 Valid access token",
+          "request": {
+            "method": "GET",
+            "url": "{{guard_url}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{guard_valid_jwt}}"
+              }
+            ],
+            "description": "Run T01 first. Requires scope points:read.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('guard_valid_jwt')) throw Error('Missing guard_valid_jwt. Run T01 in the selected environment.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "G02 No Authorization header",
+          "request": {
+            "method": "GET",
+            "url": "{{guard_url}}",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('error is invalid_token', () => pm.expect(pm.response.json().error).to.eql('invalid_token'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "G03 Wrong scheme (Basic)",
+          "request": {
+            "method": "GET",
+            "url": "{{guard_url}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{guard_basic_authorization}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('guard_basic_authorization')) throw Error('Missing guard_basic_authorization. Run T01 in the selected environment.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('error is invalid_token', () => pm.expect(pm.response.json().error).to.eql('invalid_token'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "G04 Member JWT",
+          "request": {
+            "method": "GET",
+            "url": "{{guard_url}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{member_jwt}}"
+              }
+            ],
+            "description": "Use a member access token from the Member login folder.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('member_jwt')) throw Error('Missing member_jwt. Complete the member login requests or set member_jwt.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('error is invalid_token', () => pm.expect(pm.response.json().error).to.eql('invalid_token'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "G05 Tampered access token",
+          "request": {
+            "method": "GET",
+            "url": "{{guard_url}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tampered_token}}"
+              }
+            ],
+            "description": "Signature changed after token issuance.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('tampered_token')) throw Error('Missing tampered_token. Run T01 in the selected environment.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('error is invalid_token', () => pm.expect(pm.response.json().error).to.eql('invalid_token'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "G06 Client assertion used as access token",
+          "request": {
+            "method": "GET",
+            "url": "{{guard_url}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{last_assertion}}"
+              }
+            ],
+            "description": "Wrong iss, aud and typ. Must fail.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('last_assertion')) throw Error('Missing last_assertion. Run T01 in the selected environment.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('error is invalid_token', () => pm.expect(pm.response.json().error).to.eql('invalid_token'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "G07 Missing scope",
+          "request": {
+            "method": "GET",
+            "url": "{{guard_missing_scope_url}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{guard_scope_jwt}}"
+              }
+            ],
+            "description": "Test partner must NOT have points:reverse.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('guard_scope_jwt')) throw Error('Missing guard_scope_jwt. Run T01 in the selected environment.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('error is insufficient_scope', () => pm.expect(pm.response.json().error).to.eql('insufficient_scope'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "G08 Wrong RSA signing key",
+          "request": {
+            "method": "GET",
+            "url": "{{guard_url}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{guard_wrong_key_jwt}}"
+              }
+            ],
+            "description": "Original header and claims signed with an unrelated ephemeral RSA key.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('guard_wrong_key_jwt')) throw Error('Missing guard_wrong_key_jwt. Run T01 in the selected environment.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('error is invalid_token', () => pm.expect(pm.response.json().error).to.eql('invalid_token'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "G09 Malformed token",
+          "request": {
+            "method": "GET",
+            "url": "{{guard_url}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{guard_malformed_jwt}}"
+              }
+            ],
+            "description": "String that cannot be parsed as a JWT.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('guard_malformed_jwt')) throw Error('Missing guard_malformed_jwt. Run T01 in the selected environment.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('error is invalid_token', () => pm.expect(pm.response.json().error).to.eql('invalid_token'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Manual scenarios",
+      "description": "T01 fills each empty snapshot once. To repeat a case, clear just its snapshot and send T01 while the partner is active. Apply the stated change to your test partner, then send that manual request individually.",
+      "item": [
+        {
+          "name": "M01 Suspended partner",
+          "request": {
+            "method": "GET",
+            "url": "{{guard_url}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_suspended_jwt}}"
+              }
+            ],
+            "description": "1. Run T01. 2. Run CLI: midas:partner:suspend --client-id <id>. 3. Send this request. Expect 401. 4. Run T01 again: expect 401. 5. midas:partner:activate to restore. Snapshot: manual_suspended_jwt.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('manual_suspended_jwt')) throw Error('Missing manual_suspended_jwt. Run T01 in the selected environment.');",
+                  "const payload = pm.environment.get('manual_suspended_jwt').split('.')[1];",
+                  "const { exp } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));",
+                  "const now = Math.floor(Date.now() / 1000);",
+                  "if (now >= exp) throw Error('Snapshot has expired. Clear this snapshot and run T01 before repeating the lifecycle change.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('error is invalid_token', () => pm.expect(pm.response.json().error).to.eql('invalid_token'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M02 tokenVersion invalidation",
+          "request": {
+            "method": "GET",
+            "url": "{{guard_url}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_invalidated_jwt}}"
+              }
+            ],
+            "description": "1. Run T01. 2. Run CLI: midas:partner:tokens:invalidate --client-id <id>. 3. Send this request with the old token. Expect 401. 4. T01 then G01 must work again. Snapshot: manual_invalidated_jwt.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('manual_invalidated_jwt')) throw Error('Missing manual_invalidated_jwt. Run T01 in the selected environment.');",
+                  "const payload = pm.environment.get('manual_invalidated_jwt').split('.')[1];",
+                  "const { exp } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));",
+                  "const now = Math.floor(Date.now() / 1000);",
+                  "if (now >= exp) throw Error('Snapshot has expired. Clear this snapshot and run T01 before repeating the lifecycle change.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('error is invalid_token', () => pm.expect(pm.response.json().error).to.eql('invalid_token'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M03 Expired access token",
+          "request": {
+            "method": "GET",
+            "url": "{{guard_url}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_expired_jwt}}"
+              }
+            ],
+            "description": "Locally set MIDAS_ACCESS_TOKEN_TTL_SECONDS=10, restart, run T01, wait 20 seconds, send this. Expect 401. Snapshot: manual_expired_jwt.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('manual_expired_jwt')) throw Error('Missing manual_expired_jwt. Run T01 in the selected environment.');",
+                  "const payload = pm.environment.get('manual_expired_jwt').split('.')[1];",
+                  "const { exp } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));",
+                  "const now = Math.floor(Date.now() / 1000);",
+                  "const tolerance = Number(pm.environment.get('guard_clock_tolerance_seconds'));",
+                  "if (!Number.isFinite(tolerance) || tolerance < 0) throw Error('Set guard_clock_tolerance_seconds to the API clock tolerance.');",
+                  "if (now < exp + tolerance) throw Error('Retry on or after ' + new Date((exp + tolerance) * 1000).toISOString() + ' when the snapshot expires.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('error is invalid_token', () => pm.expect(pm.response.json().error).to.eql('invalid_token'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
