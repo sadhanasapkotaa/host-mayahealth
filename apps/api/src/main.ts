@@ -7,7 +7,7 @@ import { configureMidasHttp } from './modules/midas/auth/midas-http.js';
 let appPromise: Promise<ReturnType<typeof createApp>> | undefined;
 
 async function createApp() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule,  { abortOnError: false });
 
   configureApp(app);
   configureMidasHttp(app);

@@ -17,6 +17,7 @@
     { "source": "/health/:path*", "destination": { "service": "api" } },
     { "source": "/delivery/:path*", "destination": { "service": "api" } },
     { "source": "/members/:path*", "destination": { "service": "api" } },
+    { "source": "/midas/:path*", "destination": { "service": "api" } },
     { "source": "/staff/:path*", "destination": { "service": "api" } },
     { "source": "/whatsapp/:path*", "destination": { "service": "api" } },
     { "source": "/webhooks/:path*", "destination": { "service": "api" } },
