@@ -50,3 +50,6 @@ apps/api/eval/results*.json*
 *.key
 .env
 .env.local
+
+.vercel
+.env*
