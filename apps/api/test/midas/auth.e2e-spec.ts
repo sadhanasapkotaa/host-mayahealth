@@ -147,7 +147,10 @@ describe('Midas HTTP and persistence', () => {
     await partners.revokeKey(clientId, old.kid, false);
     await post()
       .send(tokenBody(await jwt()))
-      .expect(401, { error: 'invalid_client' });
+      .expect(401, {
+        error: 'invalid_client',
+        error_description: 'The assertion signing key has been revoked.',
+      });
     await post()
       .send(tokenBody(await next.assertion(clientId)))
       .expect(200);
@@ -173,6 +176,11 @@ describe('Midas HTTP and persistence', () => {
       const body = tokenBody(await key.assertion(p.clientId, { jti }));
       const results = await Promise.all([post().send(body), post().send(body)]);
       expect(results.map((r) => r.status).sort()).toEqual([200, 401]);
+      expect(results.find((r) => r.status === 401)?.body).toEqual({
+        error: 'invalid_client',
+        error_description:
+          'This jti has already been used. Sign a new assertion with a fresh jti.',
+      });
     }
   });
   it('handles malformed bodies, grants and foreign-domain credentials', async () => {
@@ -205,7 +213,10 @@ describe('Midas HTTP and persistence', () => {
         .sign(new TextEncoder().encode(secret));
       await post()
         .send(tokenBody(token))
-        .expect(401, { error: 'invalid_client' });
+        .expect(401, {
+          error: 'invalid_client',
+          error_description: 'The assertion alg header must be RS256.',
+        });
       await probe(token)
         .expect(401, { error: 'invalid_token' })
         .expect('WWW-Authenticate', 'Bearer error="invalid_token"');

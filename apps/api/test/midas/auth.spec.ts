@@ -63,24 +63,27 @@ beforeEach(() => {
 const exchange = (token: string, fields = {}) =>
   service.exchange({ ...tokenBody(token), ...fields }, audit);
 describe('client authentication', () => {
-  it.each<[string, JWTPayload]>([
-    ['unknown issuer', { iss: 'unknown' }],
-    ['wrong subject', { sub: 'other' }],
-    ['wrong audience', { aud: 'other' }],
-    ['missing iat', { iat: undefined }],
-    ['missing exp', { exp: undefined }],
-    ['missing jti', { jti: undefined }],
-    ['short jti', { jti: 'short' }],
-    ['expired', { iat: 1, exp: 60 }],
-    ['future iat', { iat: Date.now() / 1000 + 30 }],
-    ['long lifetime', { exp: Date.now() / 1000 + 65 }],
-    ['future nbf', { nbf: Date.now() / 1000 + 120 }],
-  ])('rejects %s', async (_, claims) => {
+  it.each<[string, JWTPayload, string]>([
+    ['unknown issuer', { iss: 'unknown' }, 'registered client'],
+    ['wrong subject', { sub: 'other' }, 'sub claim must match'],
+    ['wrong audience', { aud: 'other' }, 'aud claim must include'],
+    ['missing iat', { iat: undefined }, 'iat claim is required'],
+    ['missing exp', { exp: undefined }, 'exp claim is required'],
+    ['missing jti', { jti: undefined }, 'jti claim is required'],
+    ['short jti', { jti: 'short' }, '16 to 128'],
+    ['expired', { iat: 1, exp: 60 }, 'expired'],
+    ['future iat', { iat: Date.now() / 1000 + 30 }, 'iat claim exceeds'],
+    ['long lifetime', { exp: Date.now() / 1000 + 65 }, '60 seconds'],
+    ['future nbf', { nbf: Date.now() / 1000 + 120 }, 'nbf claim'],
+  ])('rejects %s', async (_, claims, description) => {
     await expect(
       exchange(await partnerKey.assertion(clientId, claims)),
     ).rejects.toMatchObject({
       status: 401,
-      response: { error: 'invalid_client' },
+      response: {
+        error: 'invalid_client',
+        error_description: expect.stringContaining(description),
+      },
     });
     expect(used.create).not.toHaveBeenCalled();
   });
