@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 
 const API_PORT = 3001;
 
@@ -52,7 +52,14 @@ export function resolveApiBaseUrl(explicitOverride?: string): string {
 }
 
 export function createAppQueryClient() {
+  // Error messages and query keys can contain response bodies or member IDs.
+  function report(operation: string, error: Error) {
+    const status = error instanceof ApiResponseError ? ` (HTTP ${error.status})` : "";
+    console.error(`[API] ${operation} failed: ${error?.name ?? "Unknown error"}${status}`);
+  }
   return new QueryClient({
+    queryCache: new QueryCache({ onError: (error) => report("Query", error) }),
+    mutationCache: new MutationCache({ onError: (error) => report("Mutation", error) }),
     defaultOptions: {
       queries: {
         staleTime: 30_000,

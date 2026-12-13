@@ -4,6 +4,7 @@ import {
   ConflictException,
   GatewayTimeoutException,
   Injectable,
+  Logger,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -37,7 +38,9 @@ export class ReportService {
     let expired = false;
     const deadline = setTimeout(() => {
       expired = true;
-      void task.destroy().catch(() => undefined);
+      void task.destroy().catch(() => {
+        Logger.error('Failed to stop PDF extraction after timeout', ReportService.name);
+      });
     }, 15_000);
     try {
       const pdf = await task.promise;

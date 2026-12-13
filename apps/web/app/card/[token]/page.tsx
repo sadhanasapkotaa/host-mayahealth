@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LocalizedValue } from "@/components/language/language-provider";
+import { apiUrl } from "@/lib/api/url";
 
 // Opened by scanning the QR code in the MayaHealth member app. No login: access
 // is controlled by the signed, expiring token in the URL. Only a limited card
@@ -22,11 +23,9 @@ type Result =
 
 
 async function loadCard(token: string): Promise<Result> {
-  const apiUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
-  if (!apiUrl) return { state: "error" };
   try {
     const response = await fetch(
-      `${apiUrl}/members/card/${encodeURIComponent(token)}`,
+      apiUrl(`/members/card/${encodeURIComponent(token)}`),
       { cache: "no-store" },
     );
     if (response.ok) return { state: "ok", card: await response.json() };

@@ -51,7 +51,6 @@ On a development or test API with a dedicated test database, set `USE_SMS=false`
 
 ## Notes
 
-- Demo enrollment skips OTP (needs `DEMO_ENROLLMENT_ENABLED=true`; rejected in production).
 - Prescription review: image upload in Expo Go; native scanning needs a dev build. Every medicine needs confirm/reject. Finish saves review only, no billing.
 - Gemini free tier: synthetic prescriptions only. Real patients need paid project + privacy approval.
 - Docs: [prescriptions](apps/pharmacist-mobile/PRESCRIPTIONS.md), [API eval](apps/api/eval/README.md).

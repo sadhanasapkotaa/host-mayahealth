@@ -65,6 +65,9 @@ api.interceptors.response.use(
   (response) => response,
 
   async (error) => {
+    if (axios.isAxiosError(error) && !error.response && !axios.isCancel(error)) {
+      console.error(`[API] Customer request failed before receiving a response (${error.code ?? "network error"})`);
+    }
     const request = error.config;
 
     // Public authentication requests must never be replayed by session refresh.

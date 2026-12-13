@@ -1,14 +1,30 @@
 import type { ApiError } from "@/types";
 import { errorKey } from "@mayahealth/i18n/core";
-
-const API_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
-if (!API_URL) {
-  throw new Error(
-    "NEXT_PUBLIC_API_BASE_URL is not set. Run `pnpm setup` from the repo root, then restart the dev server.",
-  );
-}
+import { apiUrl } from "./url";
 
 let refreshPromise: Promise<boolean> | null = null;
+
+async function fetchApi(path: string, options: RequestInit) {
+  const method = options.method ?? "GET";
+  try {
+    const response = await fetch(apiUrl(path), options);
+    if (!response.ok) console.error(`[API] ${method} returned HTTP ${response.status}`);
+    return response;
+  } catch (error) {
+    if (!options.signal?.aborted) console.error(`[API] ${method} failed before receiving a response`);
+    throw error;
+  }
+}
+
+async function readJson(response: Response) {
+  if (response.status === 204 || response.status === 205) return {};
+  try {
+    return await response.json();
+  } catch {
+    console.error(`[API] Could not read JSON response (HTTP ${response.status})`);
+    return {};
+  }
+}
 
 export class ApiRequestError extends Error {
   constructor(
@@ -65,7 +81,7 @@ async function refresh() {
   }
 
   if (!refreshPromise) {
-    refreshPromise = fetch(`${API_URL}/auth/refresh`, {
+    refreshPromise = fetchApi("/auth/refresh", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -79,9 +95,13 @@ async function refresh() {
           return false;
         }
 
-        const data = await response.json();
-
-        tokenStore.set(data.accessToken, data.refreshToken);
+        try {
+          const data = await response.json();
+          tokenStore.set(data.accessToken, data.refreshToken);
+        } catch {
+          console.error("[API] Could not read or store the refreshed session");
+          return false;
+        }
 
         return true;
       })
@@ -120,7 +140,7 @@ export async function api<T>(
     headers.set("Authorization", `Bearer ${accessToken}`);
   }
 
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await fetchApi(path, {
     ...options,
     headers,
   });
@@ -141,7 +161,7 @@ export async function api<T>(
     );
   }
 
-  const data = await response.json().catch(() => ({}));
+  const data = await readJson(response);
 
   if (!response.ok) {
     throw new ApiRequestError(
@@ -168,7 +188,7 @@ export async function apiUpload<T>(
     headers.set("Authorization", `Bearer ${accessToken}`);
   }
 
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await fetchApi(path, {
     method: "POST",
     headers,
     body: formData,
@@ -189,7 +209,7 @@ export async function apiUpload<T>(
     );
   }
 
-  const data = await response.json().catch(() => ({}));
+  const data = await readJson(response);
 
   if (!response.ok) {
     throw new Error(message(data));

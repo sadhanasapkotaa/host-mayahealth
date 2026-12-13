@@ -5,6 +5,7 @@ import {
   ExecutionContext,
   HttpException,
   Injectable,
+  Logger,
   Param,
   Post,
   Req,
@@ -36,7 +37,9 @@ export class PrescriptionLimitGuard implements CanActivate {
     const release = () => {
       if (!released) {
         released = true;
-        void this.prescriptions.release(actor, lease).catch(() => undefined);
+        void this.prescriptions.release(actor, lease).catch(() => {
+          Logger.error('Failed to release prescription extraction lease', PrescriptionLimitGuard.name);
+        });
       }
     };
     res.once('finish', release);
@@ -138,6 +141,9 @@ export class PrescriptionController {
       }
     } catch (error) {
       const status = error instanceof HttpException ? error.getStatus() : 503;
+      if (res.headersSent || res.destroyed) {
+        Logger.error(`Prescription extraction failed after streaming or disconnect (HTTP ${status})`, PrescriptionController.name);
+      }
       const code =
         error instanceof HttpException
           ? error.message

@@ -21,6 +21,11 @@ async function fetchWithTimeout(
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     return await fetch(input, { ...init, signal: controller.signal });
+  } catch (error) {
+    console.error(controller.signal.aborted
+      ? "[API] Pharmacist request timed out"
+      : "[API] Pharmacist request failed before receiving a response");
+    throw error;
   } finally {
     clearTimeout(timeout);
   }

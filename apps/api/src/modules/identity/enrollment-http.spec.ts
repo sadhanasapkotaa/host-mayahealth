@@ -7,7 +7,7 @@ import {
   it,
   jest,
 } from '@jest/globals';
-import { type INestApplication, UnauthorizedException } from '@nestjs/common';
+import { type INestApplication, Logger, UnauthorizedException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { MembersController } from './members.controller.js';
 import { MembersService } from './members.service.js';
@@ -100,6 +100,18 @@ describe('staff enrollment HTTP flow', () => {
     });
   }
   it('requires a staff session for every enrollment endpoint', async () => {
+    const log = jest.spyOn(Logger.prototype, 'error');
+    try {
+      const path = '/members/enrollment/otp/request';
+      expect((await post(path + '?secret=private', requestBody, false)).status).toBe(401);
+      expect(log).toHaveBeenCalledTimes(1);
+      const entry = String(log.mock.calls[0][0]);
+      expect(entry).toContain(`POST ${path} - 401 (UnauthorizedException`);
+      expect(entry).not.toContain('private');
+      expect(entry).not.toContain(phone);
+    } finally {
+      log.mockRestore();
+    }
     for (const path of [
       '/members/enrollment/otp/request',
       '/members/enrollment/otp/verify',
