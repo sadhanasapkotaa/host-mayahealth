@@ -1,4 +1,7 @@
+import type { MemberOrganization } from '@mayahealth/types/customer';
+
 export type Member = {
+  organizations?: MemberOrganization[];
   memberId?: string;
   mayaId: string;
   fullName: string;

@@ -4,6 +4,12 @@ export const LOCAL_CUSTOMER_MAYA_ID = 'MAYA-LOCAL-CUSTOMER';
 export const DEFAULT_LOCAL_CUSTOMER_PHONE = '9800000001';
 export const DEFAULT_LOCAL_PHARMACIST_ID = 'pharmacist01';
 export const LOCAL_PHARMACY_ID = 'city-care-01';
+export const localOrganizationCustomers = [
+  { mayaId: 'MAYA-LOCAL-MANAGER-A', phone: '9800000011', name: 'Local Manager A' },
+  { mayaId: 'MAYA-LOCAL-MANAGER-B', phone: '9800000012', name: 'Local Manager B' },
+  { mayaId: 'MAYA-LOCAL-SHARED', phone: '9800000013', name: 'Local Shared Member' },
+  { mayaId: 'MAYA-LOCAL-OUTSIDER', phone: '9800000014', name: 'Local Independent Member' },
+];
 
 export function validateOtpEnvironment(env: Record<string, unknown>) {
   const value = env.USE_SMS === undefined ? 'true' : env.USE_SMS;
@@ -22,8 +28,8 @@ export function validateOtpEnvironment(env: Record<string, unknown>) {
   if (!useSms) {
     if (env.NODE_ENV !== 'development' && env.NODE_ENV !== 'test')
       throw new Error('USE_SMS=false requires NODE_ENV=development or test');
-    // if (env.VERCEL_ENV === 'production')
-    //   throw new Error('USE_SMS=false is disabled on production deployments');
+    if (env.VERCEL_ENV === 'production')
+      throw new Error('USE_SMS=false is disabled on production deployments');
     if (
       typeof env.LOCAL_TEST_OTP !== 'string' ||
       !/^\d{6}$/.test(env.LOCAL_TEST_OTP)

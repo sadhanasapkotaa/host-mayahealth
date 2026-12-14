@@ -329,23 +329,24 @@ describe('purpose-bound customer OTPs', () => {
 });
 
 describe('staff-bound enrollment OTPs', () => {
-  it('verifies the enrollment fixture once, within the requesting staff context', async () => {
+  it.each([['9800000002', 'staff:pharmacy:request'], [phone, 'partner:request']])(
+    'verifies the local enrollment code for %s within %s', async (phoneNumber, context) => {
     const { service, channel } = setup(false);
     const request = {
-      phoneNumber: '9800000002',
+      phoneNumber,
       purpose: 'enrollment' as const,
     };
     const input = { ...request, otp: '999999' };
-    await service.request(request, 'ip', true, 'staff:pharmacy:request');
+    await service.request(request, 'ip', true, context);
     expect(channel.send).not.toHaveBeenCalled();
     await expect(
       service.verify(input, 'ip', 'another:context'),
     ).rejects.toThrow(UnauthorizedException);
     await expect(
-      service.verify(input, 'ip', 'staff:pharmacy:request'),
+      service.verify(input, 'ip', context),
     ).resolves.toHaveProperty('verifiedVia', 'test');
     await expect(
-      service.verify(input, 'ip', 'staff:pharmacy:request'),
+      service.verify(input, 'ip', context),
     ).rejects.toThrow(UnauthorizedException);
   });
   it('rejects other staff/request contexts and customer purposes without consuming the code', async () => {

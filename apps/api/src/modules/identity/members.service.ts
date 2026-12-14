@@ -1,4 +1,5 @@
 import { FamilyService } from './family.service.js';
+import { OrganizationsService } from '../organizations/organizations.service.js';
 import { memberProfile, todayInNepal } from './member-profile.js';
 import { vitalSnapshot, validateVitals } from './vitals.service.js';
 import {
@@ -8,8 +9,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { EnrollmentVerificationService } from './enrollment-verification.service.js';
+import { type EnrollmentActor, EnrollmentVerificationService } from './enrollment-verification.service.js';
 import { EnrollmentDto } from './enrollment.dto.js';
+import { LOCAL_CUSTOMER_MAYA_ID } from '../../otp.config.js';
 import { generateMayaId } from './mayaid.util.js';
 import { normalizePhone } from '../../common/phone.util.js';
 import type { FamilyMember } from '@mayahealth/types/family';
@@ -31,10 +33,11 @@ export class MembersService {
     private readonly memberModel: Model<MemberDocument>,
     private readonly rewardsService: RewardsService,
     private readonly family: FamilyService,
+    private readonly organizations?: OrganizationsService,
   ) {}
 
   async enroll(
-    actor: { staffId: string; pharmacyId: string },
+    actor: EnrollmentActor,
     input: EnrollmentDto,
   ) {
     const phone = normalizePhone(input.phone);
@@ -68,11 +71,11 @@ export class MembersService {
     const matchesEnrollment = (member: MemberDocument) =>
       member.phone_number === phone &&
       member.phoneVerified === !proof.testEnrollment;
-    const previous = await this.memberModel.findOne({
-      enrollmentRequestId: input.requestId,
-      enrollmentStaffId: actor.staffId,
-      enrollmentPharmacyId: actor.pharmacyId,
-    });
+    const attribution = 'partnerId' in actor
+      ? { createdByPartnerId: actor.partnerId }
+      : { enrollmentStaffId: actor.staffId, enrollmentPharmacyId: actor.pharmacyId };
+    const enrollment = { enrollmentRequestId: input.requestId, ...attribution };
+    const previous = await this.memberModel.findOne(enrollment);
     if (previous) {
       if (!matchesEnrollment(previous))
         throw new ConflictException('Enrollment request already used');
@@ -84,7 +87,9 @@ export class MembersService {
       );
     try {
       const member = await this.memberModel.create({
-        mayaId: generateMayaId(),
+        mayaId: proof.testEnrollment && 'partnerId' in actor
+          ? LOCAL_CUSTOMER_MAYA_ID
+          : generateMayaId(),
         fullName: input.fullName.trim(),
         phone_number: phone,
         preferredLanguage: 'en',
@@ -96,20 +101,14 @@ export class MembersService {
               phone_verified_at: new Date(proof.verifiedAt),
               verified_via: 'sms',
             }),
-        enrollmentRequestId: input.requestId,
-        enrollmentPharmacyId: actor.pharmacyId,
-        enrollmentStaffId: actor.staffId,
+        ...enrollment,
         consentAcceptedAt: new Date(proof.consentAcceptedAt),
-        currentVitals: vitalSnapshot(input.vitals, 'pharmacist'),
+        ...('staffId' in actor && { currentVitals: vitalSnapshot(input.vitals, 'pharmacist') }),
       });
       return response(member);
     } catch (error) {
       if ((error as { code?: number }).code !== 11000) throw error;
-      const retry = await this.memberModel.findOne({
-        enrollmentRequestId: input.requestId,
-        enrollmentStaffId: actor.staffId,
-        enrollmentPharmacyId: actor.pharmacyId,
-      });
+      const retry = await this.memberModel.findOne(enrollment);
       if (retry && matchesEnrollment(retry))
         return response(retry);
       throw new ConflictException(
@@ -121,7 +120,7 @@ export class MembersService {
   async getProfile(memberId: string) {
     const member = await this.memberModel.findById(memberId);
     if (!member) throw new NotFoundException('Member not found');
-    return memberProfile(member);
+    return { ...memberProfile(member), organizations: await this.organizations?.forMember(memberId) ?? [] };
   }
 
   async updateProfile(memberId: string, updateProfileDto: UpdateProfileDto) {
@@ -145,7 +144,7 @@ export class MembersService {
     }
     if (updateProfileDto.phone !== undefined) {
       const phone = updateProfileDto.phone.trim()
-        ? normalizePhone(updateProfileDto.phone)
+        ? normalizePhone(updateProfileDto.phone.trim().replace(/^\+977\s+/, '+977'))
         : '';
       if (phone === null)
         throw new BadRequestException('Enter a valid 10 digit contact phone');
@@ -203,7 +202,7 @@ export class MembersService {
 
     await this.rewardsService.evaluateProfile(memberId);
 
-    return memberProfile(member);
+    return { ...memberProfile(member), organizations: await this.organizations?.forMember(memberId) ?? [] };
   }
 
   async getFamily(memberId: string): Promise<FamilyMember[]> {

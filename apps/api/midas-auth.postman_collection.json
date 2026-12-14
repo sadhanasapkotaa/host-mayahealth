@@ -1,0 +1,898 @@
+{
+  "info": {
+    "name": "Midas partner authentication",
+    "description": "Midas exposes POST /midas/v1/auth/token. Set token_endpoint_url to the exact public token URL configured on the API, plus client_id and partner_kid from provisioning. In Postman Desktop, add the partner PKCS#8 private PEM as partner_private_key in Vault, enable Vault scripts and grant this collection access. Send either Get access token request. The response contains the Bearer token, granted scope and configured lifetime. The script also saves the token as midas_access_token in Vault.\n\nValidation examples target a local/test environment using the default 60-second assertion lifetime and 5-second tolerance. The default rate limit is 10 requests per rolling minute per IP and issuer. In Collection Runner, use a 6500 ms delay. A 429 response includes Retry-After in seconds.\n\nPartner creation, key rotation, scope changes, suspension, activation, revocation and invalidation use the midas:partner:* CLI commands. Customer and points routes have not been implemented.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!/^T(17|18) /.test(pm.info.requestName)) {",
+          "  const clientId = pm.variables.get('client_id');",
+          "  const kid = pm.variables.get('partner_kid');",
+          "  const pem = await pm.vault.get('partner_private_key');",
+          "  if (!clientId || !kid || !pem) throw new Error('Set client_id, partner_kid and the partner_private_key Vault secret.');",
+          "  const endpoint = pm.variables.replaceIn('{{token_endpoint_url}}');",
+          "  const url = new URL(endpoint);",
+          "  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(url.hostname))) throw new Error('Use HTTPS for the hosted token URL.');",
+          "  const algorithm = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };",
+          "  const text = pem.replace(/\\\\n/g, '\\n').trim();",
+          "  if (!text.startsWith('-----BEGIN PRIVATE KEY-----')) throw new Error('Use an unencrypted PKCS#8 partner PEM in Vault.');",
+          "  const der = atob(text.replace('-----BEGIN PRIVATE KEY-----','').replace('-----END PRIVATE KEY-----','').replace(/\\s/g,''));",
+          "  const key = await crypto.subtle.importKey('pkcs8', Uint8Array.from(der, c => c.charCodeAt(0)), algorithm, false, ['sign']);",
+          "  const now = Math.floor(Date.now()/1000);",
+          "  const header = {alg:'RS256', typ:'JWT', kid};",
+          "  const claims = {iss:clientId, sub:clientId, aud:endpoint, iat:now, exp:now+30, jti:pm.variables.replaceIn('{{$guid}}')};",
+          "  const scenario = pm.info.requestName.split(' ')[0];",
+          "  switch (scenario) {",
+          "    case 'T02': claims.iss = claims.sub = 'midas_AAAAAAAAAAAAAAAAAAAA'; break;",
+          "    case 'T03': header.kid = 'unregistered-key'; break;",
+          "    case 'T07': claims.aud = 'https://example.invalid/token'; break;",
+          "    case 'T08': claims.sub = 'another-partner'; break;",
+          "    case 'T09': delete claims.jti; break;",
+          "    case 'T10': delete claims.exp; break;",
+          "    case 'T11': delete claims.iat; break;",
+          "    case 'T12': claims.iat = now-120; claims.exp = now-90; break;",
+          "    case 'T13': claims.iat = now+120; claims.exp = now+150; break;",
+          "    case 'T14': claims.exp = now+600; break;",
+          "  }",
+          "  function b64url(bytes) {",
+          "    return btoa(String.fromCharCode(...bytes)).replace(/=/g,'').replace(/\\+/g,'-').replace(/\\//g,'_');",
+          "  }",
+          "  const encoder = new TextEncoder();",
+          "  const encoded = [header, claims].map(v => b64url(encoder.encode(JSON.stringify(v)))).join('.');",
+          "  const signature = await crypto.subtle.sign(algorithm.name, key, encoder.encode(encoded));",
+          "  pm.variables.set('client_assertion', encoded + '.' + b64url(new Uint8Array(signature)));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3001",
+      "type": "string"
+    },
+    {
+      "key": "token_endpoint_url",
+      "value": "http://localhost:3001/midas/v1/auth/token",
+      "type": "string"
+    },
+    {
+      "key": "client_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "partner_kid",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Get an access token",
+      "item": [
+        {
+          "name": "Get access token (JSON)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Bearer token issued', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.token_type).to.eql('Bearer');",
+                  "  pm.expect(body.access_token).to.be.a('string').and.match(/^[^.]+\\.[^.]+\\.[^.]+$/);",
+                  "  pm.expect(body.expires_in).to.be.a('number').and.above(0);",
+                  "  pm.expect(body.scope).to.be.a('string');",
+                  "  pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "  pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache');",
+                  "});",
+                  "if (pm.response.code === 200) await pm.vault.set('midas_access_token', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"client_credentials\",\n  \"client_assertion_type\": \"urn:ietf:params:oauth:client-assertion-type:jwt-bearer\",\n  \"client_assertion\": \"{{client_assertion}}\",\n  \"client_id\": \"{{client_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{token_endpoint_url}}",
+              "host": [
+                "{{token_endpoint_url}}"
+              ]
+            },
+            "description": "Signs a fresh partner assertion and saves the issued access token in Postman Vault as midas_access_token.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Get access token (form encoded)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Bearer token issued', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.token_type).to.eql('Bearer');",
+                  "  pm.expect(body.access_token).to.be.a('string').and.match(/^[^.]+\\.[^.]+\\.[^.]+$/);",
+                  "  pm.expect(body.expires_in).to.be.a('number').and.above(0);",
+                  "  pm.expect(body.scope).to.be.a('string');",
+                  "  pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "  pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache');",
+                  "});",
+                  "if (pm.response.code === 200) await pm.vault.set('midas_access_token', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                },
+                {
+                  "key": "client_assertion_type",
+                  "value": "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
+                  "type": "text"
+                },
+                {
+                  "key": "client_assertion",
+                  "value": "{{client_assertion}}",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{client_id}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{token_endpoint_url}}",
+              "host": [
+                "{{token_endpoint_url}}"
+              ]
+            },
+            "description": "Signs a fresh partner assertion and saves the issued access token in Postman Vault as midas_access_token.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Token request validation",
+      "item": [
+        {
+          "name": "T02 Unknown partner (iss)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected OAuth error', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json()).to.deep.equal({error:'invalid_client'});",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"client_credentials\",\n  \"client_assertion_type\": \"urn:ietf:params:oauth:client-assertion-type:jwt-bearer\",\n  \"client_assertion\": \"{{client_assertion}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{token_endpoint_url}}",
+              "host": [
+                "{{token_endpoint_url}}"
+              ]
+            },
+            "description": "iss is a clientId that does not exist.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "T03 Unknown kid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected OAuth error', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json()).to.deep.equal({error:'invalid_client'});",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"client_credentials\",\n  \"client_assertion_type\": \"urn:ietf:params:oauth:client-assertion-type:jwt-bearer\",\n  \"client_assertion\": \"{{client_assertion}}\",\n  \"client_id\": \"{{client_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{token_endpoint_url}}",
+              "host": [
+                "{{token_endpoint_url}}"
+              ]
+            },
+            "description": "Header kid does not match any active key of the partner.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "T07 Wrong audience",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected OAuth error', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json()).to.deep.equal({error:'invalid_client'});",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"client_credentials\",\n  \"client_assertion_type\": \"urn:ietf:params:oauth:client-assertion-type:jwt-bearer\",\n  \"client_assertion\": \"{{client_assertion}}\",\n  \"client_id\": \"{{client_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{token_endpoint_url}}",
+              "host": [
+                "{{token_endpoint_url}}"
+              ]
+            },
+            "description": "aud points at another service.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "T08 sub differs from iss",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected OAuth error', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json()).to.deep.equal({error:'invalid_client'});",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"client_credentials\",\n  \"client_assertion_type\": \"urn:ietf:params:oauth:client-assertion-type:jwt-bearer\",\n  \"client_assertion\": \"{{client_assertion}}\",\n  \"client_id\": \"{{client_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{token_endpoint_url}}",
+              "host": [
+                "{{token_endpoint_url}}"
+              ]
+            },
+            "description": "sub must equal iss.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "T09 Missing jti",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected OAuth error', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json()).to.deep.equal({error:'invalid_client'});",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"client_credentials\",\n  \"client_assertion_type\": \"urn:ietf:params:oauth:client-assertion-type:jwt-bearer\",\n  \"client_assertion\": \"{{client_assertion}}\",\n  \"client_id\": \"{{client_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{token_endpoint_url}}",
+              "host": [
+                "{{token_endpoint_url}}"
+              ]
+            },
+            "description": "jti is required for replay protection.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "T10 Missing exp",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected OAuth error', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json()).to.deep.equal({error:'invalid_client'});",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"client_credentials\",\n  \"client_assertion_type\": \"urn:ietf:params:oauth:client-assertion-type:jwt-bearer\",\n  \"client_assertion\": \"{{client_assertion}}\",\n  \"client_id\": \"{{client_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{token_endpoint_url}}",
+              "host": [
+                "{{token_endpoint_url}}"
+              ]
+            },
+            "description": "exp is required.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "T11 Missing iat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected OAuth error', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json()).to.deep.equal({error:'invalid_client'});",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"client_credentials\",\n  \"client_assertion_type\": \"urn:ietf:params:oauth:client-assertion-type:jwt-bearer\",\n  \"client_assertion\": \"{{client_assertion}}\",\n  \"client_id\": \"{{client_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{token_endpoint_url}}",
+              "host": [
+                "{{token_endpoint_url}}"
+              ]
+            },
+            "description": "iat is required.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "T12 Expired assertion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected OAuth error', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json()).to.deep.equal({error:'invalid_client'});",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"client_credentials\",\n  \"client_assertion_type\": \"urn:ietf:params:oauth:client-assertion-type:jwt-bearer\",\n  \"client_assertion\": \"{{client_assertion}}\",\n  \"client_id\": \"{{client_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{token_endpoint_url}}",
+              "host": [
+                "{{token_endpoint_url}}"
+              ]
+            },
+            "description": "Assertion expired 90 seconds ago.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "T13 iat in the future",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected OAuth error', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json()).to.deep.equal({error:'invalid_client'});",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"client_credentials\",\n  \"client_assertion_type\": \"urn:ietf:params:oauth:client-assertion-type:jwt-bearer\",\n  \"client_assertion\": \"{{client_assertion}}\",\n  \"client_id\": \"{{client_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{token_endpoint_url}}",
+              "host": [
+                "{{token_endpoint_url}}"
+              ]
+            },
+            "description": "iat 120s ahead, beyond clock tolerance.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "T14 Lifetime over 60 seconds",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected OAuth error', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json()).to.deep.equal({error:'invalid_client'});",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"client_credentials\",\n  \"client_assertion_type\": \"urn:ietf:params:oauth:client-assertion-type:jwt-bearer\",\n  \"client_assertion\": \"{{client_assertion}}\",\n  \"client_id\": \"{{client_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{token_endpoint_url}}",
+              "host": [
+                "{{token_endpoint_url}}"
+              ]
+            },
+            "description": "exp - iat = 600s, above the 60s maximum.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "T15 client_id does not match iss",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected OAuth error', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json()).to.deep.equal({error:'invalid_client'});",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"client_credentials\",\n  \"client_assertion_type\": \"urn:ietf:params:oauth:client-assertion-type:jwt-bearer\",\n  \"client_assertion\": \"{{client_assertion}}\",\n  \"client_id\": \"midas_someotherpartner0000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{token_endpoint_url}}",
+              "host": [
+                "{{token_endpoint_url}}"
+              ]
+            },
+            "description": "Valid assertion, but body client_id names another partner.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "T17 Unsupported grant_type",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected OAuth error', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json()).to.deep.equal({error:'unsupported_grant_type'});",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"password\",\n  \"client_assertion_type\": \"urn:ietf:params:oauth:client-assertion-type:jwt-bearer\",\n  \"client_assertion\": \"unused\",\n  \"client_id\": \"{{client_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{token_endpoint_url}}",
+              "host": [
+                "{{token_endpoint_url}}"
+              ]
+            },
+            "description": "grant_type is not client_credentials.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "T18 Missing client_assertion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected OAuth error', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json()).to.deep.equal({error:'invalid_request'});",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"client_credentials\",\n  \"client_assertion_type\": \"urn:ietf:params:oauth:client-assertion-type:jwt-bearer\",\n  \"client_id\": \"{{client_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{token_endpoint_url}}",
+              "host": [
+                "{{token_endpoint_url}}"
+              ]
+            },
+            "description": "Required field absent.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create customer as a partner",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{vault:midas_access_token}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Send OTP",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('request_id')) pm.environment.set('request_id', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.name === 'Midas local') {",
+                  "  pm.environment.unset('otp');",
+                  "  if (pm.response.code === 200) {",
+                  "    const { otp } = pm.response.json();",
+                  "    if (typeof otp === 'string' && /^\\d{6}$/.test(otp)) {",
+                  "      pm.environment.set('otp', otp);",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{local_customer_phone}}\",\n  \"requestId\": \"{{request_id}}\",\n  \"consentAccepted\": true\n}"
+            },
+            "url": "{{base_url}}/midas/v1/customers/otp/request"
+          }
+        },
+        {
+          "name": "Verify OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) pm.environment.set('verification_proof', pm.response.json().verificationProof);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{local_customer_phone}}\",\n  \"requestId\": \"{{request_id}}\",\n  \"consentAccepted\": true,\n  \"otp\": \"{{otp}}\"\n}"
+            },
+            "url": "{{base_url}}/midas/v1/customers/otp/verify"
+          }
+        },
+        {
+          "name": "Create member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{local_customer_phone}}\",\n  \"requestId\": \"{{request_id}}\",\n  \"consentAccepted\": true,\n  \"fullName\": \"{{full_name}}\",\n  \"verificationProof\": \"{{verification_proof}}\"\n}"
+            },
+            "url": "{{base_url}}/midas/v1/customers"
+          }
+        }
+      ]
+    }
+  ]
+}

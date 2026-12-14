@@ -13,6 +13,8 @@ import { MembersController } from './members.controller.js';
 import { MembersService } from './members.service.js';
 import { MemberCardService } from './member-card.service.js';
 import { EnrollmentVerificationService } from './enrollment-verification.service.js';
+import { CustomersController } from '../midas/customers/customers.controller.js';
+import { PartnerAuthGuard } from '../midas/auth/guards/partner-auth.guard.js';
 import { StaffJwtGuard } from '../staff/staff-jwt.guard.js';
 import { OtpRateLimitException } from '../auth/otp.service.js';
 import { configureApp } from '../../app.setup.js';
@@ -50,13 +52,23 @@ describe('staff enrollment HTTP flow', () => {
       {} as never,
     );
     const module = await Test.createTestingModule({
-      controllers: [MembersController],
+      controllers: [MembersController, CustomersController],
       providers: [
         { provide: MembersService, useValue: members },
         { provide: MemberCardService, useValue: {} },
         { provide: EnrollmentVerificationService, useValue: verification },
       ],
     })
+      .overrideGuard(PartnerAuthGuard)
+      .useValue({
+        canActivate: (context: any) => {
+          const req = context.switchToHttp().getRequest();
+          const id = req.headers.authorization?.split(' ')[1];
+          if (!['partner-a', 'partner-b', 'read-only'].includes(id)) throw new UnauthorizedException();
+          req.midasPartner = { id, scopes: id === 'read-only' ? ['points:read'] : ['customers:create'] };
+          return true;
+        },
+      })
       .overrideGuard(StaffJwtGuard)
       .useValue({
         canActivate: (context: any) => {
@@ -89,12 +101,12 @@ describe('staff enrollment HTTP flow', () => {
         consentAcceptedAt: new Date(),
       });
   });
-  function post(path: string, body: object, authenticated = true) {
+  function post(path: string, body: object, authenticated = true, token = 'staff-session') {
     return fetch(url + path, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(authenticated ? { Authorization: 'Bearer staff-session' } : {}),
+        ...(authenticated ? { Authorization: 'Bearer ' + token } : {}),
       },
       body: JSON.stringify(body),
     });
@@ -198,6 +210,29 @@ describe('staff enrollment HTTP flow', () => {
     ).toBe(401);
     expect((await post('/members/demo-enroll', details)).status).toBe(404);
     expect(stored).toBeNull();
+  });
+  it('requires partner scope and a proof bound to the creating partner', async () => {
+    const path = '/midas/v1/customers';
+    const send = (suffix: string, body: object, token = 'partner-a') =>
+      post(path + suffix, body, true, token);
+    for (const suffix of ['/otp/request', '/otp/verify', '']) {
+      expect((await send(suffix, requestBody, 'staff-session')).status).toBe(401);
+      expect((await send(suffix, requestBody, 'read-only')).status).toBe(403);
+    }
+    expect((await send('/otp/request', requestBody)).status).toBe(200);
+    const verified = await send('/otp/verify', { ...requestBody, otp: '123456' });
+    expect(verified.status).toBe(200);
+    const { verificationProof } = await verified.json() as { verificationProof: string };
+    const details = { ...requestBody, fullName: 'New Customer', verificationProof };
+    expect((await send('', details, 'partner-b')).status).toBe(401);
+    expect((await post('/members/enroll', { ...details, vitals: {} })).status).toBe(401);
+    expect((await send('', { ...details, createdByPartnerId: 'partner-b' })).status).toBe(400);
+    expect(stored).toBeNull();
+    const created = await send('', details);
+    expect(created.status).toBe(201);
+    expect(stored).toMatchObject({ createdByPartnerId: 'partner-a', phoneVerified: true });
+    expect(stored).not.toHaveProperty('enrollmentStaffId');
+    expect(await (await send('', details)).json()).toEqual(await created.json());
   });
   it('propagates resend cooldowns with Retry-After', async () => {
     otp.request.mockRejectedValueOnce(new OtpRateLimitException(45));

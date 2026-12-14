@@ -7,12 +7,14 @@ import { validateEnvironment } from './prescription.config.js';
 
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { AdminModule } from './modules/admin/admin.module.js';
 
 import { AuthModule } from './modules/auth/auth.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { AiModule } from './modules/ai/ai.module.js';
 import { StaffAuthModule } from './modules/staff/staff-auth.module.js';
+import { MidasCustomersModule } from './modules/midas/customers/customers.module.js';
 import { MidasModule } from './modules/midas/midas.module.js';
 import {
   enableLocalGuardProbes,
@@ -39,11 +41,13 @@ import {
     }),
 
     IdentityModule,
+    AdminModule,
     AuthModule,
     HealthModule,
     AiModule,
     StaffAuthModule,
     MidasModule,
+    MidasCustomersModule,
     ConditionalModule.registerWhen(LocalGuardProbeModule, enableLocalGuardProbes),
   ],
 

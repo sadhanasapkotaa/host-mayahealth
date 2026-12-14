@@ -65,6 +65,9 @@ export class Member {
   @Prop({ type: Date })
   allergiesConfirmedAt?: Date;
 
+  @Prop({ immutable: true })
+  createdByPartnerId?: string;
+
   @Prop()
   enrollmentPharmacyId?: string;
 

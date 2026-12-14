@@ -283,6 +283,9 @@ export default function AuthForm({ initialMode = "login" }: { initialMode?: Mode
             )}
             {mode === "login" ? (
               <div className="flex flex-col gap-3 text-sm">
+                <Link href="/admin" className="text-center underline">
+                  <LocalizedValue value="common:org_admin_login" />
+                </Link>
                 {(["register"] as const).map((next) => (
                   <button
                     key={next}

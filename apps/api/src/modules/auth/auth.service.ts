@@ -12,7 +12,8 @@ import { generateMayaId } from '../identity/mayaid.util.js';
 import { maskPhone, normalizePhone } from '../../common/phone.util.js';
 import type { OtpPurpose } from '@mayahealth/types/customer';
 import { RefreshTokenService } from '../auth/refresh-token.service.js';
-import { LOCAL_CUSTOMER_MAYA_ID } from '../../otp.config.js';
+import { OrganizationsService } from '../organizations/organizations.service.js';
+import { LOCAL_CUSTOMER_MAYA_ID, localOrganizationCustomers } from '../../otp.config.js';
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -26,6 +27,7 @@ export class AuthService implements OnModuleInit {
     private readonly refreshTokenService: RefreshTokenService,
 
     private readonly rewardsService: RewardsService,
+    private readonly organizations?: OrganizationsService,
   ) {}
 
   async onModuleInit() {
@@ -89,7 +91,8 @@ export class AuthService implements OnModuleInit {
       phone_number: verified.phone,
     });
     if (member && testLogin) {
-      if (member.mayaId !== LOCAL_CUSTOMER_MAYA_ID || !this.eligible(member))
+      const fixture = localOrganizationCustomers.find(user => user.phone === verified.phone);
+      if (member.mayaId !== (fixture?.mayaId ?? LOCAL_CUSTOMER_MAYA_ID) || !this.eligible(member))
         throw new UnauthorizedException(
           'Unable to continue with this account.',
         );
@@ -167,7 +170,7 @@ export class AuthService implements OnModuleInit {
     return {
       accessToken,
       refreshToken: refreshToken.token,
-      member: memberProfile(member),
+      member: { ...memberProfile(member), organizations: await this.organizations?.forMember(String(member._id)) ?? [] },
     };
   }
 

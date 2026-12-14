@@ -28,7 +28,7 @@ import {
   EnrollmentOtpRequestDto,
   EnrollmentOtpVerifyDto,
 } from './enrollment-otp.dto.js';
-import { OtpRateLimitException } from '../auth/otp.service.js';
+import { withEnrollmentRetryAfter } from './enrollment-http.js';
 import { CreateFamilyMemberDto } from './create-family-member.dto.js';
 
 interface AuthenticatedRequest extends Request {
@@ -54,18 +54,6 @@ export class MembersController {
     private readonly memberCard: MemberCardService,
   ) {}
 
-  private async retryAfter<T>(response: Response, work: () => Promise<T>) {
-    try {
-      return await work();
-    } catch (error) {
-      if (error instanceof OtpRateLimitException)
-        response.setHeader(
-          'Retry-After',
-          String((error.getResponse() as { retryAfter: number }).retryAfter),
-        );
-      throw error;
-    }
-  }
   @UseGuards(StaffJwtGuard)
   @HttpCode(200)
   @Post('enrollment/otp/request')
@@ -74,7 +62,7 @@ export class MembersController {
     @Body() body: EnrollmentOtpRequestDto,
     @Res({ passthrough: true }) response: Response,
   ) {
-    return this.retryAfter(response, () =>
+    return withEnrollmentRetryAfter(response, () =>
       this.enrollment.request(
         request.user,
         body,
@@ -90,7 +78,7 @@ export class MembersController {
     @Body() body: EnrollmentOtpVerifyDto,
     @Res({ passthrough: true }) response: Response,
   ) {
-    return this.retryAfter(response, () =>
+    return withEnrollmentRetryAfter(response, () =>
       this.enrollment.verify(
         request.user,
         body,

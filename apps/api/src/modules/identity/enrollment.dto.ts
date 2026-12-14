@@ -21,12 +21,15 @@ export class EnrollmentVitalsDto {
   @IsOptional() @IsNumber() @Min(0.01) @Max(100) spo2?: number;
 }
 
-export class EnrollmentDto {
+export class VerifiedEnrollmentDto {
   @IsString() @MinLength(1) @MaxLength(2048) verificationProof: string;
   @IsUUID() requestId: string;
   @IsString() @MinLength(1) @MaxLength(120) fullName: string;
   @IsString() @MaxLength(20) phone: string;
   @Equals(true) consentAccepted: boolean;
+}
+
+export class EnrollmentDto extends VerifiedEnrollmentDto {
   @ValidateNested()
   @Type(() => EnrollmentVitalsDto)
   vitals: EnrollmentVitalsDto;

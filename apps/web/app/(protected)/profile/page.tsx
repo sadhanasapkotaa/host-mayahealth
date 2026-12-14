@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api/client";
 import { getMember, updateStoredMember } from "@/lib/auth/session";
 import { VitalsPanel } from "@/components/vitals-panel";
+import { OrganizationRosters } from "@/components/organization-rosters";
 import type { Member } from "@/types";
 
 const BLOOD_GROUPS = [
@@ -198,6 +199,11 @@ export default function ProfilePage() {
 
   return (
     <>
+      <section className="panel mb-4 max-w-2xl p-5"><h2 className="text-xl font-semibold">{localize("common:organizations")}</h2>
+        {member?.organizations?.map(org => <p key={org.id}>{org.name}</p>)}
+        {!loading && !error && !member?.organizations?.length && <p>{localize("common:org_none")}</p>}
+      </section>
+      <OrganizationRosters />
       <form onSubmit={submit} className="panel max-w-2xl p-6 sm:p-8">
         <div className="flex flex-col gap-6">
           {error ? (

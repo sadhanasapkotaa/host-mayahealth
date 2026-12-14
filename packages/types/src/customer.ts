@@ -1,4 +1,9 @@
+export type OrganizationSummary = { id: string; name: string };
+export type MemberOrganization = OrganizationSummary & { joinedAt: string };
+export type OrganizationRosterEntry = { id: string; mayaId: string; name: string; joinedAt: string };
+
 export type Member = {
+  organizations?: MemberOrganization[];
   memberId?: string;
   mayaId: string;
   fullName: string;

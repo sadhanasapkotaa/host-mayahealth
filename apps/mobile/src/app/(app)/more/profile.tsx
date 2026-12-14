@@ -69,6 +69,11 @@ export default function ProfileScreen() {
         />
       )}
       <View style={s.card}>
+        <SectionHeading>{"common:organizations"}</SectionHeading>
+        {profile.data?.organizations?.map(org => <Text key={org.id} style={s.label}>{org.name}</Text>)}
+        {profile.data && !profile.data.organizations?.length && <Text style={s.muted}>{"common:org_none"}</Text>}
+      </View>
+      <View style={s.card}>
         <SectionHeading>{"common:personal_details"}</SectionHeading>
         <Text style={s.muted}>{profile.data?.mayaId}</Text>
         <Input

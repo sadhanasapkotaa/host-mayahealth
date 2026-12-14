@@ -24,8 +24,11 @@ import { OTP_CHANNEL } from './otp-channel.js';
 import { SparrowSmsService } from './sparrow-sms.service.js';
 import { SparrowOtpChannel } from './sparrow-otp.channel.js';
 
+import { OrganizationsModule } from '../organizations/organizations.module.js';
+
 @Module({
   imports: [
+    OrganizationsModule,
     RewardsModule,
     ConfigModule,
 

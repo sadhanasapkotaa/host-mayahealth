@@ -20,6 +20,7 @@
     "start:prod": "node dist/server.js",
     "seed:local-pharmacist": "node --loader ts-node/esm scripts/seed-local-pharmacist.ts",
     "seed:local-customer": "node --loader ts-node/esm scripts/seed-local-customer.ts",
+    "seed:local-organizations": "node --loader ts-node/esm scripts/seed-local-organizations.ts",
     "lint": "oxlint src/ test/",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",

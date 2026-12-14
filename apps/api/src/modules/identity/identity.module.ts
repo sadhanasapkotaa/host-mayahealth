@@ -13,8 +13,11 @@ import { MembersController } from './members.controller.js';
 import { MembersService } from './members.service.js';
 import { MemberCardService } from './member-card.service.js';
 import { RewardsModule } from '../rewards/reward.module.js';
+import { OrganizationsModule } from '../organizations/organizations.module.js';
+
 @Module({
   imports: [
+    OrganizationsModule,
     AuthModule,
     PassportModule.register({
       defaultStrategy: 'jwt',
@@ -42,6 +45,11 @@ import { RewardsModule } from '../rewards/reward.module.js';
     FamilyService,
   ],
 
-  exports: [MongooseModule, MembersService, VitalsService],
+  exports: [
+    MongooseModule,
+    MembersService,
+    VitalsService,
+    EnrollmentVerificationService,
+  ],
 })
 export class IdentityModule {}

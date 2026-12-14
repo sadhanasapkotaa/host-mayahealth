@@ -163,6 +163,7 @@ describe('enrollment verification', () => {
     const config: Record<string, unknown> = {
       USE_SMS: useSms,
       LOCAL_ENROLLMENT_PHONE: input.phone,
+      LOCAL_CUSTOMER_PHONE: '9800000001',
       OTP_HMAC_SECRET: Buffer.alloc(32, 1).toString('base64'),
     };
     const service = new EnrollmentVerificationService(
@@ -175,6 +176,26 @@ describe('enrollment verification', () => {
     );
     return { service, otp, members };
   }
+  it('uses the self-registration fixture for local partner enrollment and sign-in', async () => {
+    const partner = { partnerId: 'partner-a' };
+    const customer = { ...input, phone: '9800000001' };
+    const { service, otp } = setupProof(false);
+    await expect(service.request(partner, input, 'ip')).rejects.toThrow(UnauthorizedException);
+    await service.request(partner, customer, 'ip');
+    otp.verify.mockResolvedValue({
+      phone: customer.phone, verifiedVia: 'test', consentAcceptedAt: new Date(),
+    });
+    const { verificationProof } = await service.verify(partner, { ...customer, otp: '999999' }, 'ip');
+    const proof = service.assert(verificationProof, partner, customer.phone, customer.requestId);
+    expect(proof.testEnrollment).toBe(true);
+    expect(() => setupProof(true).service.assert(verificationProof, partner, customer.phone, customer.requestId))
+      .toThrow(UnauthorizedException);
+    const members = setup();
+    members.verification.assert.mockReturnValue(proof);
+    const created = await members.service.enroll(partner, { ...customer, verificationProof });
+    expect(created).toMatchObject({ mayaId: 'MAYA-LOCAL-CUSTOMER', phoneVerified: false });
+    expect(members.model.create.mock.calls[0][0]).toMatchObject({ createdByPartnerId: partner.partnerId });
+  });
   it('limits test enrollment to the local pharmacist and rejects its proof in SMS mode', async () => {
     const { service, otp } = setupProof(false);
     const localActor = { staffId: 'pharmacist01', pharmacyId: 'city-care-01' };

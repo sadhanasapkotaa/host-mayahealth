@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import type { OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { localOrganizationCustomers } from '../../otp.config.js';
 import { InjectModel } from '@nestjs/mongoose';
 import {
   createHmac,
@@ -124,12 +125,11 @@ export class OtpService implements OnModuleInit {
     return hmac.update(JSON.stringify([phone, generation, salt, otp])).digest();
   }
 
-  private testPhone(purpose: RequestCode['purpose']) {
-    return this.config.getOrThrow<string>(
-      purpose === 'enrollment'
-        ? 'LOCAL_ENROLLMENT_PHONE'
-        : 'LOCAL_CUSTOMER_PHONE',
-    );
+  private isTestPhone(phone: string, purpose: RequestCode['purpose']) {
+    if (purpose === 'login' && localOrganizationCustomers.some(user => user.phone === phone)) return true;
+    return phone === this.config.getOrThrow<string>('LOCAL_CUSTOMER_PHONE') ||
+      (purpose === 'enrollment' &&
+        phone === this.config.getOrThrow<string>('LOCAL_ENROLLMENT_PHONE'));
   }
 
   private async reserveIp(ip: string, verification = false) {
@@ -300,7 +300,7 @@ export class OtpService implements OnModuleInit {
       : 'A verification code has been requested.';
     if (
       !eligible ||
-      (!this.useSms && phone !== this.testPhone(input.purpose))
+      (!this.useSms && !this.isTestPhone(phone, input.purpose))
     ) {
       // Preserve budgets and a neutral response without spending SMS on ineligible identities.
       try {
@@ -411,7 +411,7 @@ export class OtpService implements OnModuleInit {
       const expected = Buffer.from(challenge.digest, 'hex');
       const actual = this.digest(phone, generation, challenge.salt, input.otp);
       const matches =
-        (this.useSms || phone === this.testPhone(input.purpose)) &&
+        (this.useSms || this.isTestPhone(phone, input.purpose)) &&
         expected.length === actual.length &&
         timingSafeEqual(expected, actual);
       const attempts = challenge.attempts + 1;
