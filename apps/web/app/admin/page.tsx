@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { OrganizationSummary } from "@mayahealth/types/customer";
 import { useLanguage } from "@/components/language/language-provider";
 import { apiUrl } from "@/lib/api/url";
+import { CampaignEditor } from "@/components/campaign-editor";
+import type { CampaignEditorRow } from "@mayahealth/types/campaign";
 
 type StaffSession = {
   accessToken: string;
@@ -39,6 +41,7 @@ export default function AdminDashboard() {
   const [directory, setDirectory] = useState<OrganizationSummary[]>([]);
   const [busy, setBusy] = useState(true);
   const restoring = useRef(false);
+  const [campaigns, setCampaigns] = useState<CampaignEditorRow[] | null>(null);
   const [error, setError] = useState("");
 
   function remember(next: StaffSession | null) {
@@ -46,12 +49,16 @@ export default function AdminDashboard() {
     else {
       sessionStorage.removeItem(key);
       setDirectory([]);
+      setCampaigns(null);
     }
     setSession(next);
   }
 
-  async function authorized(current: StaffSession, body?: object) {
-    const path = "/admin/organizations";
+  async function authorized(
+    current: StaffSession,
+    body?: object,
+    path = "/admin/organizations",
+  ) {
     const response = await request(path, current.accessToken, body);
     if (response.status !== 401) return response;
     const refreshed = await request("/staff-auth/refresh", undefined, {
@@ -227,6 +234,34 @@ export default function AdminDashboard() {
             <p>{t("common:org_empty")}</p>
           )}
         </section>
+      )}
+      {session && (
+        <button
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              setCampaigns(
+                await read<CampaignEditorRow[]>(
+                  await authorized(session, undefined, "/admin/campaigns"),
+                ),
+              );
+            })
+          }
+        >
+          {campaigns ? "Reload campaigns" : "Manage campaigns"}
+        </button>
+      )}
+      {session && campaigns && (
+        <CampaignEditor
+          rows={campaigns}
+          setRows={setCampaigns}
+          busy={busy}
+          run={run}
+          organizations={directory}
+          call={async <T,>(path: string, body?: object) =>
+            read<T>(await authorized(session, body, "/admin/campaigns" + path))
+          }
+        />
       )}
     </main>
   );

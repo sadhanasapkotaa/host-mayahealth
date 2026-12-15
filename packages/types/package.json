@@ -6,6 +6,7 @@
   "exports": {
     ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
     "./customer": { "types": "./dist/customer.d.ts", "default": "./dist/customer.js" },
+    "./campaign": { "types": "./dist/campaign.d.ts", "default": "./dist/campaign.js" },
     "./phone": { "types": "./dist/phone.d.ts", "default": "./dist/phone.js" },
     "./pharmacist": { "types": "./dist/pharmacist.d.ts", "default": "./dist/pharmacist.js" },
     "./family": { "types": "./dist/family.d.ts", "default": "./dist/family.js" },

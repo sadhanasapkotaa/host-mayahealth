@@ -1,4 +1,9 @@
 {
+  "voucher_offer": "Voucher offer",
+  "voucher_membership": "Active organization membership required",
+  "voucher_pharmacies": "Participating pharmacies",
+  "voucher_uses": "Uses per member",
+  "voucher_unlimited": "Unlimited",
   "organizations": "Organizations",
   "org_none": "No organization memberships",
   "org_admin_login": "Staff admin sign-in",

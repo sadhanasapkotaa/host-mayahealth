@@ -8,7 +8,7 @@ import "./pharmacy.css";
 
 const sections = [
   { name: "Pharmacy services", paths: ["/services", "/upload-prescription", "/order-on-whatsapp", "/refill-reminders", "/track-order"] },
-  { name: "Health checks", paths: ["/free-health-checks", "/book-a-health-check", ...[...pageByPath.keys()].filter(key => key.startsWith("/free-health-checks/"))] },
+  { name: "Vital checks", paths: ["/free-health-checks", "/book-a-health-check", ...[...pageByPath.keys()].filter(key => key.startsWith("/free-health-checks/"))] },
   { name: "Your pharmacy", paths: ["/stores", "/stores/maitidevi", "/stores/kamal-pokhari", "/about", "/careers", "/pricing-promise"] },
   { name: "Membership & help", paths: ["/maya-id", "/maya-points", "/help", "/faqs", "/contact", "/consent-and-data", "/privacy", "/terms"] },
 ];

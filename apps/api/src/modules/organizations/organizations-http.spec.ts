@@ -45,6 +45,7 @@ suite('staff organization directory and member-managed rosters', () => {
           load: [
             () => ({
               USE_SMS: false,
+              CAMPAIGN_PUBLISHER_STAFF_IDS: 'org-admin-a',
               LOCAL_TEST_OTP: otp,
               LOCAL_CUSTOMER_PHONE: '9800000001',
               LOCAL_ENROLLMENT_PHONE: '9800000002',
@@ -163,17 +164,132 @@ suite('staff organization directory and member-managed rosters', () => {
       (await http.get('/members/me').set(auth(outsider)).expect(200)).body
         .organizations,
     ).toEqual([]);
+    const campaigns = '/admin/campaigns';
+    const input = {
+      title: { en: 'Member offer', ne: 'सदस्य अफर' },
+      terms: { en: 'Terms', ne: 'सर्तहरू' },
+      display: { from: '2020-01-01', through: '2099-12-31' },
+      earning: { from: '2027-01-01', through: '2099-12-31' },
+      visibility: { mayaIds: [], organizationIds: [a.id, b.id] },
+      priority: 1,
+      pharmacyIds: [],
+      rule: { kind: 'multiplier', factor: 2 },
+    };
+    await http.get(campaigns).set(auth(adminB)).expect(403);
+    const draft = (
+      await http.post(campaigns).set(auth(adminA)).send({ input }).expect(201)
+    ).body;
+    const action = (name: string, body: object) =>
+      http
+        .post(campaigns + '/' + draft.id + '/' + name)
+        .set(auth(adminA))
+        .send(body);
+    const offers = (token: string) =>
+      http.get('/members/me/offers').set(auth(token)).expect(200);
+    expect((await offers(member)).body).toEqual([]);
+    expect(
+      (
+        await action('preview', {
+          version: 1,
+          eligiblePaisa: 15000,
+          paidPaisa: 15000,
+        }).expect(201)
+      ).body,
+    ).toEqual({ eligible: 1, visible: 1, samplePoints: 3 });
+    await action('publish', { version: 1 }).expect(201);
+    expect((await offers(member)).body).toHaveLength(1);
+    expect((await offers(outsider)).body).toEqual([]);
+    await action('draft', {
+      version: 2,
+      input: { ...input, visibility: { mayaIds: [], organizationIds: [a.id] } },
+    }).expect(201);
+    await action('publish', { version: 3 }).expect(201);
     const roster = (await http.get(pathA).set(auth(managerA)).expect(200)).body;
     expect(roster).toHaveLength(1);
     const removal = pathA + '/' + roster[0].id;
     await http.delete(removal).set(auth(managerB)).expect(404);
     await http.delete(removal).set(auth(managerA)).expect(204);
+    expect((await offers(member)).body).toEqual([]);
     expect((await profile()).body.organizations).toEqual([
       { ...b, joinedAt: expect.any(String) },
     ]);
     await http.post(pathA).set(auth(managerA)).send(target).expect(204);
     await http.delete(removal).set(auth(managerA)).expect(204);
     expect((await profile()).body.organizations).toHaveLength(2);
+    await action('pause', { version: 4 }).expect(201);
+    expect((await offers(member)).body).toEqual([]);
+    const voucherInput = {
+      ...input,
+      rule: {
+        kind: 'voucher',
+        earnRegularPoints: false,
+        vouchers: [
+          {
+            id: randomUUID(),
+            code: ' free50 ',
+            maxUsesPerMember: 2,
+            organizationScope: 'selected',
+            organizationIds: [a.id],
+            pharmacyIds: ['local-pharmacy-a'],
+            benefit: { kind: 'percent', percent: 50 },
+          },
+        ],
+      },
+    };
+    const createVoucher = async () =>
+      (
+        await http
+          .post(campaigns)
+          .set(auth(adminA))
+          .send({ input: voucherInput })
+          .expect(201)
+      ).body;
+    const voucherDraft = await createVoucher();
+    const voucherAction = (id: string, name: string, body: object) =>
+      http
+        .post(campaigns + '/' + id + '/' + name)
+        .set(auth(adminA))
+        .send(body);
+    const quote = {
+      version: 1,
+      mayaId: target.mayaId,
+      pharmacyId: 'local-pharmacy-a',
+      date: '2027-01-02',
+      voucherCode: 'free50',
+      eligiblePaisa: 10000,
+      paidPaisa: 10000,
+    };
+    expect(
+      (await voucherAction(voucherDraft.id, 'preview', quote).expect(201)).body
+        .checkout,
+    ).toMatchObject({
+      voucherEligible: true,
+      winner: 'voucher',
+      discountPaisa: 5000,
+      payablePaisa: 5000,
+      points: 0,
+    });
+    expect(
+      (
+        await voucherAction(voucherDraft.id, 'preview', {
+          ...quote,
+          pharmacyId: 'local-pharmacy-b',
+        }).expect(201)
+      ).body.checkout,
+    ).toMatchObject({ voucherEligible: false, winner: 'ordinary' });
+    await voucherAction(voucherDraft.id, 'publish', { version: 1 }).expect(201);
+    const visibleVoucher = (await offers(member)).body[0];
+    expect(visibleVoucher).toMatchObject({
+      voucherOffer: true,
+      voucherRestrictions: [
+        { maxUsesPerMember: 2, pharmacyIds: ['local-pharmacy-a'] },
+      ],
+    });
+    expect(JSON.stringify(visibleVoucher)).not.toContain('FREE50');
+    const duplicate = await createVoucher();
+    await voucherAction(duplicate.id, 'publish', { version: 1 }).expect(409);
+    await voucherAction(voucherDraft.id, 'pause', { version: 2 }).expect(201);
+    await voucherAction(duplicate.id, 'publish', { version: 1 }).expect(201);
     await db
       .collection('staff')
       .updateOne({ staffId: 'org-admin-a' }, { $set: { role: 'pharmacist' } });

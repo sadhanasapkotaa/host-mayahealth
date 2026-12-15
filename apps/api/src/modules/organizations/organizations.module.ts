@@ -15,6 +15,6 @@ import { OrganizationsController } from './organizations.controller.js';
   ],
   providers: [OrganizationsService],
   controllers: [OrganizationsController],
-  exports: [OrganizationsService],
+  exports: [OrganizationsService, MongooseModule],
 })
 export class OrganizationsModule {}

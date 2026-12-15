@@ -6,6 +6,13 @@ import { PortalPage, portalStyles as s } from "@/components/portal";
 import { LocalizedText as Text } from "@/components/localized-text";
 import { SettingsGroup } from "@/components/settings/settings-group";
 import { getRewards } from "@/services/health.service";
+import { api } from "@/lib/api/client";
+import { useLanguage } from "@/lib/language-context";
+import type { CampaignOffer } from "@mayahealth/types/campaign";
+const getOffers = (signal?: AbortSignal) =>
+  api
+    .get<CampaignOffer[]>("/members/me/offers", { signal })
+    .then((response) => response.data);
 import { useCustomerQuery } from "@/lib/customer-query";
 import { colors } from "@/constants/theme";
 import { fontFamilies } from "@mayahealth/theme";
@@ -94,13 +101,52 @@ function Row({
 export default function RewardsScreen() {
   const query = useCustomerQuery("rewards", getRewards);
   const rewards = query.data;
+  const offers = useCustomerQuery("offers", getOffers);
+  const { language } = useLanguage();
   return (
     <PortalPage
       title="common:maya_points"
       onBack={() => router.back()}
-      onRefresh={() => query.refetch()}
+      onRefresh={() => Promise.all([query.refetch(), offers.refetch()])}
     >
-      {query.isError && <Text style={s.error}>{"common:retry_error"}</Text>}
+      {(query.isError || offers.isError) && (
+        <Text style={s.error}>{"common:retry_error"}</Text>
+      )}
+      {!offers.isError &&
+        offers.data?.map((offer) => (
+          <View key={offer.id} style={s.card}>
+            <Text style={s.label}>{offer.title[language]}</Text>
+            <Text>{offer.terms[language]}</Text>
+            {offer.voucherOffer && <Text>{"common:voucher_offer"}</Text>}
+            {offer.voucherRestrictions?.map((scope, index) => (
+              <View key={index}>
+                {scope.requiresMembership && (
+                  <Text>
+                    {scope.organizationGroups
+                      .map((group) => group.join(" / "))
+                      .join(" + ") || "common:voucher_membership"}
+                  </Text>
+                )}
+                {scope.pharmacyIds.length > 0 && (
+                  <>
+                    <Text>{"common:voucher_pharmacies"}</Text>
+                    <Text>{scope.pharmacyIds.join(", ")}</Text>
+                  </>
+                )}
+                <Text>{"common:voucher_uses"}</Text>
+                <Text>
+                  {scope.maxUsesPerMember ?? "common:voucher_unlimited"}
+                </Text>
+              </View>
+            ))}
+            <Text>
+              {offer.earning.from} – {offer.earning.through}
+            </Text>
+            {offer.pharmacyIds.length > 0 && (
+              <Text>{offer.pharmacyIds.join(", ")}</Text>
+            )}
+          </View>
+        ))}
       {rewards ? (
         <>
           <View style={styles.hero}>
@@ -109,7 +155,9 @@ export default function RewardsScreen() {
                 <Text style={styles.heroEyebrow}>
                   {"common:points_available"}
                 </Text>
-                <Text style={styles.heroValue}>{String(rewards.available)}</Text>
+                <Text style={styles.heroValue}>
+                  {String(rewards.available)}
+                </Text>
               </View>
               <View style={styles.heroMark}>
                 <Ionicons name="sparkles" size={28} color={colors.accent} />
@@ -206,7 +254,9 @@ export default function RewardsScreen() {
                 return (
                   <Row
                     key={activity._id}
-                    icon={gained ? "add-circle-outline" : "remove-circle-outline"}
+                    icon={
+                      gained ? "add-circle-outline" : "remove-circle-outline"
+                    }
                     tone={gained ? "positive" : "negative"}
                     title={activity.title}
                     subtitle={details}

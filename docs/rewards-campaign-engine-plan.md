@@ -10,7 +10,7 @@
 | Wallet | `rewards.service.ts`, `reward.schema.ts`, and `wallet-summary.ts` already support unique award references, expiry and history. Profile and Health Check awards use transactional policy checks. Legacy purchases bypass those gates. | Extend the same ledger. Preserve existing purchase precision, expiry behavior, and existing scoped award rules. |
 | Clients | Customer web and mobile have profile and rewards screens. Shared customer contracts live in `packages/types/src/customer.ts`, with English and Nepali catalogs in `packages/i18n`. | Extend these surfaces. Add an offers read endpoint so the existing wallet remains usable independently. |
 
-Phases 0 and 1 are implemented. The campaign, voucher and link-attribution phases below remain proposed.
+Phases 0 through 2B are implemented. Campaign point issuance, checkout settlement, voucher redemption and link attribution follow in later phases.
 
 ## Phase 0 — Staff admin dashboard, organization directory and creation
 
@@ -48,12 +48,29 @@ Run `pnpm --filter api test --runInBand organizations-http.spec.ts` with `RUN_OR
 
 ## Phase 2 — Campaigns, audiences and visible offers
 
+Set the API's `CAMPAIGN_PUBLISHER_STAFF_IDS` to comma-separated active staff admin IDs (for example, `org-admin-a` locally). Open **Manage campaigns** at `/admin`. Save a draft before previewing or publishing. Preview counts use current memberships. The rewards screens load published offers via `GET /members/me/offers`. Purchase campaigns may specify participating pharmacy IDs or cover all pharmacies.
+
 - Add a small `campaigns` module with a campaign schema, validated DTOs, a pure rule evaluator and an audience service. Use typed predicates and discriminated rule types. Keep Mongo filters server-owned. Use existing Nest controller/service/schema/spec conventions and shared response types.
 - Store localized offer title/terms, status, revision, display window, earning window, visibility audience, earning audience, trigger, reward rule and priority. Begin with individual Maya IDs (resolved to member IDs), Maya join-date ranges, and active organization IDs. Add organization join-date ranges against the matching membership. Combine populated filter groups with AND and IDs within a group with OR. Deduplicate members who match multiple organizations.
 - Use inclusive start and exclusive end instants. Convert operator-entered Nepal calendar dates to UTC once when publishing. For an offer displayed “through June 30,” store the start of July 1 as the exclusive end. Visibility is evaluated at read time. Purchase eligibility uses the recorded purchase time and applicable membership interval. Record the campaign revision and qualifying facts at the earning decision.
 - Add authenticated `GET /members/me/offers`. Apply status, display dates and audience on the server. Show matching offers in each rewards screen. Support an advance announcement with a later earning start. An organization-exclusive campaign should default both audiences to that organization. Keep the option to show a public teaser with narrower earning terms.
 - Provide a permission-scoped campaign management surface for draft, preview, publish and pause. Preview counts eligible members and shows sample award math. Publishing freezes a revision. Pausing closes future earning and display. A later edit creates a new revision. Start with platform-managed campaigns and use the existing apps for small management views.
 - Acceptance: verify open/close boundaries, an A+B member seeing one offer, an outsider failing to retrieve a restricted offer, and correct visibility after removal or pause.
+
+## Phase 2B — Multiple spend bands and scoped voucher definitions
+
+The admin editor supports repeatable spend bands and vouchers. Save a draft, then preview with a sample Maya ID, pharmacy ID, Nepal date, amount and voucher code. The preview checks the earning date and membership and compares the draft with eligible published automatic offers. A sample date uses the end of that Nepal calendar day. The default voucher limit is one, with a positive integer or unlimited allowed. Codes remain reserved while their campaign is published. Pausing or replacing a revision releases its codes. Published customer offers expose localized terms and scope information. Checkout redemption and counting committed uses follow in Phase 5.
+
+Phase 2 supports one fixed grant, one positive integer multiplier (including 2×, 3×, 5× and 10×), or one inclusive spend band per campaign. It supports separate visibility and earning audiences and a pharmacy list for purchase offers. Phase 2B extends the editor, validated API contract, frozen revisions, member-facing terms and preview.
+
+- Allow multiple spend bands in one campaign. Enter inclusive endpoints in NPR, store integer paisa and reject overlaps. For “5 points from 200 to 300, then 10 from 300 to 500,” propose assigning NPR 300 to the second band. The editor should show NPR 200.00–299.99 → 5 points and NPR 300.00–500.00 → 10 points. Preview NPR 199.99, 200, 299.99, 300, 500 and 500.01. Gaps keep the base award. New revisions award the exact band total. Preserve the original calculation and inclusive endpoints of previously published revisions.
+- Allow multiple named voucher definitions within a campaign revision. Each code selects one configured benefit. Examples are `FREE50` for 50% off eligible spend, `500OFF` for up to NPR 500 off eligible spend, and `2XPOINTS` for a fixed 200-point bonus on a qualifying checkout. A true 2× benefit multiplies the base points. The code's spelling never determines the calculation. Normalize codes consistently and reject ambiguous active codes.
+- Set the organization and pharmacy scopes independently on each voucher. Default to the campaign's earning audience and participating pharmacies. A voucher may narrow either dimension. Both dimensions must match, and multiple IDs within one dimension match any listed ID. Support selected organizations at selected pharmacies, selected organizations at all pharmacies, all organizations at selected pharmacies, and all organizations at all pharmacies. Distinguish “any active organization membership” from “all members including unaffiliated members.” An unrestricted voucher still respects its parent campaign's limits and earning dates.
+- Preview with an example member, pharmacy, date, bill and code. Show whether the voucher qualifies, the discount in NPR, the resulting payable amount and the points separately. Display restrictions and offer dates in both customer languages. Use integer paisa, round percentage discounts once to the nearest paisa, and cap discounts at the remaining eligible charge. Enforce one voucher per transaction. Use the selection and usage rules below.
+
+**Regular points on voucher purchases.** Give each voucher campaign an “Earn regular purchase points with this voucher” switch, off by default. Freeze it with the published revision. A winning discount voucher grants its discount in either position. A winning fixed-point voucher grants its configured points in either position. For a purchase normally worth 3 points, a 200-point voucher awards 200 with the switch off and 203 with it on. Preview the ordinary points, voucher benefit and total separately.
+
+**Checkout prompt.** Offer an optional code field and **APPLY VOUCHER** button only when a voucher campaign can apply to this checkout. The button checks eligibility and recalculates the quote. Only a winning voucher on a completed transaction counts as used. Automatic multiplier and band campaigns require no code or prompt.
 
 ## Phase 3A — Auditable wallet, checkout holds and returns
 
@@ -89,19 +106,81 @@ Example: order A earns 100 points and order B spends 80 of them. A full return o
 
 ## Phase 4 — Purchase multipliers and spend bands
 
+Settle the published Phase 2B band schedule on both purchase paths. Evaluate customer-paid spend after applicable discounts, select one matching band, and persist its thresholds, award and revision for retries and partial returns.
+
 - Introduce one purchase award calculation and settlement service used by both direct purchase and visit completion. Inputs include stable purchase ID, member, recorded time, original eligible bill and customer-paid amount. The server computes base, campaign increment and final total. Persist the decision and use it for the purchase record, API response, wallet entries and retries.
 - Proposed multiplier: multiply the existing base by a positive integer such as 2, 3, 5 or 10. A base of 2 at 5× earns 10 total, with 8 campaign-funded points. Proposed band: evaluate customer-paid spend in integer paisa. “NPR 100 to 200 earns 100 points” includes NPR 100.00 and 200.00. NPR 200.01 falls outside. Reject overlapping bands within one rule.
-- Make the fixed award meaning explicit in the editor. Recommended first release: a matching band sets the target **total** for the purchase, with the normal base as a floor. For a paid and eligible bill of NPR 150, the result is 100 total (1.5 base + 98.5 campaign). If “100 extra” is wanted, model it as a distinct bonus rule. Document rounding for campaign increments at hundredth-point precision and retain the existing fractional base. Show previews using the exact settlement calculation.
-- Default to one purchase promotion per purchase. Pick the eligible rule giving the highest total, then priority and stable campaign ID for ties. If campaign issuance is blocked by a cap or holdout, record the reason and pay base only. A member in two organizations receives one calculation. Keep the existing purchase reference for the base and use a second unique reference per purchase for the campaign increment. Store the winning revision and spend basis even when explaining a suppressed increment.
+- A new spend-band revision contributes exactly its configured points to the comparison. A 5-point band competes at 5 even when ordinary earning is 7; ordinary earning then wins. A 3× multiplier on that same bill competes at 21. Use the same comparison in preview and settlement.
+- Compare ordinary earning, every eligible band and multiplier, and the single checked voucher by total customer benefit. Break equal values by kind in descending order: voucher, multiplier, band, ordinary. Then use campaign priority and stable ID. A matching band pays its exact configured total only when it wins. Record the winner and actual points issued. Apply this same evaluator to preview and settlement.
 - Add a stable checkout idempotency key to the direct purchase flow and reuse the existing visit purchase ID. Stage this additively for older clients. Ensure retries use the original decision and purchase time, and cannot create another purchase or repeat medication updates for the same checkout key. Persist award decisions, purchase totals and ledger writes consistently using a transaction or a durable pending settlement with idempotent completion. Check actual stored totals on a retry of either endpoint.
 - Acceptance: test both purchase entry points, discounted and fractional bills, exact band boundaries, competing campaigns, concurrent cap exhaustion, partial failures and repeat checkout. With campaigns disabled, both paths must return their historical base amounts.
 
 ## Phase 5 — Voucher and link audiences
 
+Enforce the winning voucher's regular-points switch on both checkout paths. Record the switch value, voucher revision, ordinary points actually issued and voucher benefit on the order. Reuse that decision on retries and reverse only points actually issued on returns. Test both switch positions for discount and fixed-point vouchers, skipped and rejected codes, and automatic-only checkouts without a voucher prompt.
+
+Implement checkout redemption of the Phase 2B definitions on both purchase paths. Validate the authenticated member, active organization memberships, pharmacy from the staff session, campaign revision, dates and use limits on the server. Apply an accepted discount to the order and receipt or post the configured points benefit to the Phase 3 wallet. Persist code use, discount allocations and award references against the checkout ID. Failed or abandoned purchases release reservations. Completion retries consume one use and issue one benefit. Refund only the amount actually paid and reverse applicable earned points using the original revision. Cover all four organization/pharmacy scope combinations, unaffiliated members, discount caps, overlapping memberships, concurrent last-use attempts and partial returns in acceptance tests.
+
 - Add voucher definitions and a usage record containing voucher ID, member ID, accepted time, and purchase ID when used at checkout. Validate the code, active window, audience and use limits on the server. Commit accepted use consistently with the qualifying action. Support two explicit filters: “has previously used voucher V” and “used V on this purchase.” An entered or rejected code does not qualify. Voucher-triggered point grants reuse the Phase 3 entitlement path.
 - Issue a campaign URL with an opaque server-mapped token. Route the same link to a web landing page or mobile deep link. Resolve the token server-side, carry a short-lived claim through login for anonymous arrivals, and bind it once to the authenticated member. Store campaign/link ID, channel and claim time. Parameters such as UTM tags may describe traffic. Membership, reward amount and campaign entitlement come from server records.
 - Let an operator target members with an accepted link claim in a specified window or configure a once-per-member claim grant. Define whether links are shareable campaign links or individually issued invitations. A shareable link proves possession only. Membership-restricted campaigns still check the roster. Do not issue points from unauthenticated page views or link previews.
 - Acceptance: verify app/web handoff through login, account switching, expired tokens, repeated clicks, forwarded organization links, concurrent voucher use and replayed checkout. Verify a confirmed voucher or link claim can drive both a filtered grant and offer visibility.
+
+## Checkout implementation contract for Phases 2B through 5
+
+### Phase 2B — Authoring and shared calculation
+
+Extend `packages/types/src/campaign.ts` and the existing publisher editor in `apps/web/components/campaign-editor.tsx`. Keep the existing admin guard, audience resolver, publish/preview/pause routes and immutable published revision in `apps/api/src/modules/campaigns/`. Give each voucher a stable ID across revisions. Add a positive integer `maxUsesPerMember` with default 1; an explicit unlimited option may be represented by null. An omitted field always means 1. Show the limit and regular-points toggle in draft preview and published terms. Editing a limit or renaming a code preserves previous uses of its voucher ID. Lowering a limit below an existing count prevents further uses. Keep the single-band reader for historical revisions.
+
+Add a pure `selectPurchaseBenefit` function beside `campaign-policy.ts`. The existing `samplePoints` previews a single rule and uses a base floor for legacy bands. Extend the evaluator for new revisions and call it from both preview and checkout. Build independent candidates from the same bill after ordinary discounts, before any competing promotion. For each candidate calculate its own payable amount and its own **total** points. A losing discount must never reduce the spend used by a winning band. Filter by actual eligibility, windows, organization membership interval, recorded pharmacy, budget, and available voucher uses before ranking. Apply no losing reward.
+
+**Proposed comparison for cash versus points.** Use the wallet's stated value of NPR 1 per point. Compare voucher discount plus the value of all points that candidate would issue. Display discount and points separately on the receipt. Example: a NPR 40 discount with regular points off loses to 50 points. At NPR 50 versus 50 points the voucher wins the tie. Version this conversion with the decision. Use exact decimal or scaled integer arithmetic sufficient for the existing fractional purchase precision; round discounts to paisa and new point awards only at the defined award boundary. The following pseudocode assumes the two amounts have already been converted into identical exact value units.
+
+```ts
+const tieRank = { ordinary: 0, band: 1, multiplier: 2, voucher: 3 };
+function compare(a, b) {
+  return compareExact(b.totalValue, a.totalValue)
+    || tieRank[b.kind] - tieRank[a.kind]
+    || b.priority - a.priority
+    || compareStableIds(a.id, b.id);
+}
+const winner = eligibleCandidates.sort(compare)[0]; // ordinary is always present
+const voucherToConsume = winner.kind === "voucher" ? winner.voucherId : null;
+```
+
+A multiplier's total is base × factor. A band's total is its configured points. For a fixed points voucher, total points equal voucher points plus base only when its regular-points switch is on. A discount voucher awards the discount and either zero or the ordinary points under that switch. For a multiplier voucher, define the voucher bonus as base × (factor − 1) and show its total explicitly with the switch on or off before publishing. Neither switch position changes another candidate's total.
+
+### Phase 3A and 3B — Wallet and usage records
+
+Use the Phase 3A wallet service for the winning award, and its compensating entries for returns. A checked voucher is neither a point hold nor a wallet entry. Phase 3B audience grant runs stay separate from checkout usage. Add a voucher redemption collection in the proposed `vouchers` module with a unique index on canonical purchase ID (one voucher per purchase), plus an index on voucher ID and member ID. Keep a counter with a unique compound key on voucher ID and member ID for concurrency. Persist historical uses regardless of later campaign edits. Count only committed redemptions toward voucher-use audiences.
+
+### Phase 4 — Automatic settlement
+
+Both `POST /health/purchases` and `POST /health/visits` enter via `apps/api/src/modules/health/health.controller.ts`. Their services currently calculate and persist points separately. Introduce one purchase settlement service for both. Reuse the stable visit purchase ID and extend direct purchase requests with the Phase 4 checkout key. Bind the key to member, pharmacy, cart and selected code. Return the original result on a matching completed retry, and reject reuse with a different payload. Persist winning kind, campaign/revision, pricing basis, component points, discount, winning voucher ID if any, and comparison-policy version. Feed the stored result to the purchase record, wallet and receipt. First ship this path with the ordinary, band and multiplier candidates.
+
+### Phase 5 — Checking a code and committing a sale
+
+1. Add a staff-authenticated quote endpoint such as `POST /health/checkout/quote`. Request a member, cart or checkout reference and one optional scalar `voucherCode`. Reject arrays and multiple-code payloads. Take the pharmacy from the authenticated staff session. Reuse the same server-side pricing inputs and validation as settlement. One request can evaluate all automatic candidates and at most one voucher. Normalize and resolve the code against a published revision on the server.
+2. In `apps/pharmacist-mobile/src/app/(app)/purchase.tsx`, wire **APPLY VOUCHER** to quote only. A new code replaces the previous candidate. Clear stale quote state immediately on edit, removal, member or cart change. Ignore out-of-order responses. Return separate fields for code eligibility, winner, discount, total points, payable amount and remaining uses. Distinguish an invalid code, an eligible code beaten by a better offer, and a voucher currently winning. Example message: “The spend-band offer earns 100 points. Your voucher is still available.” Never consume, reserve, issue points or complete a purchase on this button.
+3. Pass the single code and accepted quote fingerprint through `health/dto/create-purchase.dto.ts` and the shared visit contract in `packages/types/src/visit.js` and `visit.d.ts`. Extend the existing purchase and visit response types. On confirmation, revalidate prices, membership, availability and campaign revision. If the payable amount, benefit or winner changes, return a refreshed quote for confirmation before taking payment or consuming a use.
+4. Within a MongoDB transaction, recover a previously committed result by purchase ID first. If the voucher wins, conditionally increment its member counter while below the published limit, insert one redemption, and commit the order decision and wallet effects together. Initialize missing counters safely under the unique index. Retry write conflicts with fresh reads. If another checkout takes the last use, re-quote; never settle the stale winner. For external payment, use a durable checkout state and idempotent confirmation event; any reservation starts only during payment and releases on cancellation. Completed retries must not increment twice.
+5. Store no redemption when ordinary points, a band or a multiplier wins. The code remains usable on another eligible purchase, subject to its normal dates and limits. For completed returns, proposed default: retain the historical use, refund actual tender and reverse earned points per Phase 3A. Any future reinstatement policy needs a separate audited usage adjustment.
+6. Keep orchestration one-way: health checkout calls campaign evaluation, voucher usage and wallet posting. Campaign evaluation reads organization memberships and frozen rules. The voucher usage service accepts the settlement transaction/session. Neither campaigns nor rewards should import the health checkout module.
+
+### Acceptance cases for both checkout paths
+
+| Setup | Expected result |
+| --- | --- |
+| Base 5, 10× offer, checked 10-point voucher with regular points off | 50 points from multiplier. Zero voucher uses. |
+| Same checkout plus a matching 100-point band | 100 points from band. Voucher can win a later purchase. |
+| Ordinary 5, band 10, multiplier 2× and fixed voucher 10, regular points off | Voucher wins at 10 and consumes one use only on completion. Removing the code makes the multiplier win over the band. |
+| Only ordinary 7 and matching band 5 | Ordinary wins at 7. |
+| Apply code A, replace with B, remove B, then cancel | Every quote is read-only. Neither code is consumed. |
+| One-use voucher checked at two tills for one member | Both quotes may show eligibility. At most one completed order consumes it. The other receives an updated quote. A different eligible member has their own allowance. |
+| Limit 2, completed order retried, campaign edited, third distinct redemption attempted | Two distinct winning purchases succeed. A replay adds zero uses. The third redemption is unavailable even after the edit. |
+| Wrong pharmacy, ended membership, paused revision or expired code | Voucher cannot win; show the reason and available automatic benefit. |
+
+Run evaluator boundary and tie cases as unit tests, then replica-set integration tests for concurrent redemption, rollback, replay and returns. Verify preview, both checkout responses, the stored order, the usage counter and wallet history agree.
 
 ## Delivery and rollout
 

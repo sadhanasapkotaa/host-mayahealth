@@ -1,4 +1,9 @@
 {
+  "voucher_offer": "भौचर अफर",
+  "voucher_membership": "सक्रिय संस्था सदस्यता आवश्यक छ",
+  "voucher_pharmacies": "सहभागी फार्मेसीहरू",
+  "voucher_uses": "प्रति सदस्य प्रयोग सीमा",
+  "voucher_unlimited": "असीमित",
   "organizations": "संस्थाहरू",
   "org_none": "कुनै संस्थाको सदस्यता छैन",
   "org_admin_login": "कर्मचारी प्रशासक लगइन",
