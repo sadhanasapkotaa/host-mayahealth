@@ -3,6 +3,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 
 import { Reward, RewardSchema } from './reward.schema.js';
 import { RewardsService } from './rewards.service.js';
+import { WalletService } from './wallet.service.js';
 
 @Module({
   imports: [
@@ -14,8 +15,8 @@ import { RewardsService } from './rewards.service.js';
     ]),
   ],
 
-  providers: [RewardsService],
+  providers: [RewardsService, WalletService],
 
-  exports: [RewardsService],
+  exports: [RewardsService, WalletService, MongooseModule],
 })
 export class RewardsModule {}

@@ -71,7 +71,7 @@ export const campaignInput = z
     priority: z.number().int().min(0).max(10000),
     pharmacyIds: z.array(z.string().trim().min(1).max(100)).max(500),
     rule: z.discriminatedUnion("kind", [
-      z.strictObject({ kind: z.literal("grant"), points }),
+      z.strictObject({ kind: z.literal("grant"), points, budgetPoints:points.optional(), maxAwardsPerMember:points.optional() }),
       z.strictObject({ kind: z.literal("multiplier"), factor: points }),
       z.strictObject({
         kind: z.literal("bands"),

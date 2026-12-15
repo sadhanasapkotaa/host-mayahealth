@@ -10,7 +10,7 @@
 | Wallet | `rewards.service.ts`, `reward.schema.ts`, and `wallet-summary.ts` already support unique award references, expiry and history. Profile and Health Check awards use transactional policy checks. Legacy purchases bypass those gates. | Extend the same ledger. Preserve existing purchase precision, expiry behavior, and existing scoped award rules. |
 | Clients | Customer web and mobile have profile and rewards screens. Shared customer contracts live in `packages/types/src/customer.ts`, with English and Nepali catalogs in `packages/i18n`. | Extend these surfaces. Add an offers read endpoint so the existing wallet remains usable independently. |
 
-Phases 0 through 2B are implemented. Campaign point issuance, checkout settlement, voucher redemption and link attribution follow in later phases.
+Phases 0 through 2B are implemented. Phase 3 adds the transactional wallet, confirmed full-return posting and targeted grants. Connecting points tender to purchase completion and calculating partial returns from retained line prices require the purchase settlement work in Phase 4.
 
 ## Phase 0 — Staff admin dashboard, organization directory and creation
 
@@ -73,6 +73,17 @@ Phase 2 supports one fixed grant, one positive integer multiplier (including 2×
 **Checkout prompt.** Offer an optional code field and **APPLY VOUCHER** button only when a voucher campaign can apply to this checkout. The button checks eligibility and recalculates the quote. Only a winning voucher on a completed transaction counts as used. Automatic multiplier and band campaigns require no code or prompt.
 
 ## Phase 3A — Auditable wallet, checkout holds and returns
+
+### Phase 3 operation
+
+Run `pnpm --filter api audit:wallet-opening` against the intended database before enabling wallet writes. It checks legacy precision, remaining amounts, expiry metadata and whether MongoDB supports transactions. Existing credits retain their IDs. The wallet records opening state on first use and excludes expired amounts before authorizing holds. Configure the runtime MongoDB role to allow reads and inserts on `wallet_events` and deny updates/deletes on that collection. Provision collections and indexes with a deployment role. Once the event wallet contains movements, keep wallet reads on the event wallet during rollout or rollback so spent and held points stay accounted for.
+
+Enable `POINTS_WALLET_ENABLED=true` only on a transaction-capable deployment after opening reconciliation. Set the existing migrated points policy to enabled to issue campaign grants. In **Manage campaigns**, publish a fixed grant with a budget and per-member award limit. Preview a Maya ID or leave it blank for the full earning audience. Freeze the recipient list, then process batches. Load existing runs to resume after closing the page. Each batch rechecks the account, membership, control group, campaign budget, member limit and rolling budget. Editing and publishing a new revision stops the old run. Gross issuance from prior revisions still counts toward campaign and member limits.
+
+The staff admin route `POST /health/purchases/:id/confirmed-full-return` posts wallet effects for a confirmed full return at the admin's pharmacy, using a stable return UUID. It does not move cash. The campaign publisher audit route `GET /admin/campaigns/wallet-audit/:source` accepts an order ID or return UUID. The wallet also accepts cumulative partial-return amounts from a trusted pricing flow. Existing purchases lack line prices and a confirmed points tender, so the current staff purchase and visit screens do not initiate point spending or compute partial-return amounts. The Phase 4 settlement service must supply these inputs and call `captureConfirmedOrder` inside the order transaction.
+
+Replica-set integration checks use `POINTS_TEST_MONGODB_URI` and an isolated database. Run `pnpm --filter api test --runInBand wallet-phase3.spec.ts`. Standalone MongoDB can run the pure allocation checks and the Phase 0–2B HTTP smoke test with wallet writes disabled.
+
 
 Build this inside the rewards module before enabling campaign credits or point spending. The current summary derives balances from reward rows and generates expiry activities at read time. It has no checkout reservation or return settlement workflow.
 

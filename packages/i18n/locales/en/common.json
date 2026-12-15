@@ -1,4 +1,11 @@
 {
+  "wallet_restored": "Points restored",
+  "wallet_recovered": "Points applied to return recovery",
+  "wallet_hold": "Points held",
+  "wallet_release": "Points released",
+  "wallet_spend": "Points spent",
+  "wallet_return": "Order return",
+  "wallet_recovery": "Points recovery outstanding",
   "voucher_offer": "Voucher offer",
   "voucher_membership": "Active organization membership required",
   "voucher_pharmacies": "Participating pharmacies",

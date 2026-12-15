@@ -290,6 +290,36 @@ suite('staff organization directory and member-managed rosters', () => {
     await voucherAction(duplicate.id, 'publish', { version: 1 }).expect(409);
     await voucherAction(voucherDraft.id, 'pause', { version: 2 }).expect(201);
     await voucherAction(duplicate.id, 'publish', { version: 1 }).expect(201);
+    const grant = (
+      await http
+        .post(campaigns)
+        .set(auth(adminA))
+        .send({
+          input: {
+            ...input,
+            rule: {
+              kind: 'grant',
+              points: 10,
+              budgetPoints: 100,
+              maxAwardsPerMember: 1,
+            },
+          },
+        })
+        .expect(201)
+    ).body;
+    await voucherAction(grant.id, 'publish', { version: 1 }).expect(201);
+    expect(
+      (
+        await voucherAction(grant.id, 'grant-preview', {
+          revision: 1,
+          mayaId: target.mayaId,
+        }).expect(201)
+      ).body,
+    ).toEqual({ recipients: 1, totalPoints: 10 });
+    await voucherAction(grant.id, 'grant-runs', {
+      revision: 1,
+      runId: randomUUID(),
+    }).expect(503);
     await db
       .collection('staff')
       .updateOne({ staffId: 'org-admin-a' }, { $set: { role: 'pharmacist' } });

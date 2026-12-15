@@ -207,7 +207,14 @@ function Fields({
             }
           : kind === "multiplier"
             ? { kind, factor: points }
-            : { kind, points };
+            : {
+                kind,
+                points,
+                budgetPoints: val("grantBudget")
+                  ? Number(val("grantBudget"))
+                  : undefined,
+                maxAwardsPerMember: Number(val("grantLimit") || 1),
+              };
     const draft: CampaignInput = {
       title: { en: val("titleen"), ne: val("titlene") },
       terms: { en: val("termsen"), ne: val("termsne") },
@@ -549,6 +556,31 @@ function Fields({
               </button>
             </fieldset>
           )}
+          {kind === "grant" && (
+            <>
+              <Field
+                type="number"
+                label="Total campaign budget (points)"
+                name="grantBudget"
+                value={
+                  input?.rule.kind === "grant"
+                    ? input.rule.budgetPoints
+                    : undefined
+                }
+              />
+              <Field
+                required
+                type="number"
+                label="Maximum awards per member"
+                name="grantLimit"
+                value={
+                  input?.rule.kind === "grant"
+                    ? (input.rule.maxAwardsPerMember ?? 1)
+                    : 1
+                }
+              />
+            </>
+          )}
           {kind !== "grant" && (
             <Field
               label="Participating pharmacy IDs (comma-separated, empty for all)"
@@ -683,6 +715,134 @@ function Fields({
     </div>
   );
 }
+type GrantRun = {
+  id: string;
+  recipients: number;
+  awarded: number;
+  skipped: number;
+  pending: number;
+  skippedReasons: { _id: string; count: number }[];
+};
+function GrantRuns({ row, props }: { row: CampaignEditorRow; props: Props }) {
+  const [mayaId, setMayaId] = useState("");
+  const [preview, setPreview] = useState<{
+    recipients: number;
+    totalPoints: number;
+  } | null>(null);
+  const [runId, setRunId] = useState("");
+  const [runs, setRuns] = useState<GrantRun[]>([]);
+  const path = "/" + row.id;
+  const selection = {
+    revision: row.revision,
+    mayaId: mayaId.trim() || undefined,
+  };
+  function remember(run: GrantRun) {
+    setRuns((previous) => [
+      run,
+      ...previous.filter((item) => item.id !== run.id),
+    ]);
+  }
+  return (
+    <section className="grid gap-3 border-t pt-4">
+      <h3 className="font-semibold">Point grant runs</h3>
+      <label>
+        Recipient Maya ID (blank for the published audience)
+        <input
+          className={fieldClass}
+          value={mayaId}
+          maxLength={100}
+          disabled={props.busy}
+          onChange={(event) => {
+            setMayaId(event.target.value);
+            setPreview(null);
+            setRunId("");
+          }}
+        />
+      </label>
+      <div className="flex flex-wrap gap-4">
+        <button
+          type="button"
+          disabled={props.busy}
+          onClick={() =>
+            void props.run(async () => {
+              setPreview(await props.call(path + "/grant-preview", selection));
+            })
+          }
+        >
+          Preview recipients
+        </button>
+        <button
+          type="button"
+          disabled={props.busy || !preview?.recipients}
+          onClick={() =>
+            void props.run(async () => {
+              const key = runId || crypto.randomUUID();
+              setRunId(key);
+              remember(
+                await props.call<GrantRun>(path + "/grant-runs", {
+                  ...selection,
+                  runId: key,
+                }),
+              );
+              setPreview(null);
+              setRunId("");
+            })
+          }
+        >
+          Freeze recipient list
+        </button>
+        <button
+          type="button"
+          disabled={props.busy}
+          onClick={() =>
+            void props.run(async () => {
+              setRuns(await props.call<GrantRun[]>(path + "/grant-runs"));
+            })
+          }
+        >
+          Load existing runs
+        </button>
+      </div>
+      {preview && (
+        <p>
+          {preview.recipients} recipients · {preview.totalPoints} points before
+          limits
+        </p>
+      )}
+      {runs.map((run) => (
+        <article key={run.id} className="rounded border p-3">
+          <p>
+            {run.recipients} recipients · {run.awarded} awarded · {run.skipped}{" "}
+            skipped · {run.pending} pending
+          </p>
+          {run.skippedReasons.map((reason) => (
+            <p key={reason._id}>
+              {reason._id}: {reason.count}
+            </p>
+          ))}
+          {run.pending > 0 && (
+            <button
+              type="button"
+              disabled={props.busy}
+              onClick={() =>
+                void props.run(async () => {
+                  remember(
+                    await props.call<GrantRun>(
+                      path + "/grant-runs/" + run.id + "/advance",
+                      {},
+                    ),
+                  );
+                })
+              }
+            >
+              Process next batch
+            </button>
+          )}
+        </article>
+      ))}
+    </section>
+  );
+}
 export function CampaignEditor(props: Props) {
   const [id, setId] = useState("");
   const row = props.rows.find((r) => r.id === id);
@@ -712,6 +872,16 @@ export function CampaignEditor(props: Props) {
         props={props}
         onSaved={setId}
       />
+      {row?.status === "published" &&
+        !row.hasDraft &&
+        row.input.rule.kind === "grant" &&
+        row.input.rule.budgetPoints && (
+          <GrantRuns
+            key={row.id + ":" + row.revision}
+            row={row}
+            props={props}
+          />
+        )}
     </section>
   );
 }

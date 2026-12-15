@@ -180,6 +180,21 @@ export default function RewardsScreen() {
           </View>
 
           <View style={styles.stats}>
+            {rewards.held !== undefined && (
+              <Stat
+                icon="hourglass-outline"
+                label="common:wallet_hold"
+                value={rewards.held}
+              />
+            )}
+            {rewards.outstandingRecovery !== undefined && (
+              <Stat
+                icon="alert-circle-outline"
+                label="common:wallet_recovery"
+                value={rewards.outstandingRecovery}
+              />
+            )}
+
             <Stat
               icon="hourglass-outline"
               label="common:points_pending"

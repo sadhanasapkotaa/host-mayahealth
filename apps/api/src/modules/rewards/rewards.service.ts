@@ -15,12 +15,15 @@ import {
   type SuppressionReason,
 } from './points-policy.js';
 import { walletSummary } from './wallet-summary.js';
+import type { ClientSession } from 'mongoose';
+import { WalletService } from './wallet.service.js';
 
 @Injectable()
 export class RewardsService {
   constructor(
     @InjectModel(Reward.name)
     private readonly rewardModel: Model<Reward>,
+    private readonly wallet?: WalletService,
   ) {}
 
   private get db() {
@@ -38,7 +41,7 @@ export class RewardsService {
     const points = pointsOverride ?? 0;
     if (points <= 0) return;
     const now = new Date();
-    try {
+    const credit = async (session?: ClientSession) => {
       await this.rewardModel.updateOne(
         { referenceId },
         {
@@ -55,8 +58,12 @@ export class RewardsService {
             expiresAt: expiresAfterYear(now),
           },
         },
-        { upsert: true },
+        { upsert: true, session },
       );
+    };
+    try {
+      if (this.wallet?.enabled) await this.wallet.postCredit(memberId, credit);
+      else await credit();
     } catch (error) {
       if ((error as { code?: number }).code !== 11000) throw error;
     }
@@ -266,68 +273,11 @@ export class RewardsService {
             clinicalApproval: approval,
           };
         }
-        const start = new Date(now.getTime() - 90 * DAY);
-        const revenue = await this.db
-          .collection('purchases')
-          .aggregate(
-            [
-              {
-                $match: {
-                  memberId: { $exists: true, $nin: [null, ''] },
-                  purchasedAt: { $gte: start, $lte: now },
-                },
-              },
-              {
-                $group: {
-                  _id: null,
-                  units: {
-                    $sum: {
-                      $round: [
-                        {
-                          $multiply: [
-                            { $ifNull: ['$customerPaidAmount', 0] },
-                            100,
-                          ],
-                        },
-                        0,
-                      ],
-                    },
-                  },
-                },
-              },
-            ],
-            { session },
-          )
-          .toArray();
-        const issued = await this.rewardModel
-          .aggregate([
-            {
-              $match: {
-                createdAt: { $gte: start, $lte: now },
-                points: { $gt: 0 },
-              },
-            },
-            {
-              $group: {
-                _id: null,
-                units: {
-                  $sum: {
-                    $ifNull: [
-                      '$pointsUnits',
-                      { $ceil: { $multiply: ['$points', 100] } },
-                    ],
-                  },
-                },
-              },
-            },
-          ])
-          .session(session);
-        if (
-          !budgetAllows(revenue[0]?.units ?? 0, issued[0]?.units ?? 0, units)
-        ) {
+        if (!(await this.withinBudget(now, units, session))) {
           reason = 'budget-cap';
           return;
         }
+        if (this.wallet?.enabled) await this.wallet.lock(memberId, session);
         await this.rewardModel.create(
           [
             {
@@ -353,6 +303,8 @@ export class RewardsService {
           ],
           { session },
         );
+        if (this.wallet?.enabled)
+          await this.wallet.reconcile(memberId, session);
         awarded = true;
       });
     } finally {
@@ -363,9 +315,75 @@ export class RewardsService {
     return { awarded, points: awarded ? units / 100 : 0 };
   }
 
+  async withinBudget(now: Date, units: number, session: ClientSession) {
+    const start = new Date(now.getTime() - 90 * DAY);
+    const revenue = await this.db
+      .collection('purchases')
+      .aggregate(
+        [
+          {
+            $match: {
+              memberId: { $exists: true, $nin: [null, ''] },
+              purchasedAt: { $gte: start, $lte: now },
+            },
+          },
+          {
+            $group: {
+              _id: null,
+              units: {
+                $sum: {
+                  $round: [
+                    {
+                      $multiply: [{ $ifNull: ['$customerPaidAmount', 0] }, 100],
+                    },
+                    0,
+                  ],
+                },
+              },
+            },
+          },
+        ],
+        { session },
+      )
+      .toArray();
+    const issued = await this.rewardModel
+      .aggregate([
+        {
+          $match: {
+            createdAt: { $gte: start, $lte: now },
+            points: { $gt: 0 },
+          },
+        },
+        {
+          $group: {
+            _id: null,
+            units: {
+              $sum: {
+                $ifNull: [
+                  '$pointsUnits',
+                  { $ceil: { $multiply: ['$points', 100] } },
+                ],
+              },
+            },
+          },
+        },
+      ])
+      .session(session);
+    return budgetAllows(revenue[0]?.units ?? 0, issued[0]?.units ?? 0, units);
+  }
+
   async getTotalPoints(memberId: string) {
     const rows = await this.rewardModel.find({ memberId }).lean();
-    return walletSummary(rows).available;
+    return (await this.summarize(memberId, rows)).available;
+  }
+
+  private async summarize(
+    memberId: string,
+    rows: Parameters<typeof walletSummary>[0],
+  ) {
+    return this.wallet?.enabled
+      ? this.wallet.summary(memberId)
+      : walletSummary(rows);
   }
 
   async getSummary(memberId: string): Promise<Rewards> {
@@ -381,7 +399,7 @@ export class RewardsService {
         row.type === 'profile' && !row.profileSection && row.points >= 50,
     );
     return {
-      ...walletSummary(rows),
+      ...(await this.summarize(memberId, rows)),
       profileSections: PROFILE_SECTIONS.map((section) => ({
         section,
         completed: completed.includes(section),

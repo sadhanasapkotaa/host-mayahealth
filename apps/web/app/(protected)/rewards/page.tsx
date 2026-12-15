@@ -153,6 +153,12 @@ export default function RewardPage() {
               [
                 ["common:points_available", summary.available],
                 ["common:points_pending", summary.pending],
+                ...(summary.held !== undefined
+                  ? [["common:wallet_hold", summary.held]]
+                  : []),
+                ...(summary.outstandingRecovery !== undefined
+                  ? [["common:wallet_recovery", summary.outstandingRecovery]]
+                  : []),
                 ["common:points_redeemed", summary.redeemed],
                 ["common:points_expired", summary.expired],
               ] as const

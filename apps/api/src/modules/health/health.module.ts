@@ -14,6 +14,7 @@ import { PassportModule } from '@nestjs/passport';
 import { ReportController } from './report.controller.js';
 import { ReportService } from './report.service.js';
 import { HealthController } from './health.controller.js';
+import { PurchaseReturnController } from './purchase-return.controller.js';
 import { HealthService } from './health.service.js';
 import { MedicationOcrService } from './medication-ocr.service.js';
 import {
@@ -91,6 +92,7 @@ import { IdentityModule } from '../identity/identity.module.js';
   controllers: [
     DeliveryController,
     HealthController,
+    PurchaseReturnController,
     ReportController,
     PrescriptionController,
     MemberPrescriptionController,

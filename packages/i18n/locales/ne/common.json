@@ -1,4 +1,11 @@
 {
+  "wallet_restored": "फिर्ता भएका अंक",
+  "wallet_recovered": "फिर्ताको असुलीमा प्रयोग भएका अंक",
+  "wallet_hold": "रोकिएका अंक",
+  "wallet_release": "फुकुवा भएका अंक",
+  "wallet_spend": "खर्च भएका अंक",
+  "wallet_return": "अर्डर फिर्ता",
+  "wallet_recovery": "असुल गर्न बाँकी अंक",
   "voucher_offer": "भौचर अफर",
   "voucher_membership": "सक्रिय संस्था सदस्यता आवश्यक छ",
   "voucher_pharmacies": "सहभागी फार्मेसीहरू",

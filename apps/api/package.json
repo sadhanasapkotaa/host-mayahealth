@@ -32,6 +32,7 @@
     "backfill:current-vitals": "node --loader ts-node/esm scripts/backfill-current-vitals.ts",
     "normalize:member-phones": "node --loader ts-node/esm scripts/normalize-member-phones.ts",
     "migrate:points-mvp": "node --loader ts-node/esm scripts/migrate-points-mvp.ts",
+    "audit:wallet-opening": "node --loader ts-node/esm scripts/audit-wallet-opening.ts",
     "midas:partner:create": "node dist/modules/midas/partners/cli/partner.js create",
     "midas:partner:key:add": "node dist/modules/midas/partners/cli/partner.js key:add",
     "midas:partner:key:revoke": "node dist/modules/midas/partners/cli/partner.js key:revoke",

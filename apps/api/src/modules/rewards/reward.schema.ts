@@ -9,7 +9,8 @@ export type RewardType =
   | 'medication'
   | 'healthCheck'
   | 'pharmacyPurchase'
-  | 'redemption';
+  | 'redemption'
+  | 'campaignGrant';
 
 export type RewardDocument = HydratedDocument<Reward>;
 
@@ -30,6 +31,7 @@ export class Reward {
       'healthCheck',
       'pharmacyPurchase',
       'redemption',
+      'campaignGrant',
     ],
   })
   type: RewardType;
@@ -69,6 +71,15 @@ export class Reward {
 
   @Prop({ type: Date })
   openingTrancheAt?: Date;
+
+  @Prop({ index: true })
+  campaignId?: string;
+
+  @Prop()
+  campaignRevision?: number;
+
+  @Prop()
+  grantRunId?: string;
 
   @Prop({ trim: true })
   description?: string;

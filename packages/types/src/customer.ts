@@ -95,10 +95,11 @@ export type RewardType =
   | "medication"
   | "healthCheck"
   | "pharmacyPurchase"
-  | "redemption";
+  | "redemption"
+  | "campaignGrant";
 export type RewardActivity = {
   _id: string;
-  type: RewardType | "expiry";
+  type: RewardType | "expiry" | "walletEvent";
   title: string;
   description?: string;
   points: number;
@@ -114,6 +115,8 @@ export type Rewards = {
   points: number;
   available: number;
   pending: number;
+  held?: number;
+  outstandingRecovery?: number;
   redeemed: number;
   expired: number;
   nextExpiry: { points: number; expiresAt: string } | null;
