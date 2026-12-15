@@ -31,6 +31,15 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 const palette = Colors.light;
 type Medication = VisitItem & { _id: string };
+type PurchaseLineItem = VisitItem & { clientLineId: string };
+type PurchaseVisitRequest = CreateVisit & {
+  pointsToRedeem?: number;
+  lineAmounts?: number[];
+};
+type PurchaseVisitResult = Omit<VisitResult, "purchase"> & {
+  purchase: { cashPaidAmount?: number };
+  reward: VisitResult["reward"] & { pointsSpent: number };
+};
 export default function PurchaseScreen() {
   const router = useRouter();
   const { memberId, continueMedicationId } = useLocalSearchParams<{
@@ -43,29 +52,33 @@ export default function PurchaseScreen() {
   const [medicineDetails, setMedicineDetails] = useState<
     Record<string, MedicineDetails>
   >({});
-  const [items, setItems] = useState<VisitItem[]>([]);
+  const [items, setItems] = useState<PurchaseLineItem[]>([]);
   const [expandedMedicine, setExpandedMedicine] = useState<number | null>(null);
   const [medications, setMedications] = useState<Medication[]>([]);
   const [name, setName] = useState("");
   const [strength, setStrength] = useState("");
   const [form, setForm] = useState("");
   const [price, setPrice] = useState("");
+  const [pointsToRedeem, setPointsToRedeem] = useState("");
+  const [availablePoints, setAvailablePoints] = useState<number | null>(null);
+  const [lineAmounts, setLineAmounts] = useState<Record<string, string>>({});
   const [step, setStep] = useState("review");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<VisitResult | null>(null);
+  const [result, setResult] = useState<PurchaseVisitResult | null>(null);
   const clientVisitId = useRef(randomUUID());
-  const submitted = useRef<CreateVisit | null>(null);
+  const submitted = useRef<PurchaseVisitRequest | null>(null);
   const [submittedOnce, setSubmittedOnce] = useState(false);
   const saving = useRef(false);
   useEffect(() => {
     if (!memberId) return;
     apiClient
-      .request<{ medications: Medication[] }>(
+      .request<{ medications: Medication[]; availablePoints?: number }>(
         `/staff-auth/member/${memberId}/medications`,
       )
       .then((response) => {
         setMedications(response.medications ?? []);
+        setAvailablePoints(response.availablePoints ?? null);
         const selected = response.medications?.find(
           (m) => m._id === continueMedicationId,
         );
@@ -85,6 +98,7 @@ export default function PurchaseScreen() {
                     frequency: selected.frequency,
                     duration: selected.duration,
                     refillsRemaining: selected.refillsRemaining,
+                    clientLineId: selected._id,
                   },
                 ],
           );
@@ -98,6 +112,10 @@ export default function PurchaseScreen() {
   const confirmed =
     review?.lines.filter((l) => l.disposition === "confirmed") ?? [];
   const count = items.length + confirmed.length;
+  const priceLines = [
+    ...items.map((item) => ({ key: `manual:${item.clientLineId}`, name: item.name })),
+    ...confirmed.map((line) => ({ key: `rx:${line.lineId}`, name: line.value.n ?? "Medicine" })),
+  ];
   const ready = (!active || Boolean(review)) && count > 0;
   async function save() {
     if (saving.current || result) return;
@@ -114,6 +132,30 @@ export default function PurchaseScreen() {
       setMessage(
         "pharmacist-purchase:enter_a_total_price_in_npr_with_at_most_two_decimal_places_8c0a7b",
       );
+      return;
+    }
+    if (
+      priceLines.some((line) => !/^\d+(?:\.\d{1,2})?$/.test(lineAmounts[line.key] ?? "")) ||
+      Math.round(priceLines.reduce((sum, line) => sum + Number(lineAmounts[line.key] ?? 0), 0) * 100) !== Math.round(Number(price) * 100)
+    ) {
+      setMessage("pharmacist-purchase:line_prices_must_match_total");
+      return;
+    }
+    if (
+      pointsToRedeem.trim() &&
+      (!/^\d+(?:\.\d{1,2})?$/.test(pointsToRedeem.trim()) ||
+        !Number.isFinite(Number(pointsToRedeem)) ||
+        Number(pointsToRedeem) > Number(price))
+    ) {
+      setMessage("pharmacist-purchase:invalid_points_tender");
+      return;
+    }
+    if (
+      pointsToRedeem.trim() &&
+      availablePoints !== null &&
+      Number(pointsToRedeem) > availablePoints
+    ) {
+      setMessage("pharmacist-purchase:points_exceed_available");
       return;
     }
     const scheduleValid = (item: Partial<VisitItem>) =>
@@ -140,6 +182,8 @@ export default function PurchaseScreen() {
       clientVisitId: clientVisitId.current,
       memberId,
       totalPrice: Number(price),
+      pointsToRedeem: Number(pointsToRedeem || 0),
+      lineAmounts: priceLines.map((line) => Number(lineAmounts[line.key])),
       extractionReview: review ?? undefined,
       manualReason: manualReason || undefined,
       items: items.map((item) => ({
@@ -169,7 +213,7 @@ export default function PurchaseScreen() {
     setMessage("");
     try {
       setResult(
-        await apiClient.request<VisitResult>("/health/visits", {
+        await apiClient.request<PurchaseVisitResult>("/health/visits", {
           method: "POST",
           body: JSON.stringify(submitted.current),
         }),
@@ -211,6 +255,19 @@ export default function PurchaseScreen() {
                 {"pharmacist-purchase:total_price_npr_4dcc0c"}
                 {result.totalPrice.toFixed(2)}
               </Text>
+              <Text style={styles.body}>
+                {"pharmacist-purchase:points_earned"} {result.reward.pointsEarned.toFixed(2)}
+              </Text>
+              {result.reward.pointsSpent > 0 ? (
+                <Text style={styles.body}>
+                  {"pharmacist-purchase:points_redeemed"} {result.reward.pointsSpent.toFixed(2)}
+                </Text>
+              ) : null}
+              {result.purchase.cashPaidAmount !== undefined ? (
+                <Text style={styles.body}>
+                  {"pharmacist-purchase:cash_due"} {result.purchase.cashPaidAmount.toFixed(2)}
+                </Text>
+              ) : null}
               <PrimaryButton
                 label="pharmacist-purchase:view_customer_f1e77a"
                 onPress={() =>
@@ -273,6 +330,7 @@ export default function PurchaseScreen() {
                         ...previous,
                         {
                           name: name.trim(),
+                          clientLineId: randomUUID(),
                           dosage: strength.trim() || undefined,
                           form: form.trim() || undefined,
                         },
@@ -321,6 +379,7 @@ export default function PurchaseScreen() {
                                   frequency: m.frequency,
                                   duration: m.duration,
                                   refillsRemaining: m.refillsRemaining,
+                                  clientLineId: m._id,
                                 },
                               ])
                             }
@@ -502,6 +561,40 @@ export default function PurchaseScreen() {
                     value={price}
                     onChangeText={setPrice}
                     editable={!submittedOnce}
+                  />
+                  <Text style={styles.sectionTitle}>
+                    {"pharmacist-purchase:line_prices"}
+                  </Text>
+                  {priceLines.map((line) => (
+                    <View key={line.key} style={styles.recordedRow}>
+                      <Text style={[styles.body, { flex: 1 }]}>{line.name}</Text>
+                      <TextInput
+                        accessibilityLabel={`pharmacist-purchase:line_price_${line.name}`}
+                        style={[styles.input, { width: 120 }]}
+                        keyboardType="decimal-pad"
+                        placeholder="NPR"
+                        value={lineAmounts[line.key] ?? ""}
+                        onChangeText={(value) => setLineAmounts((current) => ({ ...current, [line.key]: value }))}
+                        editable={!submittedOnce}
+                      />
+                    </View>
+                  ))}
+                  <Text style={styles.sectionTitle}>
+                    {"pharmacist-purchase:points_to_redeem"}
+                  </Text>
+                  {availablePoints !== null ? (
+                    <Text style={styles.body}>
+                      {"pharmacist-purchase:available_points"} {availablePoints.toFixed(2)}
+                    </Text>
+                  ) : null}
+                  <TextInput
+                    accessibilityLabel="pharmacist-purchase:points_to_redeem"
+                    style={styles.input}
+                    keyboardType="decimal-pad"
+                    value={pointsToRedeem}
+                    onChangeText={setPointsToRedeem}
+                    editable={!submittedOnce}
+                    placeholder="0"
                   />
                   <PrimaryButton
                     label={

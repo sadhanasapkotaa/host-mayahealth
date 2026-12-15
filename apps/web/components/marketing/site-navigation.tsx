@@ -41,6 +41,8 @@ export function SiteHeader({ groups, path }: { groups: NavigationGroup[]; path: 
       <Link href="/" aria-label="Maya Pharmacy home"><BrandLogo className="ph-logo" /></Link>
       <nav aria-label="Main navigation" className="ph-nav-main">
         <button ref={desktop} type="button" aria-controls="ph-directory" aria-expanded={open} onClick={() => setOpen(!open)}>Explore <ChevronDown size={15}/></button>
+        <Link href="/free-health-checks">Health checks</Link><Link href="/stores">Our stores</Link>
+        <Link href="/maya-id">Maya ID</Link><Link href="/help">Help</Link>
       </nav>
       <div className="ph-nav-tools">
         <div className="ph-languages" aria-label="Language"><Globe size={16} aria-hidden="true"/>

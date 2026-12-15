@@ -32,6 +32,8 @@ export class PurchaseItem {
 
   @Prop({ min: 1 })
   quantity?: number;
+  @Prop({ min: 0 })
+  lineAmount?: number;
 }
 
 export const PurchaseItemSchema = SchemaFactory.createForClass(PurchaseItem);
@@ -41,6 +43,33 @@ export const PurchaseItemSchema = SchemaFactory.createForClass(PurchaseItem);
   collection: 'purchases',
 })
 export class Purchase {
+  @Prop() checkoutKey?: string;
+  @Prop() requestFingerprint?: string;
+  @Prop({ type: Object }) rewardDecision?: {
+    version: number;
+    winner: string;
+    campaignId?: string;
+    campaignRevision?: number;
+    eligiblePaisa: number;
+    paidPaisa: number;
+    points: number;
+    regularPoints: number;
+    campaignPoints: number;
+    ruleSnapshot?: Record<string, unknown>;
+  };
+  @Prop({ type: [Number] }) returnedQuantities?: number[];
+  @Prop({ type: Object }) returnSettlement?: {
+    returnId: string;
+    fingerprint: string;
+    status: 'pending' | 'complete';
+  };
+  @Prop({ type: [Object], default: [] }) returnHistory?: {
+    returnId: string;
+    fingerprint: string;
+    earnedLoss: number;
+    pointsRefunded: number;
+    recordedAt: Date;
+  }[];
   @Prop() visitId?: string;
   @Prop({ type: Object })
   prescriptionReview?: { requestId: string; auditId: string; sealed: string };
@@ -85,6 +114,10 @@ export class Purchase {
 
   @Prop({ type: Number, min: 0, default: 0 })
   pointsEarned: number;
+  @Prop({ type: Number, min: 0, default: 0 })
+  pointsSpent: number;
+  @Prop({ type: Number, min: 0 })
+  cashPaidAmount?: number;
 
   @Prop({
     type: Date,
@@ -94,6 +127,8 @@ export class Purchase {
 }
 
 export const PurchaseSchema = SchemaFactory.createForClass(Purchase);
+
+PurchaseSchema.index({ checkoutKey: 1 }, { unique: true, sparse: true });
 
 PurchaseSchema.index({
   memberId: 1,

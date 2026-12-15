@@ -7,6 +7,8 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -14,13 +16,14 @@ import { createHash } from 'node:crypto';
 import type {
   CreateVisit,
   VisitItem,
-  VisitResult,
 } from '@mayahealth/types/visit';
 import { PrescriptionService } from './prescription.service.js';
 import { RewardsService } from '../rewards/rewards.service.js';
 import { Member } from '../identity/member.schema.js';
 import { Medicine } from './medicine.schema.js';
 import { Purchase } from './purchase.schema.js';
+import { CampaignsService } from '../campaigns/campaigns.service.js';
+import { PurchaseSettlementService } from './purchase-settlement.service.js';
 
 @Injectable()
 export class VisitService {
@@ -31,6 +34,8 @@ export class VisitService {
     @InjectModel(Purchase.name) private readonly purchases: Model<any>,
     private readonly prescriptions: PrescriptionService,
     private readonly rewards: RewardsService,
+    @Optional() private readonly campaigns?: CampaignsService,
+    @Optional() private readonly settlement?: PurchaseSettlementService,
   ) {}
 
   async customer(memberId: string) {
@@ -53,8 +58,8 @@ export class VisitService {
 
   async save(
     staffUser: { staffId: string; pharmacyId: string },
-    dto: CreateVisit,
-  ): Promise<VisitResult> {
+    dto: CreateVisit & { pointsToRedeem?: number; lineAmounts?: number[] },
+  ) {
     const actor = {
       staffId: staffUser.staffId,
       pharmacyId: staffUser.pharmacyId,
@@ -70,11 +75,21 @@ export class VisitService {
       dto.totalPrice < 0 ||
       !Number.isSafeInteger(Math.round(dto.totalPrice * 100)) ||
       dto.totalPrice !== Number(dto.totalPrice.toFixed(2)) ||
+      (dto.pointsToRedeem !== undefined &&
+        (!Number.isFinite(dto.pointsToRedeem) ||
+          dto.pointsToRedeem < 0 ||
+          dto.pointsToRedeem > dto.totalPrice ||
+          Math.round(dto.pointsToRedeem * 100) !== dto.pointsToRedeem * 100)) ||
       !Array.isArray(dto.items)
     )
       throw new BadRequestException('INVALID_VISIT');
     if (!(await this.members.exists({ _id: dto.memberId, isActive: true })))
       throw new BadRequestException('ACTIVE_CUSTOMER_REQUIRED');
+    if (
+      (dto.pointsToRedeem ?? 0) > 0 &&
+      !this.settlement?.redemptionEnabled
+    )
+      throw new ServiceUnavailableException('Points redemption is disabled');
     const key = { ...actor, clientVisitId: dto.clientVisitId };
     const fingerprint = createHash('sha256')
       .update(JSON.stringify(dto))
@@ -149,8 +164,16 @@ export class VisitService {
       ];
       if (!included.length)
         throw new BadRequestException('AT_LEAST_ONE_MEDICINE_REQUIRED');
+      if (
+        dto.lineAmounts &&
+        (dto.lineAmounts.length !== included.length ||
+          dto.lineAmounts.some((amount) => !Number.isFinite(amount) || amount < 0) ||
+          Math.round(dto.lineAmounts.reduce((sum, amount) => sum + amount, 0) * 100) !==
+            Math.round(dto.totalPrice * 100))
+      )
+        throw new BadRequestException('INVALID_LINE_PRICES');
       const items = [];
-      for (const item of included) {
+      for (const [lineIndex, item] of included.entries()) {
         let medicationId: string | undefined;
         if (item.medicationId) {
           if (
@@ -176,6 +199,7 @@ export class VisitService {
         }
         items.push({
           ...item,
+          lineAmount: dto.lineAmounts?.[lineIndex],
           medicationId: medicationId ?? String(new Types.ObjectId()),
           create: !medicationId,
         });
@@ -255,10 +279,36 @@ export class VisitService {
         String(visit._id),
         visit.audit,
       );
-      await this.purchases.updateOne(
-        { _id: visit.purchaseId },
-        {
-          $setOnInsert: {
+      const purchasedAt = new Date();
+      const existingPurchase = await this.purchases.findById(visit.purchaseId).lean();
+      const eligiblePaisa = Math.round(visit.totalPrice * 100);
+      const decision = existingPurchase?.rewardDecision ??
+        (this.campaigns ? await this.campaigns.purchaseBenefit(
+          visit.memberId,
+          actor.pharmacyId,
+          existingPurchase?.purchasedAt ?? purchasedAt,
+          eligiblePaisa,
+          eligiblePaisa,
+        ) : {
+          winner: 'ordinary',
+          points: eligiblePaisa / 10000,
+          regularPoints: eligiblePaisa / 10000,
+          campaignPoints: 0,
+          ruleSnapshot: undefined,
+        });
+      const rewardDecision = {
+        version: 1,
+        winner: decision.winner,
+        campaignId: decision.campaignId,
+        campaignRevision: decision.campaignRevision,
+        eligiblePaisa,
+        paidPaisa: eligiblePaisa,
+        points: decision.points,
+        regularPoints: decision.regularPoints,
+        campaignPoints: decision.campaignPoints,
+        ruleSnapshot: decision.ruleSnapshot,
+      };
+      const purchasePayload = {
             visitId: String(visit._id),
             memberId: visit.memberId,
             ...actor,
@@ -274,32 +324,51 @@ export class VisitService {
             originalEligibleBill: visit.totalPrice,
             standardDiscount: 0,
             customerPaidAmount: visit.totalPrice,
-            pointsEarned: visit.totalPrice / 100,
-            purchasedAt: new Date(),
-          },
-        },
-        { upsert: true },
-      );
-      await this.rewards.award(
-        visit.memberId,
-        'pharmacyPurchase',
-        `purchase:${visit.purchaseId}`,
-        visit.totalPrice / 100,
-      );
+            pointsEarned: decision.points,
+            purchasedAt: existingPurchase?.purchasedAt ?? purchasedAt,
+            rewardDecision,
+          };
+      if (this.settlement) {
+        await this.settlement.settle(
+          String(visit.purchaseId),
+          purchasePayload,
+          dto.pointsToRedeem ?? 0,
+          actor.staffId,
+        );
+      } else {
+        await this.purchases.updateOne(
+          { _id: visit.purchaseId },
+          { $setOnInsert: purchasePayload },
+          { upsert: true },
+        );
+        if (!existingPurchase?.rewardDecision)
+          await this.purchases.updateOne(
+            { _id: visit.purchaseId, rewardDecision: { $exists: false } },
+            { $set: { rewardDecision, pointsEarned: decision.points } },
+          );
+        await this.rewards.award(
+          visit.memberId,
+          'pharmacyPurchase',
+          `purchase:${visit.purchaseId}`,
+          decision.points,
+        );
+      }
       await this.prescriptions.finishReview(actor, visit.review?.requestId);
       await this.visits.updateOne(
         { _id: visit._id },
         { $set: { complete: true } },
       );
     }
+    const settledPurchase = await this.purchases.findById(visit.purchaseId).lean();
     return {
       message: 'Visit saved',
       visitId: String(visit._id),
       medicineCount: visit.items.length,
       totalPrice: visit.totalPrice,
-      purchase: await this.purchases.findById(visit.purchaseId).lean(),
+      purchase: settledPurchase,
       reward: {
-        pointsEarned: visit.totalPrice / 100,
+        pointsEarned: settledPurchase?.pointsEarned ?? visit.totalPrice / 100,
+        pointsSpent: settledPurchase?.pointsSpent ?? 0,
         availableBalance: await this.rewards.getTotalPoints(visit.memberId),
       },
     };

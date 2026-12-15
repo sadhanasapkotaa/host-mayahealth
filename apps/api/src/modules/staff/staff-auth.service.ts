@@ -2,6 +2,7 @@ import {
   ForbiddenException,
   Injectable,
   UnauthorizedException,
+  Optional,
 } from '@nestjs/common';
 
 import { InjectModel } from '@nestjs/mongoose';
@@ -9,6 +10,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { JwtService } from '@nestjs/jwt';
 
 import { ConfigService } from '@nestjs/config';
+import { RewardsService } from '../rewards/rewards.service.js';
 
 import { Model, Types } from 'mongoose';
 
@@ -65,6 +67,7 @@ export class StaffAuthService {
     private readonly jwtService: JwtService,
 
     private readonly config: ConfigService,
+    @Optional() private readonly rewards?: RewardsService,
   ) {}
 
   async preferences(user: StaffAuthUser) {
@@ -236,7 +239,12 @@ export class StaffAuthService {
     .sort({ createdAt: -1 })
     .lean();
 
-  return { medications };
+  return {
+    medications,
+    availablePoints: this.rewards
+      ? await this.rewards.getTotalPoints(memberId)
+      : undefined,
+  };
 }
 
   async refresh(refreshToken: string) {

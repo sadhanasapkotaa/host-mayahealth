@@ -13,6 +13,9 @@ export interface Benefit {
   bonus: bigint;
   discount: number;
 }
+type PurchaseSelection = NonNullable<CampaignPreview['checkout']> & {
+  winnerCampaignId?: string;
+};
 
 // One unit is 1/10,000 point, preserving the legacy purchase rate per paisa.
 const value = (b: Benefit) => b.regular + b.bonus + BigInt(b.discount) * 100n;
@@ -37,7 +40,7 @@ export function previewPurchase(
   qualifies = true,
   competing: { id: string; input: CampaignInput }[] = [],
   campaignId = '',
-): NonNullable<CampaignPreview['checkout']> {
+): PurchaseSelection {
   const base = BigInt(eligible);
   const ordinary: Benefit = {
     kind: 'ordinary',
@@ -108,6 +111,7 @@ export function previewPurchase(
   );
   return {
     winner: winner.kind,
+    winnerCampaignId: winner.kind === 'ordinary' ? undefined : winner.id,
     points: Number(winner.regular + winner.bonus) / 10000,
     regularPoints: Number(winner.regular) / 10000,
     voucherPoints: winner.kind === 'voucher' ? Number(winner.bonus) / 10000 : 0,

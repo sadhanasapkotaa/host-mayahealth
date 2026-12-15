@@ -4,6 +4,7 @@ import {
   IsOptional,
   IsString,
   IsObject,
+  IsUUID,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -43,9 +44,21 @@ export class PurchaseItemDto {
   @IsNumber()
   @Min(1)
   quantity: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  lineAmount?: number;
 }
 
 export class CreatePurchaseDto {
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  pointsToRedeem?: number;
+  @IsOptional()
+  @IsUUID()
+  checkoutKey?: string;
   @IsOptional()
   @IsObject()
   extractionReview?: PrescriptionReview;

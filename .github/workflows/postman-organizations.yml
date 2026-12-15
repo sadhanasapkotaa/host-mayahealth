@@ -1,4 +1,4 @@
-name: Postman organization tests
+name: Postman organization and campaign tests
 
 on:
   pull_request:
@@ -36,6 +36,15 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile --filter api...
       - run: pnpm --filter api test:postman:organizations
+      - name: Start the campaign wallet test replica set
+        run: |
+          docker run -d --name campaign-mongo -p 127.0.0.1:27018:27017 mongo:7 --replSet rs0 --bind_ip_all
+          timeout 60 bash -c 'until docker exec campaign-mongo mongosh --quiet --eval "db.adminCommand({ping:1}).ok" >/dev/null 2>&1; do sleep 1; done'
+          docker exec campaign-mongo mongosh --quiet --eval 'rs.initiate()'
+          timeout 60 bash -c 'until docker exec campaign-mongo mongosh --quiet --eval "quit(db.hello().isWritablePrimary ? 0 : 1)"; do sleep 1; done'
+      - name: Run each campaign phase against the built API
+        working-directory: apps/api
+        run: node test/postman/run-organizations.mjs --campaigns
 
   sync:
     needs: test
@@ -44,7 +53,7 @@ jobs:
       group: postman-organizations-sync
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,6 +66,7 @@ jobs:
           git fetch --depth=1 origin main
           if git diff --quiet HEAD FETCH_HEAD -- apps/api/test/postman; then
             node apps/api/test/postman/sync-organizations.mjs
+            node apps/api/test/postman/sync-organizations.mjs --campaigns
           else
             echo 'A newer revision of the Postman suite is on main.'
           fi

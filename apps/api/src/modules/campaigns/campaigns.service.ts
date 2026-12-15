@@ -462,4 +462,59 @@ export class CampaignsService {
       ];
     });
   }
+
+  async purchaseBenefit(
+    memberId: string,
+    pharmacyId: string,
+    at: Date,
+    eligiblePaisa: number,
+    paidPaisa: number,
+  ) {
+    const member = await this.members.findById(memberId).select('createdAt').lean();
+    if (!member) throw new NotFoundException('Member not found');
+    const [facts] = await this.facts([member]);
+    const rows = await this.campaigns.find({
+      status: 'published',
+      'live.publishedAt': { $lte: at },
+      'live.earning.start': { $lte: at },
+      'live.earning.end': { $gt: at },
+      'live.input.rule.kind': { $in: ['band', 'bands', 'multiplier'] },
+    }).select('live').lean();
+    const eligible = rows.filter((row) => {
+      const live = row.live!;
+      return matches(live.eligibility, facts, at) &&
+        (!live.input.pharmacyIds.length || live.input.pharmacyIds.includes(pharmacyId));
+    });
+    if (!eligible.length) return {
+      winner: 'ordinary' as const,
+      points: eligiblePaisa / 10000,
+      regularPoints: eligiblePaisa / 10000,
+      campaignPoints: 0,
+      campaignId: undefined,
+      campaignRevision: undefined,
+    };
+    const candidates = eligible.map((row) => ({
+      id: String(row._id),
+      input: row.live!.input,
+    }));
+    const result = previewPurchase(
+      candidates[0].input,
+      eligiblePaisa,
+      paidPaisa,
+      undefined,
+      true,
+      candidates.slice(1),
+      candidates[0].id,
+    );
+    const winner = eligible.find((row) => String(row._id) === result.winnerCampaignId);
+    return {
+      winner: result.winner,
+      points: result.points,
+      regularPoints: result.regularPoints,
+      campaignPoints: Math.max(0, result.points - result.regularPoints),
+      campaignId: winner ? String(winner._id) : undefined,
+      campaignRevision: winner?.live?.revision,
+      ruleSnapshot: winner?.live?.input.rule,
+    };
+  }
 }

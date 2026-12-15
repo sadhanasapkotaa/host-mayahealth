@@ -1,11 +1,15 @@
 import { validateMedicineDetails } from './medicine-details.js';
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { createHash } from 'node:crypto';
 
 import {
   SupportTicket,
@@ -30,6 +34,8 @@ import { Purchase, PurchaseDocument } from './purchase.schema.js';
 
 import { CreatePurchaseDto } from './dto/create-purchase.dto.js';
 import { PrescriptionService } from './prescription.service.js';
+import { CampaignsService } from '../campaigns/campaigns.service.js';
+import { PurchaseSettlementService } from './purchase-settlement.service.js';
 
 const NEPAL_TIME_ZONE = 'Asia/Kathmandu';
 
@@ -93,6 +99,8 @@ export class HealthService {
 
     @InjectModel(Purchase.name)
     private readonly purchaseModel: Model<PurchaseDocument>,
+    @Optional() private readonly campaignsService?: CampaignsService,
+    @Optional() private readonly purchaseSettlement?: PurchaseSettlementService,
   ) {}
 
   async getDashboardStats(pharmacyId: string) {
@@ -409,6 +417,35 @@ export class HealthService {
     },
     dto: CreatePurchaseDto,
   ) {
+    const requestFingerprint = dto.checkoutKey
+      ? createHash('sha256')
+          .update(JSON.stringify({ ...dto, checkoutKey: undefined, pharmacyId: staffUser.pharmacyId }))
+          .digest('hex')
+      : undefined;
+    const purchaseId = dto.checkoutKey
+      ? createHash('sha256').update(dto.checkoutKey).digest('hex').slice(0, 24)
+      : new Types.ObjectId().toString();
+    if (dto.checkoutKey) {
+      const previous = await this.purchaseModel.findOne({ checkoutKey: dto.checkoutKey }).lean();
+      if (previous) {
+        if (previous.requestFingerprint !== requestFingerprint)
+          throw new ConflictException('Checkout key was already used for different purchase details');
+        await this.rewardsService.award(
+          dto.memberId,
+          'pharmacyPurchase',
+          `purchase:${String(previous._id)}`,
+          previous.pointsEarned,
+        );
+        return {
+          message: 'Purchase saved successfully',
+          purchase: previous,
+          reward: {
+            pointsEarned: previous.pointsEarned,
+            availableBalance: await this.rewardsService.getTotalPoints(dto.memberId),
+          },
+        };
+      }
+    }
     const resolvedItems = [];
 
     const review = await this.prescriptions.reviewPurchase(staffUser, dto);
@@ -417,13 +454,35 @@ export class HealthService {
       dto.standardDiscount > dto.originalEligibleBill
     )
       throw new BadRequestException('Invalid discount');
+    if (
+      dto.items.some((item) => item.lineAmount !== undefined) &&
+      (dto.items.some((item) => item.lineAmount === undefined) ||
+        Math.round(dto.items.reduce((sum, item) => sum + (item.lineAmount ?? 0), 0) * 100) !==
+          Math.round(dto.originalEligibleBill * 100))
+    )
+      throw new BadRequestException('INVALID_LINE_PRICES');
+    if (
+      dto.pointsToRedeem !== undefined &&
+      (!Number.isFinite(dto.pointsToRedeem) ||
+        dto.pointsToRedeem < 0 ||
+        dto.pointsToRedeem > dto.originalEligibleBill - (dto.standardDiscount ?? 0) ||
+        Math.round(dto.pointsToRedeem * 100) !== dto.pointsToRedeem * 100)
+    )
+      throw new BadRequestException('Invalid points tender');
+    if (
+      (dto.pointsToRedeem ?? 0) > 0 &&
+      !this.purchaseSettlement?.redemptionEnabled
+    )
+      throw new ServiceUnavailableException('Points redemption is disabled');
+    if ((dto.pointsToRedeem ?? 0) > 0 && !dto.checkoutKey)
+      throw new BadRequestException('checkoutKey is required when redeeming points');
 
-    for (const item of dto.items) {
+    for (const [itemIndex, item] of dto.items.entries()) {
       const isExistingId =
         Types.ObjectId.isValid(item.medicationId) &&
         String(new Types.ObjectId(item.medicationId)) === item.medicationId;
 
-      let medicine = isExistingId
+      let medicine: any = isExistingId
         ? await this.medicineModel.findOne({
             _id: item.medicationId,
             memberId: dto.memberId,
@@ -431,21 +490,41 @@ export class HealthService {
         : null;
 
       if (medicine) {
-        medicine.set({
+        const applied = Boolean(medicine.appliedPurchaseIds?.includes(purchaseId));
+        const refillsRemaining =
+          typeof medicine.refillsRemaining === 'number'
+            ? applied
+              ? medicine.refillsRemaining
+              : Math.max(0, medicine.refillsRemaining - 1)
+            : medicine.refillsRemaining;
+        const updates = {
           frequency: item.frequency ?? medicine.frequency,
           dose: item.dose,
           duration: item.duration,
           dosage: item.dosage ?? medicine.dosage,
           form: item.form ?? medicine.form,
-          status: 'active',
-          refillsRemaining:
-            typeof medicine.refillsRemaining === 'number'
-              ? Math.max(0, medicine.refillsRemaining - 1)
-              : medicine.refillsRemaining,
-        });
-        await medicine.save();
+          status: 'active' as const,
+          refillsRemaining,
+        };
+        if (dto.checkoutKey) {
+          await this.medicineModel.updateOne(
+            {
+              _id: medicine._id,
+              memberId: dto.memberId,
+              appliedPurchaseIds: { $ne: purchaseId },
+            },
+            {
+              $set: updates,
+              $addToSet: { appliedPurchaseIds: purchaseId },
+            },
+          );
+          if (!applied) medicine.set(updates);
+        } else {
+          medicine.set(updates);
+          await medicine.save();
+        }
       } else {
-        medicine = await this.medicineModel.create({
+        const newMedication = {
           frequency: item.frequency,
           dose: item.dose,
           duration: item.duration,
@@ -454,8 +533,20 @@ export class HealthService {
           dosage: item.dosage,
           form: item.form,
           quantity: item.quantity,
-          status: 'active',
-        });
+          status: 'active' as const,
+        };
+        if (dto.checkoutKey) {
+          const medicationId = new Types.ObjectId(
+            createHash('sha256').update(`${purchaseId}:${itemIndex}`).digest('hex').slice(0, 24),
+          );
+          medicine = await this.medicineModel.findOneAndUpdate(
+            { _id: medicationId },
+            { $setOnInsert: { ...newMedication, appliedPurchaseIds: [purchaseId] } },
+            { upsert: true, returnDocument: 'after' },
+          );
+        } else {
+          medicine = await this.medicineModel.create(newMedication);
+        }
       }
 
       resolvedItems.push({
@@ -468,6 +559,7 @@ export class HealthService {
         dosage: medicine.dosage,
         form: medicine.form,
         quantity: item.quantity,
+        lineAmount: item.lineAmount,
       });
     }
 
@@ -479,9 +571,30 @@ export class HealthService {
       );
     }
     const customerPaidAmount = originalEligibleBill - standardDiscount;
-    const pointsEarned = originalEligibleBill / 100;
+    const purchasedAt = new Date();
+    const eligiblePaisa = Math.round(originalEligibleBill * 100);
+    const paidPaisa = Math.round(customerPaidAmount * 100);
+    const decision = this.campaignsService
+      ? await this.campaignsService.purchaseBenefit(
+          dto.memberId,
+          staffUser.pharmacyId,
+          purchasedAt,
+          eligiblePaisa,
+          paidPaisa,
+        )
+      : {
+          winner: 'ordinary',
+          points: eligiblePaisa / 10000,
+          regularPoints: eligiblePaisa / 10000,
+          campaignPoints: 0,
+          campaignId: undefined,
+          campaignRevision: undefined,
+          ruleSnapshot: undefined,
+        };
+    const pointsEarned = decision.points;
 
-    const purchase = await this.purchaseModel.create({
+    const purchasePayload = {
+      _id: new Types.ObjectId(purchaseId),
       prescriptionReview: review,
       memberId: dto.memberId,
       pharmacyId: staffUser.pharmacyId,
@@ -492,15 +605,37 @@ export class HealthService {
       standardDiscount,
       customerPaidAmount,
       pointsEarned,
-      purchasedAt: new Date(),
-    });
-
-    await this.rewardsService.award(
-      dto.memberId,
-      'pharmacyPurchase',
-      `purchase:${purchase._id.toString()}`,
-      pointsEarned,
-    );
+      purchasedAt,
+      checkoutKey: dto.checkoutKey,
+      requestFingerprint,
+      rewardDecision: {
+        version: 1,
+        winner: decision.winner,
+        campaignId: decision.campaignId,
+        campaignRevision: decision.campaignRevision,
+        eligiblePaisa,
+        paidPaisa,
+        points: decision.points,
+        regularPoints: decision.regularPoints,
+        campaignPoints: decision.campaignPoints,
+        ruleSnapshot: decision.ruleSnapshot,
+      },
+    };
+    const purchase = this.purchaseSettlement
+      ? await this.purchaseSettlement.settle(
+          purchaseId,
+          purchasePayload,
+          dto.pointsToRedeem ?? 0,
+          staffUser.staffId,
+        )
+      : await this.purchaseModel.create(purchasePayload);
+    if (!this.purchaseSettlement)
+      await this.rewardsService.award(
+        dto.memberId,
+        'pharmacyPurchase',
+        `purchase:${purchaseId}`,
+        pointsEarned,
+      );
 
     const availableBalance = await this.rewardsService.getTotalPoints(
       dto.memberId,

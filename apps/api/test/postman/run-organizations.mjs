@@ -14,36 +14,57 @@ import { AdminController } from '../../dist/modules/admin/admin.controller.js';
 import { AdminModule } from '../../dist/modules/admin/admin.module.js';
 import { IdentityModule } from '../../dist/modules/identity/identity.module.js';
 import { OrganizationsController } from '../../dist/modules/organizations/organizations.controller.js';
+import { CampaignAdminController } from '../../dist/modules/admin/campaign-admin.controller.js';
+import { HealthModule } from '../../dist/modules/health/health.module.js';
+import { PurchaseReturnController } from '../../dist/modules/health/purchase-return.controller.js';
+import { campaigns, defaults } from './campaigns.mjs';
 
+const campaignRun = process.argv.includes('--campaigns');
+const serve = campaignRun && process.argv.includes('--serve');
 const dbName = 'mayahealth_test_postman_' + randomUUID().replaceAll('-', '');
-const uri = 'mongodb://127.0.0.1:27017/' + dbName;
-const password = randomUUID();
-const otp = String(randomInt(100000, 1000000));
+const uri = campaignRun
+  ? 'mongodb://127.0.0.1:27018/' + dbName + '?directConnection=true'
+  : 'mongodb://127.0.0.1:27017/' + dbName;
+if (campaignRun) process.env.POINTS_WALLET_ENABLED = 'true';
+const password = serve ? defaults.campaign_staff_password : randomUUID();
+const otp = serve
+  ? defaults.campaign_test_otp
+  : String(randomInt(100000, 1000000));
 const collectionFile =
   process.argv[2] ??
   new URL('./organizations.postman_collection.json', import.meta.url);
-const collection = JSON.parse(await readFile(collectionFile, 'utf8'));
-const folder = collection.item.find(
-  (item) => item.name === '5. Staff admin and organizations',
-);
-if (!folder?.item?.length)
+const collection = campaignRun
+  ? campaigns
+  : JSON.parse(await readFile(collectionFile, 'utf8'));
+const folders = campaignRun
+  ? collection.item
+  : [
+      collection.item.find(
+        (item) => item.name === '5. Staff admin and organizations',
+      ),
+    ];
+if (folders.some((folder) => !folder?.item?.length))
   throw new Error('The organization test folder is missing or empty.');
 
 // A green run of yesterday's requests must also account for newly added routes.
 const coveredRoutes = new Set(
-  folder.item.map(
-    ({ request }) =>
-      request.method +
-      ' /' +
-      request.url.path
-        .map((segment) =>
-          /^\{\{[^}]+\}\}$/.test(segment) ? ':param' : segment,
-        )
-        .join('/'),
-  ),
+  folders
+    .flatMap((folder) => folder.item)
+    .map(
+      ({ request }) =>
+        request.method +
+        ' /' +
+        request.url.path
+          .map((segment) =>
+            /^\{\{[^}]+\}\}$/.test(segment) ? ':param' : segment,
+          )
+          .join('/'),
+    ),
 );
 const scanner = new MetadataScanner();
-for (const controller of [AdminController, OrganizationsController]) {
+for (const controller of campaignRun
+  ? [CampaignAdminController, PurchaseReturnController]
+  : [AdminController, OrganizationsController]) {
   const prefix = Reflect.getMetadata(PATH_METADATA, controller);
   for (const name of scanner.getAllMethodNames(controller.prototype)) {
     const handler = controller.prototype[name];
@@ -81,6 +102,7 @@ const module = await Test.createTestingModule({
           JWT_SECRET: randomUUID(),
           JWT_ACCESS_SECRET: randomUUID(),
           JWT_REFRESH_SECRET: randomUUID(),
+          CAMPAIGN_PUBLISHER_STAFF_IDS: defaults.campaign_publisher,
         }),
       ],
     }),
@@ -90,6 +112,7 @@ const module = await Test.createTestingModule({
     }),
     IdentityModule,
     AdminModule,
+    ...(campaignRun ? [HealthModule] : []),
   ],
 }).compile();
 
@@ -97,7 +120,10 @@ const app = module.createNestApplication();
 const db = module.get(getConnectionToken());
 try {
   configureApp(app);
-  await app.listen(0, '127.0.0.1');
+  await app.listen(
+    serve ? Number(new URL(defaults.campaign_base_url).port) : 0,
+    '127.0.0.1',
+  );
   await Promise.all(Object.values(db.models).map((model) => model.init()));
   execFileSync(
     process.execPath,
@@ -114,30 +140,70 @@ try {
     },
   );
   const baseUrl = await app.getUrl();
-  const summary = await new Promise((resolve, reject) => {
-    newman.run(
-      {
-        collection,
-        folder: folder.name,
-        environment: {
-          values: [
-            { key: 'base_url', value: baseUrl },
-            { key: 'org_staff_password', value: password },
-            { key: 'org_test_otp', value: otp },
-          ],
-        },
-        reporters: ['cli'],
-        bail: true,
-        timeoutRequest: 10000,
-      },
-      (error, result) => (error ? reject(error) : resolve(result)),
-    );
-  });
-  const tested = summary.run.executions.filter((execution) =>
-    execution.assertions?.some((assertion) => !assertion.skipped),
-  );
-  if (summary.run.failures.length || tested.length !== folder.item.length) {
-    throw new Error('The Postman organization tests did not all pass.');
+  if (campaignRun) {
+    // Apply the enabled, migrated policy only to this randomly named fixture database.
+    await db
+      .collection('points_policy')
+      .insertOne({
+        _id: 'maya-points-mvp-v2',
+        enabled: true,
+        migratedAt: new Date(),
+        revision: 1,
+        clinicalApprovals: [],
+      });
+    await db
+      .collection('members')
+      .updateMany(
+        { fixture: 'organization-demo' },
+        { $set: { pointsControlGroup: false } },
+      );
+    await db
+      .collection('members')
+      .updateOne(
+        { fixture: 'organization-demo', mayaId: 'MAYA-LOCAL-OUTSIDER' },
+        { $set: { pointsControlGroup: true } },
+      );
+  }
+  if (serve) {
+    console.log('Midas local campaign fixtures are ready at ' + baseUrl);
+    await new Promise((resolve) => {
+      process.once('SIGINT', resolve);
+      process.once('SIGTERM', resolve);
+    });
+  } else {
+    for (const folder of folders) {
+      const summary = await new Promise((resolve, reject) => {
+        newman.run(
+          {
+            collection,
+            folder: folder.name,
+            environment: {
+              values: [
+                { key: 'base_url', value: baseUrl },
+                { key: 'org_staff_password', value: password },
+                { key: 'org_test_otp', value: otp },
+                ...Object.entries({
+                  ...defaults,
+                  campaign_base_url: baseUrl,
+                  campaign_staff_password: password,
+                  campaign_test_otp: otp,
+                }).map(([key, value]) => ({ key, value })),
+              ],
+            },
+            reporters: ['cli'],
+            bail: true,
+            timeoutRequest: 10000,
+          },
+          (error, result) => (error ? reject(error) : resolve(result)),
+        );
+      });
+      const tested = summary.run.executions.filter((execution) =>
+        execution.assertions?.some((assertion) => !assertion.skipped),
+      );
+      if (summary.run.failures.length || tested.length !== folder.item.length) {
+        throw new Error('Postman requests failed in ' + folder.name);
+      }
+    }
   }
 } finally {
   try {

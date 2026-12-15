@@ -72,6 +72,9 @@ export class Medicine {
     enum: ['active', 'inactive'],
   })
   status: 'active' | 'inactive';
+
+  @Prop({ type: [String], default: [] })
+  appliedPurchaseIds: string[];
 }
 
 export const MedicineSchema = SchemaFactory.createForClass(Medicine);

@@ -44,6 +44,8 @@ import { Member, MemberSchema } from '../identity/member.schema.js';
 
 import { RewardsModule } from '../rewards/reward.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
+import { CampaignsModule } from '../campaigns/campaigns.module.js';
+import { PurchaseSettlementService } from './purchase-settlement.service.js';
 
 @Module({
   imports: [
@@ -52,6 +54,7 @@ import { IdentityModule } from '../identity/identity.module.js';
     }),
 
     RewardsModule,
+    CampaignsModule,
     IdentityModule,
 
     MongooseModule.forFeature([
@@ -108,6 +111,7 @@ import { IdentityModule } from '../identity/identity.module.js';
     ReportService,
     VisitService,
     MedicationOcrService,
+    PurchaseSettlementService,
   ],
 
   exports: [HealthService],

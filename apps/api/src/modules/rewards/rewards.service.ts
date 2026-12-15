@@ -69,6 +69,36 @@ export class RewardsService {
     }
   }
 
+  async awardPurchaseInSession(
+    memberId: string,
+    referenceId: string,
+    points: number,
+    session: ClientSession,
+  ) {
+    if (points <= 0) return;
+    if (this.wallet?.enabled) {
+      await this.wallet.lock(memberId, session);
+      await this.wallet.reconcile(memberId, session);
+    }
+    await this.rewardModel.updateOne(
+      { referenceId },
+      {
+        $setOnInsert: {
+          memberId,
+          referenceId,
+          type: 'pharmacyPurchase',
+          title: 'Pharmacy purchase',
+          description: 'You earned points from an eligible pharmacy purchase.',
+          points,
+          state: 'available',
+          expiresAt: expiresAfterYear(new Date()),
+        },
+      },
+      { upsert: true, session },
+    );
+    if (this.wallet?.enabled) await this.wallet.reconcile(memberId, session);
+  }
+
   async evaluateProfile(memberId: string) {
     const member = await this.db
       .collection<Member & { updatedAt?: Date }>('members')

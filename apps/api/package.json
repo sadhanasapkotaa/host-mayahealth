@@ -29,6 +29,8 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config ./test/jest-e2e.json",
     "test:postman:organizations": "pnpm run build && node test/postman/run-organizations.mjs",
+    "test:postman:campaigns": "pnpm run build && node test/postman/run-organizations.mjs --campaigns",
+    "postman:campaigns:serve": "pnpm run build && node test/postman/run-organizations.mjs --campaigns --serve",
     "backfill:current-vitals": "node --loader ts-node/esm scripts/backfill-current-vitals.ts",
     "normalize:member-phones": "node --loader ts-node/esm scripts/normalize-member-phones.ts",
     "migrate:points-mvp": "node --loader ts-node/esm scripts/migrate-points-mvp.ts",

@@ -7,6 +7,7 @@ import { PassportModule } from '@nestjs/passport';
 import { MongooseModule } from '@nestjs/mongoose';
 
 import { JwtModule } from '@nestjs/jwt';
+import { RewardsModule } from '../rewards/reward.module.js';
 
 import {
   Staff,
@@ -44,6 +45,7 @@ import {
     }),
 
     JwtModule.register({}),
+    RewardsModule,
 
     MongooseModule.forFeature([
       {
