@@ -95,8 +95,7 @@ export class PurchaseReturnController {
         !Number.isInteger(item.quantity ?? 1) ||
         !Number.isInteger(quantities[index]) ||
         quantities[index] < 0 ||
-        quantities[index] > (item.quantity ?? 1) ||
-        quantities[index] < (purchase.returnedQuantities?.[index] ?? 0),
+        quantities[index] > (item.quantity ?? 1),
       )
     )
       throw new BadRequestException('Original line prices and return quantities are required');
@@ -106,7 +105,8 @@ export class PurchaseReturnController {
     if (previousReturn) {
       if (previousReturn.fingerprint !== fingerprint)
         throw new ConflictException('Return ID was reused with different quantities');
-      return { returnId: dto.returnId, purchaseId: id, status: 'complete' };
+      return { returnId: dto.returnId, purchaseId: id, recordedAt: previousReturn.recordedAt,
+        cashRefundPaisa: previousReturn.cashRefundPaisa };
     }
     if (current?.status === 'pending' && current.returnId !== dto.returnId)
       throw new ConflictException('Another confirmed return is being settled');
@@ -114,6 +114,8 @@ export class PurchaseReturnController {
       throw new ConflictException('Return ID was reused with different quantities');
     if (current?.status === 'complete' && current.returnId === dto.returnId)
       return { returnId: dto.returnId, purchaseId: id, status: 'complete' };
+    if (quantities.some((quantity, index) => quantity < (purchase.returnedQuantities?.[index] ?? 0)))
+      throw new BadRequestException('Cumulative returned quantities cannot decrease');
     if (
       quantities.every((quantity, index) =>
         quantity === (purchase.returnedQuantities?.[index] ?? 0),
@@ -126,11 +128,11 @@ export class PurchaseReturnController {
     const lock = await this.purchases.findOneAndUpdate(
       {
         _id: id,
-        $or: [
-          { returnSettlement: { $exists: false } },
-          { 'returnSettlement.status': 'complete' },
-          { 'returnSettlement.returnId': dto.returnId },
-        ],
+        ...(current ? {
+          'returnSettlement.returnId': current.returnId,
+          'returnSettlement.status': current.status,
+          'returnSettlement.fingerprint': current.fingerprint,
+        } : { returnSettlement: { $exists: false } }),
       },
       { $set: { returnSettlement: { returnId: dto.returnId, fingerprint, status: 'pending' } } },
       { returnDocument: 'after' },
@@ -145,7 +147,12 @@ export class PurchaseReturnController {
     const retainedDiscountPaisa = originalPaisa
       ? Math.round((standardDiscountPaisa * retainedGrossPaisa) / originalPaisa)
       : 0;
-    const retainedPaidPaisa = Math.max(0, retainedGrossPaisa - retainedDiscountPaisa);
+    const retainedBeforeVoucher = Math.max(0, retainedGrossPaisa - retainedDiscountPaisa);
+    const originalBeforeVoucher = originalPaisa - standardDiscountPaisa;
+    const retainedVoucherDiscount = originalBeforeVoucher
+      ? Math.round((purchase.rewardDecision?.discountPaisa ?? 0) * retainedBeforeVoucher / originalBeforeVoucher)
+      : 0;
+    const retainedPaidPaisa = retainedBeforeVoucher - retainedVoucherDiscount;
     const basePoints = retainedGrossPaisa / 10000;
     const decision = purchase.rewardDecision as
       | { winner?: string; ruleSnapshot?: { kind?: string; factor?: number; points?: number; minPaisa?: number; maxPaisa?: number; bands?: { minPaisa: number; maxPaisa: number; points: number }[] } }
@@ -159,11 +166,23 @@ export class PurchaseReturnController {
       const winningBand = bands.find((band) => band.minPaisa <= retainedPaidPaisa && retainedPaidPaisa <= band.maxPaisa);
       if (winningBand) retainedPoints = winningBand.points;
     }
-    const earnedLoss = Math.max(0, (purchase.pointsEarned ?? 0) - retainedPoints);
+    const benefit = purchase.rewardDecision?.voucherBenefit;
+    if (benefit) {
+      retainedPoints = purchase.rewardDecision?.earnRegularPoints ? basePoints : 0;
+      if (benefit.kind === 'points' && retainedGrossPaisa > 0) retainedPoints += benefit.points ?? 0;
+      if (benefit.kind === 'multiplier') retainedPoints += basePoints * ((benefit.factor ?? 1) - 1);
+    }
+    if (items.every((item, index) => quantities[index] === (item.quantity ?? 1))) retainedPoints = 0;
+    const earnedLoss = Math.round(Math.max(
+      purchase.returnHistory?.at(-1)?.earnedLoss ?? 0,
+      (purchase.pointsEarned ?? 0) - retainedPoints, 0,
+    ) * 10000) / 10000;
     const originalPaidPaisa = Math.round(purchase.customerPaidAmount * 100);
+    const refundedPrice = Math.max(0, originalPaidPaisa - retainedPaidPaisa);
     const refundedTender = originalPaidPaisa
-      ? Math.floor(((purchase.pointsSpent ?? 0) * Math.max(0, originalPaidPaisa - retainedPaidPaisa) / originalPaidPaisa) * 10000) / 10000
+      ? Number((BigInt(Math.round((purchase.pointsSpent ?? 0) * 100)) * BigInt(refundedPrice)) / BigInt(originalPaidPaisa)) / 100
       : 0;
+    const cashRefundPaisa = refundedPrice - Math.round(refundedTender * 100);
     const entry = await this.wallet.recordReturn(
       purchase.memberId,
       id,
@@ -174,15 +193,15 @@ export class PurchaseReturnController {
       purchase.pointsEarned ?? 0,
     );
     await this.purchases.updateOne(
-      { _id: id },
+      { _id: id, 'returnSettlement.returnId': dto.returnId, 'returnSettlement.status': 'pending' },
       {
         $set: {
           returnedQuantities: quantities,
           returnSettlement: { returnId: dto.returnId, fingerprint, status: 'complete' },
         },
-        $push: { returnHistory: { returnId: dto.returnId, fingerprint, earnedLoss, pointsRefunded: refundedTender, recordedAt: entry.at } },
+        $push: { returnHistory: { returnId: dto.returnId, fingerprint, earnedLoss, pointsRefunded: refundedTender, cashRefundPaisa, recordedAt: entry.at } },
       },
     );
-    return { returnId: dto.returnId, purchaseId: id, recordedAt: entry.at, retainedPoints };
+    return { returnId: dto.returnId, purchaseId: id, recordedAt: entry.at, retainedPoints, cashRefundPaisa };
   }
 }

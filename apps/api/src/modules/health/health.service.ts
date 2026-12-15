@@ -419,7 +419,8 @@ export class HealthService {
   ) {
     const requestFingerprint = dto.checkoutKey
       ? createHash('sha256')
-          .update(JSON.stringify({ ...dto, checkoutKey: undefined, pharmacyId: staffUser.pharmacyId }))
+          .update(JSON.stringify({ ...dto, checkoutKey: undefined, quoteFingerprint: undefined,
+            voucherCode: dto.voucherCode?.trim().toUpperCase(), pharmacyId: staffUser.pharmacyId }))
           .digest('hex')
       : undefined;
     const purchaseId = dto.checkoutKey
@@ -446,6 +447,11 @@ export class HealthService {
         };
       }
     }
+    if (dto.voucherCode !== undefined && !dto.checkoutKey)
+      throw new BadRequestException('checkoutKey is required when using a voucher');
+    await this.purchaseSettlement?.checkVoucher(dto, dto.memberId, staffUser.pharmacyId,
+      Math.round(dto.originalEligibleBill * 100),
+      Math.round((dto.originalEligibleBill - (dto.standardDiscount ?? 0)) * 100));
     const resolvedItems = [];
 
     const review = await this.prescriptions.reviewPurchase(staffUser, dto);
@@ -627,6 +633,7 @@ export class HealthService {
           purchasePayload,
           dto.pointsToRedeem ?? 0,
           staffUser.staffId,
+          dto,
         )
       : await this.purchaseModel.create(purchasePayload);
     if (!this.purchaseSettlement)
@@ -646,7 +653,7 @@ export class HealthService {
     return {
       message: 'Purchase saved successfully',
       purchase,
-      reward: { pointsEarned, availableBalance },
+      reward: { pointsEarned: purchase?.pointsEarned ?? pointsEarned, availableBalance },
     };
   }
 }

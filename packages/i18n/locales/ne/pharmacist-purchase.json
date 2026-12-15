@@ -1,4 +1,11 @@
 {
+  "voucher_discount": "भाउचर छुट NPR {discount}",
+  "voucher_recheck": "भाउचरको हिसाब फेरिएको छ। बिक्री पूरा गर्नुअघि भाउचर फेरि लागू गर्नुहोस्।",
+  "voucher_code": "भाउचर कोड",
+  "apply_voucher": "भाउचर लागू गर्नुहोस्",
+  "voucher_wins": "भाउचर लागू भयो। जम्मा NPR {total}। {points} पोइन्ट पाइन्छ।",
+  "voucher_loses": "स्वचालित अफर राम्रो छ। जम्मा NPR {total}। {points} पोइन्ट पाइन्छ। तपाईंको भाउचर उपलब्ध छ।",
+  "voucher_unavailable": "सुरक्षित गर्नुअघि योग्य कोड जाँच्नुहोस् वा भाउचर हटाउनुहोस्।",
   "could_not_load_recorded_medicines_you_can_still_enter_medicines_m_f1a454": "अभिलेख गरिएका औषधि लोड गर्न सकिएन। तपाईं आफैँ औषधि लेख्न सक्नुहुन्छ।",
   "select_a_customer_and_add_or_confirm_at_least_one_medicine_7b7d76": "ग्राहक छानेर कम्तीमा एउटा औषधि थप्नुहोस् वा पुष्टि गर्नुहोस्।",
   "enter_a_total_price_in_npr_with_at_most_two_decimal_places_8c0a7b": "कुल मूल्य NPR मा बढीमा दुई दशमलव स्थानसम्म लेख्नुहोस्।",

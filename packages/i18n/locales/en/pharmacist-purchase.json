@@ -1,4 +1,11 @@
 {
+  "voucher_discount": "Voucher discount NPR {discount}",
+  "voucher_recheck": "The voucher quote changed. Apply the voucher again before completing the sale.",
+  "voucher_code": "Voucher code",
+  "apply_voucher": "Apply voucher",
+  "voucher_wins": "Voucher applies. Total NPR {total}. Earn {points} points.",
+  "voucher_loses": "An automatic offer is better. Total NPR {total}. Earn {points} points. Your voucher remains available.",
+  "voucher_unavailable": "Check an eligible code or remove the voucher before saving.",
   "could_not_load_recorded_medicines_you_can_still_enter_medicines_m_f1a454": "Could not load recorded medicines. You can still enter medicines manually.",
   "select_a_customer_and_add_or_confirm_at_least_one_medicine_7b7d76": "Select a customer and add or confirm at least one medicine.",
   "enter_a_total_price_in_npr_with_at_most_two_decimal_places_8c0a7b": "Enter a total price in NPR with at most two decimal places.",

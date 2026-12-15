@@ -5,6 +5,7 @@ import {
   IsString,
   IsObject,
   IsUUID,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -52,6 +53,8 @@ export class PurchaseItemDto {
 }
 
 export class CreatePurchaseDto {
+  @IsOptional() @IsString() @MaxLength(40) voucherCode?: string;
+  @IsOptional() @IsString() @MaxLength(64) quoteFingerprint?: string;
   @IsOptional()
   @IsNumber()
   @Min(0)

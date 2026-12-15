@@ -5,7 +5,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types, isObjectIdOrHexString } from 'mongoose';
+import { Model, Types, isObjectIdOrHexString, type ClientSession } from 'mongoose';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { actionFilter, actionMembers, type ActionFilter } from './campaign-actions.js';
 import {
   campaignInput,
   type CampaignInput,
@@ -52,6 +54,9 @@ export class CampaignsService {
 
   async onModuleInit() {
     await this.campaigns.createIndexes();
+    await this.redemptions.createIndex({ campaignId: 1, voucherId: 1, memberId: 1, at: 1 });
+    await this.claims.createIndex({ campaignId: 1, linkId: 1, memberId: 1, at: 1 });
+    await this.links.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
   }
 
   private row(c: Campaign & { _id: unknown }): CampaignEditorRow {
@@ -144,11 +149,26 @@ export class CampaignsService {
     };
   }
   async save(raw: unknown, actor: string, id?: string, version?: number) {
-    const result = campaignInput.safeParse(raw);
+    const source = raw as CampaignInput & {
+      visibility: CampaignInput['visibility'] & { action?: ActionFilter };
+      eligibility?: CampaignInput['visibility'] & { action?: ActionFilter };
+    };
+    const withoutAction = (value: typeof source.visibility) => {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+      const { action, ...rest } = value;
+      return rest;
+    };
+    const result = campaignInput.safeParse(source && {
+      ...source, visibility: withoutAction(source.visibility),
+      eligibility: source.eligibility === undefined ? undefined : withoutAction(source.eligibility),
+    });
     if (!result.success)
       throw new BadRequestException(
         result.error.issues.map((i) => i.path.join('.') + ' ' + i.message),
       );
+    Object.assign(result.data.visibility, { action: actionFilter(source.visibility?.action) });
+    if (result.data.eligibility)
+      Object.assign(result.data.eligibility, { action: actionFilter(source.eligibility?.action) });
     await this.resolve(result.data);
     if (!id)
       return this.row(
@@ -229,9 +249,10 @@ export class CampaignsService {
   }
 
   // Look up membership intervals in batches so preview cost does not become one query per member.
-  private async facts(rows: { _id: Types.ObjectId; createdAt?: Date }[]) {
+  private async facts(rows: { _id: Types.ObjectId; createdAt?: Date }[], session?: ClientSession) {
     const links = await this.memberships
       .find({ memberId: { $in: rows.map((m) => String(m._id)) } })
+      .session(session ?? null)
       .lean();
     const grouped = new Map<string, Membership[]>();
     for (const link of links) {
@@ -264,9 +285,13 @@ export class CampaignsService {
       .cursor();
     await cursor.eachAsync(
       async (rows) => {
-        for (const m of await this.facts(rows)) {
-          if (matches(r.visibility, m, at)) visible++;
-          if (matches(r.eligibility, m, at)) eligible++;
+        const facts = await this.facts(rows);
+        const ids = facts.map(m => m.id);
+        const viewers = await actionMembers(this.campaigns.db, r.visibility.action, ids);
+        const earners = await actionMembers(this.campaigns.db, r.eligibility.action, ids);
+        for (const m of facts) {
+          if (viewers.has(m.id) && matches(r.visibility, m, at)) visible++;
+          if (earners.has(m.id) && matches(r.eligibility, m, at)) eligible++;
         }
       },
       { batchSize: 250 },
@@ -309,7 +334,7 @@ export class CampaignsService {
     const facts = member ? (await this.facts([member]))[0] : undefined;
     if (!within(sampleTime, r.earning))
       reason = 'Outside campaign earning dates';
-    else if (!facts || !matches(r.eligibility, facts, sampleTime))
+    else if (!facts || !(await this.qualifies(r.eligibility, facts, sampleTime)))
       reason = 'Member does not match the earning audience';
     else if (
       !pharmacyId ||
@@ -346,9 +371,9 @@ export class CampaignsService {
               })
               .select('live')
               .lean()
-          ).flatMap((row) => {
+          ).map(async (row) => {
             const live = row.live!;
-            return matches(live.eligibility, facts, sampleTime) &&
+            return await this.qualifies(live.eligibility, facts, sampleTime) &&
               (!live.input.pharmacyIds.length ||
                 live.input.pharmacyIds.includes(pharmacyId))
               ? [{ id: String(row._id), input: live.input }]
@@ -361,7 +386,7 @@ export class CampaignsService {
       paidPaisa,
       voucher,
       !reason,
-      competing,
+      (await Promise.all(competing)).flat(),
       id,
     );
     return {
@@ -407,7 +432,9 @@ export class CampaignsService {
       .select('live')
       .sort({ 'live.input.priority': -1, _id: 1 })
       .lean();
-    const visible = rows.filter((c) => matches(c.live!.visibility, facts, at));
+    const visible = [];
+    for (const c of rows)
+      if (await this.qualifies(c.live!.visibility, facts, at)) visible.push(c);
     const organizationIds = visible.flatMap((c) => {
       const { input } = c.live!;
       return input.rule.kind === 'voucher'
@@ -469,52 +496,174 @@ export class CampaignsService {
     at: Date,
     eligiblePaisa: number,
     paidPaisa: number,
+    code?: string,
+    session?: ClientSession,
   ) {
-    const member = await this.members.findById(memberId).select('createdAt').lean();
+    if (!isObjectIdOrHexString(memberId) ||
+        !Number.isSafeInteger(eligiblePaisa) || eligiblePaisa < 0 || eligiblePaisa > 1e12 ||
+        !Number.isSafeInteger(paidPaisa) || paidPaisa < 0 || paidPaisa > eligiblePaisa)
+      throw new BadRequestException('Invalid checkout pricing or member');
+    const member = await this.members.findOne({ _id: memberId, isActive: true }).select('createdAt').session(session ?? null).lean();
     if (!member) throw new NotFoundException('Member not found');
-    const [facts] = await this.facts([member]);
+    const [facts] = await this.facts([member], session);
     const rows = await this.campaigns.find({
       status: 'published',
       'live.publishedAt': { $lte: at },
       'live.earning.start': { $lte: at },
       'live.earning.end': { $gt: at },
-      'live.input.rule.kind': { $in: ['band', 'bands', 'multiplier'] },
-    }).select('live').lean();
-    const eligible = rows.filter((row) => {
+      'live.input.rule.kind': { $in: ['band', 'bands', 'multiplier', 'voucher'] },
+    }).select('live').session(session ?? null).lean();
+    const eligible = [];
+    for (const row of rows) {
       const live = row.live!;
-      return matches(live.eligibility, facts, at) &&
-        (!live.input.pharmacyIds.length || live.input.pharmacyIds.includes(pharmacyId));
-    });
-    if (!eligible.length) return {
-      winner: 'ordinary' as const,
-      points: eligiblePaisa / 10000,
-      regularPoints: eligiblePaisa / 10000,
-      campaignPoints: 0,
-      campaignId: undefined,
-      campaignRevision: undefined,
-    };
-    const candidates = eligible.map((row) => ({
+      if ((!live.input.pharmacyIds.length || live.input.pharmacyIds.includes(pharmacyId)) &&
+          await this.qualifies(live.eligibility, facts, at, session)) eligible.push(row);
+    }
+    const candidates = eligible.filter(row => row.live!.input.rule.kind !== 'voucher').map((row) => ({
       id: String(row._id),
       input: row.live!.input,
     }));
-    const result = previewPurchase(
-      candidates[0].input,
+    const normalized = code && normalizeVoucherCode(code);
+    const scoped = eligible.flatMap(row => {
+      const rule = row.live!.input.rule;
+      return rule.kind === 'voucher' ? rule.vouchers
+        .filter(v => (!v.pharmacyIds.length || v.pharmacyIds.includes(pharmacyId)) &&
+          this.matchesVoucherOrganization(v, facts, at))
+        .map(voucher => ({ row, voucher })) : [];
+    });
+    const selected = scoped.find(entry => entry.voucher.code === normalized);
+    const limit = selected?.voucher.maxUsesPerMember;
+    const count = selected ? await this.redemptions.countDocuments({
+      campaignId: String(selected.row._id), voucherId: selected.voucher.id, memberId,
+    }, { session }) : 0;
+    const remainingUses = selected && limit !== null ? Math.max(0, (limit ?? 1) - count) : null;
+    const valid = selected && remainingUses !== 0;
+    const first = valid ? { id: String(selected.row._id), input: selected.row.live!.input } : candidates[0];
+    const result = first ? previewPurchase(
+      first.input,
       eligiblePaisa,
       paidPaisa,
-      undefined,
+      valid ? selected.voucher : undefined,
       true,
-      candidates.slice(1),
-      candidates[0].id,
-    );
-    const winner = eligible.find((row) => String(row._id) === result.winnerCampaignId);
-    return {
+      valid ? candidates : candidates.slice(1),
+      first.id,
+    ) : { winner: 'ordinary', winnerCampaignId: undefined, points: eligiblePaisa / 10000,
+      regularPoints: eligiblePaisa / 10000, voucherPoints: 0, discountPaisa: 0, payablePaisa: paidPaisa };
+    const winner = result.winner === 'voucher' ? selected?.row :
+      eligible.find((row) => String(row._id) === result.winnerCampaignId);
+    const rule = winner?.live?.input.rule;
+    const decision = {
       winner: result.winner,
       points: result.points,
       regularPoints: result.regularPoints,
-      campaignPoints: Math.max(0, result.points - result.regularPoints),
+      campaignPoints: Math.round((result.points - result.regularPoints) * 10000) / 10000,
       campaignId: winner ? String(winner._id) : undefined,
       campaignRevision: winner?.live?.revision,
-      ruleSnapshot: winner?.live?.input.rule,
+      ruleSnapshot: rule?.kind === 'voucher' ? undefined : rule,
+      voucherId: result.winner === 'voucher' ? selected?.voucher.id : undefined,
+      voucherBenefit: result.winner === 'voucher' ? selected?.voucher.benefit : undefined,
+      earnRegularPoints: rule?.kind === 'voucher' ? rule.earnRegularPoints : undefined,
+      discountPaisa: result.discountPaisa,
+      payablePaisa: result.payablePaisa,
     };
+    return {
+      ...decision,
+      voucherAvailable: scoped.length > 0,
+      voucherEligible: Boolean(valid),
+      remainingUses,
+      reason: normalized && !valid ? (selected ? 'Voucher use limit reached' : 'Voucher does not apply to this purchase') : undefined,
+      quoteFingerprint: createHash('sha256').update(JSON.stringify([
+        memberId, pharmacyId, eligiblePaisa, paidPaisa, normalized,
+        selected?.row.live?.revision, decision,
+      ])).digest('hex'),
+    };
+  }
+
+  private get redemptions() {
+    return this.campaigns.db.db!.collection('voucher_redemptions');
+  }
+
+  private get claims() {
+    return this.campaigns.db.db!.collection<{ _id: string; memberId: string; campaignId: string; linkId: string; at: Date; channel: string }>('campaign_link_claims');
+  }
+
+  private get links() {
+    return this.campaigns.db.db!.collection<{
+      _id: string; linkId: string; campaignId: string; expiresAt: Date; handoff?: boolean; claimedBy?: string;
+    }>('campaign_links');
+  }
+
+  private async qualifies(audience: Revision['eligibility'], facts: MemberFacts, at: Date, session?: ClientSession) {
+    return matches(audience, facts, at) &&
+      (await actionMembers(this.campaigns.db, audience.action, [facts.id], session)).has(facts.id);
+  }
+
+  async createLink(id: string, version: number) {
+    const campaign = await this.get(id, version);
+    if (campaign.status !== 'published' || !campaign.live || campaign.live.earning.end <= new Date())
+      throw new BadRequestException('Publish a campaign with a current or future earning window');
+    const token = randomBytes(32).toString('hex');
+    const linkId = randomUUID();
+    const expiresAt = campaign.live.earning.end;
+    await this.links.insertOne({
+      _id: createHash('sha256').update(token).digest('hex'), linkId, campaignId: id, expiresAt,
+    });
+    return { linkId, expiresAt, path: '/campaign-link?token=' + token };
+  }
+
+  async claimLink(memberId: string, token: string, channel: 'web' | 'app') {
+    if (!/^[a-f0-9]{64}$/.test(token)) throw new NotFoundException('Campaign link unavailable');
+    const link = await this.links.findOne({ _id: createHash('sha256').update(token).digest('hex') });
+    const now = new Date();
+    if (!link || link.expiresAt <= now || (link.claimedBy && link.claimedBy !== memberId))
+      throw new NotFoundException('Campaign link unavailable');
+    const key = JSON.stringify([link.linkId, memberId]);
+    const prior = await this.claims.findOne({ _id: key });
+    if (prior) return { linkId: link.linkId, claimedAt: prior.at };
+    const campaign = await this.campaigns.findOne({ _id: link.campaignId, status: 'published' }).select('live').lean();
+    const member = await this.members.findOne({ _id: memberId, isActive: true }).select('createdAt').lean();
+    if (!campaign?.live || !member || link.expiresAt <= now || !within(now, campaign.live.earning) ||
+        !(await this.qualifies(campaign.live.eligibility, (await this.facts([member]))[0], now)))
+      throw new NotFoundException('Campaign link unavailable');
+    if (link.handoff) {
+      const bound = await this.links.updateOne({
+        _id: link._id, expiresAt: { $gt: new Date() },
+        $or: [{ claimedBy: { $exists: false } }, { claimedBy: memberId }],
+      }, { $set: { claimedBy: memberId } });
+      if (!bound.matchedCount) throw new NotFoundException('Campaign link unavailable');
+    }
+    const claim = await this.claims.findOneAndUpdate({ _id: key }, { $setOnInsert: {
+      memberId, linkId: link.linkId, campaignId: link.campaignId, at: now, channel,
+    } }, { upsert: true, returnDocument: 'after' });
+    return { linkId: link.linkId, claimedAt: claim!.at };
+  }
+
+  async startLinkHandoff(token: string) {
+    const link = await this.links.findOne({
+      _id: createHash('sha256').update(token).digest('hex'),
+      expiresAt: { $gt: new Date() }, handoff: { $ne: true },
+    });
+    if (!link) throw new NotFoundException('Campaign link unavailable');
+    const handoff = randomBytes(32).toString('hex');
+    await this.links.insertOne({
+      ...link, _id: createHash('sha256').update(handoff).digest('hex'), handoff: true,
+      expiresAt: new Date(Math.min(link.expiresAt.getTime(), Date.now() + 15 * 60 * 1000)),
+    });
+    return { token: handoff };
+  }
+
+  async redeemVoucher(purchaseId: string, memberId: string,
+    quote: Awaited<ReturnType<CampaignsService['purchaseBenefit']>>, session: ClientSession) {
+    if (!quote.voucherId) return;
+    const locked = await this.campaigns.updateOne({
+      _id: quote.campaignId, status: 'published', 'live.revision': quote.campaignRevision,
+    }, { $inc: { redemptionSerial: 1 } }, { session, strict: false, timestamps: false });
+    if (!locked.matchedCount) throw new ConflictException('Voucher changed. Check it again.');
+    // The campaign write serializes competing transactions, including across revisions.
+    await this.redemptions.insertOne({
+      _id: new Types.ObjectId(purchaseId), purchaseId, memberId,
+      campaignId: quote.campaignId, voucherId: quote.voucherId,
+      revision: quote.campaignRevision, at: new Date(),
+    }, { session });
   }
 }

@@ -2,6 +2,7 @@ import type {
   CampaignAudience,
   CampaignInput,
 } from '@mayahealth/types/campaign';
+import type { ActionFilter } from './campaign-actions.js';
 
 export function nepalWindow(dates: CampaignInput['display']) {
   const midnight = (date: string) =>
@@ -16,12 +17,13 @@ export function within(time: Date, window: Window) {
   return window.start <= time && time < window.end;
 }
 
-export function compileAudience(a: CampaignAudience, ids: Map<string, string>) {
+export function compileAudience(a: CampaignAudience & { action?: ActionFilter }, ids: Map<string, string>) {
   return {
     members: a.mayaIds.map((id) => ids.get(id)!),
     organizations: a.organizationIds,
     mayaJoined: a.mayaJoined && nepalWindow(a.mayaJoined),
     orgJoined: a.organizationJoined && nepalWindow(a.organizationJoined),
+    action: a.action,
   };
 }
 export type Audience = ReturnType<typeof compileAudience>;

@@ -19,6 +19,7 @@ import {
   type PointsPolicy,
 } from '../rewards/points-policy.js';
 import { matches, within, type Audience } from './campaign-policy.js';
+import { actionMembers } from './campaign-actions.js';
 import type { Campaign } from './campaign.schema.js';
 
 interface Run {
@@ -143,8 +144,9 @@ export class CampaignGrantsService {
           group.push(link);
           groups.set(link.memberId, group);
         }
+        const acted = await actionMembers(this.campaigns.db, audience.action, ids, session);
         const eligible = members.flatMap((member, index) =>
-          matches(
+          acted.has(ids[index]) && matches(
             audience,
             {
               id: ids[index],
@@ -399,6 +401,8 @@ export class CampaignGrantsService {
         now,
       )
     )
+      return 'audience-changed';
+    if (!(await actionMembers(this.campaigns.db, run.audience.action, [memberId], session)).has(memberId))
       return 'audience-changed';
     if (member.pointsControlGroup === undefined) return 'migration-required';
     if (member.pointsControlGroup) return 'control';

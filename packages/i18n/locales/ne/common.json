@@ -1,4 +1,7 @@
 {
+  "campaign_link": "अभियान लिङ्क",
+  "campaign_claim": "मेरो खातामा दाबी गर्नुहोस्",
+  "campaign_link_unavailable": "यो अभियान लिङ्क तपाईंको खाताका लागि उपलब्ध छैन।",
   "wallet_restored": "फिर्ता भएका अंक",
   "wallet_recovered": "फिर्ताको असुलीमा प्रयोग भएका अंक",
   "wallet_hold": "रोकिएका अंक",

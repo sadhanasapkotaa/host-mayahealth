@@ -74,6 +74,7 @@ export class RewardsService {
     referenceId: string,
     points: number,
     session: ClientSession,
+    campaign?: { campaignId?: string; campaignRevision?: number },
   ) {
     if (points <= 0) return;
     if (this.wallet?.enabled) {
@@ -92,6 +93,8 @@ export class RewardsService {
           points,
           state: 'available',
           expiresAt: expiresAfterYear(new Date()),
+          campaignId: campaign?.campaignId,
+          campaignRevision: campaign?.campaignRevision,
         },
       },
       { upsert: true, session },

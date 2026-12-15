@@ -83,6 +83,10 @@ export class CampaignAdminController {
   audit(@Param('source') source: string) {
     return this.wallet.audit(source);
   }
+  @Post(':id/links')
+  createLink(@Param('id') id: string, @Body() dto: Version) {
+    return this.campaigns.createLink(id, dto.version);
+  }
   @Get(':id/grant-runs')
   runs(@Param('id') id: string) {
     return this.grants.list(id);

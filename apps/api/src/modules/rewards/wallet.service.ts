@@ -263,6 +263,7 @@ export class WalletService {
     points: number,
     deadline: Date,
     actor: string,
+    reuseDeadline = false,
   ) {
     if (
       !/^[a-f0-9]{24}$/.test(checkout) ||
@@ -279,8 +280,8 @@ export class WalletService {
           (e) => e.kind === 'hold' && e.source === checkout,
         );
         if (
-          previous?.fingerprint !==
-          JSON.stringify([amount, deadline.toISOString()])
+          !previous || current.amount !== amount ||
+          (!reuseDeadline && previous.fingerprint !== JSON.stringify([amount, deadline.toISOString()]))
         )
           throw new ConflictException('Checkout hold differs');
         return current;

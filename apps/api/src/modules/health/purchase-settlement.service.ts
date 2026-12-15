@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -8,6 +9,9 @@ import { Model, Types } from 'mongoose';
 import { RewardsService } from '../rewards/rewards.service.js';
 import { WalletService } from '../rewards/wallet.service.js';
 import { Purchase } from './purchase.schema.js';
+import { CampaignsService } from '../campaigns/campaigns.service.js';
+
+export type VoucherCheckout = { voucherCode?: string; quoteFingerprint?: string };
 
 @Injectable()
 export class PurchaseSettlementService {
@@ -15,10 +19,30 @@ export class PurchaseSettlementService {
     @InjectModel(Purchase.name) private readonly purchases: Model<Purchase>,
     private readonly rewards: RewardsService,
     private readonly wallet: WalletService,
+    private readonly campaigns: CampaignsService,
   ) {}
 
   get redemptionEnabled() {
     return this.wallet.enabled;
+  }
+
+  async quote(memberId: string, pharmacyId: string, eligiblePaisa: number, paidPaisa: number, code?: string) {
+    if (code !== undefined && (typeof code !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,39}$/i.test(code.trim())))
+      throw new BadRequestException('Enter one voucher code');
+    const quote = await this.campaigns.purchaseBenefit(memberId, pharmacyId, new Date(), eligiblePaisa, paidPaisa, code);
+    return { ...quote, voucherAvailable: this.wallet.enabled && quote.voucherAvailable };
+  }
+
+  async checkVoucher(input: VoucherCheckout, memberId: string, pharmacyId: string, eligiblePaisa: number, paidPaisa: number) {
+    if (input.voucherCode === undefined) return;
+    if (!this.wallet.enabled) throw new ServiceUnavailableException('Voucher checkout is disabled');
+    const quote = await this.quote(memberId, pharmacyId, eligiblePaisa, paidPaisa, input.voucherCode);
+    this.confirmQuote(input, quote);
+  }
+
+  private confirmQuote(input: VoucherCheckout, quote: Awaited<ReturnType<CampaignsService['purchaseBenefit']>>) {
+    if (!quote.voucherEligible || input.quoteFingerprint !== quote.quoteFingerprint)
+      throw new ConflictException({ message: 'pharmacist-purchase:voucher_recheck', quote });
   }
 
   async settle(
@@ -30,6 +54,7 @@ export class PurchaseSettlementService {
     },
     pointsToRedeem: number,
     actor: string,
+    input: VoucherCheckout = {},
   ) {
     if (!Types.ObjectId.isValid(purchaseId))
       throw new BadRequestException('Invalid purchase ID');
@@ -47,8 +72,7 @@ export class PurchaseSettlementService {
 
     const existing = await this.purchases.findById(purchaseId).lean();
     if (existing) {
-      if ((existing.pointsSpent ?? 0) !== pointsToRedeem)
-        throw new BadRequestException('Purchase settlement already used different points');
+      this.assertSame(existing, payload, pointsToRedeem);
       await this.rewards.award(
         existing.memberId,
         'pharmacyPurchase',
@@ -64,13 +88,15 @@ export class PurchaseSettlementService {
         { $setOnInsert: { ...purchaseFields, pointsSpent: 0, cashPaidAmount: payload.customerPaidAmount } },
         { upsert: true },
       );
+      const saved = await this.purchases.findById(purchaseId).lean().orFail();
+      this.assertSame(saved, payload, pointsToRedeem);
       await this.rewards.award(
-        payload.memberId,
+        saved.memberId,
         'pharmacyPurchase',
         `purchase:${purchaseId}`,
-        payload.pointsEarned,
+        saved.pointsEarned,
       );
-      return this.purchases.findById(purchaseId).lean();
+      return saved;
     }
 
     if (pointsToRedeem > 0)
@@ -80,17 +106,40 @@ export class PurchaseSettlementService {
         pointsToRedeem,
         new Date(Date.now() + 10 * 60 * 1000),
         actor,
+        true,
       );
     const session = await this.purchases.db.startSession();
     try {
       await session.withTransaction(async () => {
+        const existing = await this.purchases.findById(purchaseId).session(session).lean();
+        if (existing) {
+          this.assertSame(existing, payload, pointsToRedeem);
+          return;
+        }
+        let fields = purchaseFields;
+        let payable = payload.customerPaidAmount;
+        if (input.voucherCode !== undefined) {
+          const eligiblePaisa = Math.round(Number(payload.originalEligibleBill) * 100);
+          const paidPaisa = Math.round(payable * 100);
+          const quote = await this.campaigns.purchaseBenefit(
+            payload.memberId, String(payload.pharmacyId), new Date(), eligiblePaisa,
+            paidPaisa, input.voucherCode, session,
+          );
+          this.confirmQuote(input, quote);
+          payable = quote.payablePaisa / 100;
+          if (pointsToRedeem > payable) throw new BadRequestException('Points exceed the discounted total');
+          await this.campaigns.redeemVoucher(purchaseId, payload.memberId, quote, session);
+          const { quoteFingerprint, voucherAvailable, voucherEligible, remainingUses, reason, ...decision } = quote;
+          fields = { ...fields, pointsEarned: quote.points, totalAmount: payable,
+            customerPaidAmount: payable, rewardDecision: { ...decision, version: 1, eligiblePaisa, paidPaisa } };
+        }
         await this.purchases.updateOne(
           { _id: purchaseId },
           {
             $setOnInsert: {
-              ...purchaseFields,
+              ...fields,
               pointsSpent: pointsToRedeem,
-              cashPaidAmount: payload.customerPaidAmount - pointsToRedeem,
+              cashPaidAmount: Math.round((payable - pointsToRedeem) * 100) / 100,
             },
           },
           { upsert: true, session },
@@ -102,6 +151,7 @@ export class PurchaseSettlementService {
           `purchase:${purchaseId}`,
           saved.pointsEarned,
           session,
+          saved.rewardDecision,
         );
         if (pointsToRedeem > 0)
           await this.wallet.captureConfirmedOrder(
@@ -113,7 +163,12 @@ export class PurchaseSettlementService {
       });
       return this.purchases.findById(purchaseId).lean();
     } catch (error) {
-      if (pointsToRedeem > 0) {
+      const committed = await this.purchases.findById(purchaseId).lean();
+      if (committed) {
+        this.assertSame(committed, payload, pointsToRedeem);
+        return committed;
+      }
+      if (pointsToRedeem > 0 && !(error instanceof ConflictException)) {
         try {
           await this.wallet.releaseHold(payload.memberId, purchaseId, actor);
         } catch {
@@ -124,5 +179,11 @@ export class PurchaseSettlementService {
     } finally {
       await session.endSession();
     }
+  }
+
+  private assertSame(existing: Purchase, payload: Record<string, unknown>, points: number) {
+    if (existing.memberId !== payload.memberId || existing.pharmacyId !== payload.pharmacyId ||
+        existing.requestFingerprint !== payload.requestFingerprint || (existing.pointsSpent ?? 0) !== points)
+      throw new ConflictException('Checkout key was already used for different purchase details');
   }
 }

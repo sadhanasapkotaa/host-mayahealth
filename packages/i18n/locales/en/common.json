@@ -1,4 +1,7 @@
 {
+  "campaign_link": "Campaign link",
+  "campaign_claim": "Claim for my account",
+  "campaign_link_unavailable": "This campaign link is unavailable for your account.",
   "wallet_restored": "Points restored",
   "wallet_recovered": "Points applied to return recovery",
   "wallet_hold": "Points held",

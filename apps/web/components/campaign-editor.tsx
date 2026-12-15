@@ -19,6 +19,9 @@ type Props = {
   setRows: (rows: CampaignEditorRow[]) => void;
 };
 const fieldClass = "block w-full rounded-md border p-2";
+type ActionAudience = CampaignAudience & {
+  action?: { kind: string; campaignId: string; actionId: string; purchaseId?: string; from?: string; through?: string };
+};
 function Field({
   label,
   name,
@@ -52,7 +55,7 @@ function AudienceFields({
   organizations,
 }: {
   prefix: string;
-  value?: CampaignAudience;
+  value?: ActionAudience;
   organizations: OrganizationSummary[];
 }) {
   return (
@@ -96,6 +99,19 @@ function AudienceFields({
           />
         </fieldset>
       ))}
+      <label>
+        Required prior action
+        <select className={fieldClass} name={prefix + "action"} defaultValue={value?.action?.kind ?? ""}>
+          <option value="">None</option>
+          <option value="voucher">Redeemed a voucher</option>
+          <option value="link">Claimed a campaign link</option>
+        </select>
+      </label>
+      <Field label="Source campaign ID" name={prefix + "actionCampaign"} value={value?.action?.campaignId} />
+      <Field label="Voucher or link ID" name={prefix + "actionId"} value={value?.action?.actionId} />
+      <Field label="Purchase ID (optional, vouchers only)" name={prefix + "actionPurchase"} value={value?.action?.purchaseId} />
+      <Field label="Action from" name={prefix + "actionfrom"} type="date" value={value?.action?.from} />
+      <Field label="Action through" name={prefix + "actionthrough"} type="date" value={value?.action?.through} />
     </div>
   );
 }
@@ -157,11 +173,16 @@ function Fields({
     });
     const optionalDates = (key: string) =>
       val(key + "from") || val(key + "through") ? dates(key) : undefined;
-    const audience = (p: string): CampaignAudience => ({
+    const audience = (p: string): ActionAudience => ({
       mayaIds: ids(p + "maya"),
       organizationIds: data.getAll(p + "org").map(String),
       mayaJoined: optionalDates(p + "mayaJoined"),
       organizationJoined: optionalDates(p + "organizationJoined"),
+      action: val(p + "action") ? {
+        kind: val(p + "action"), campaignId: val(p + "actionCampaign"),
+        actionId: val(p + "actionId"), purchaseId: val(p + "actionPurchase") || undefined,
+        ...optionalDates(p + "action"),
+      } : undefined,
     });
     const points = Number(val("points"));
     const rule: CampaignInput["rule"] =
@@ -845,6 +866,7 @@ function GrantRuns({ row, props }: { row: CampaignEditorRow; props: Props }) {
 }
 export function CampaignEditor(props: Props) {
   const [id, setId] = useState("");
+  const [link, setLink] = useState<{ campaignId: string; path: string; linkId: string }>();
   const row = props.rows.find((r) => r.id === id);
   return (
     <section className="panel grid gap-4 p-5">
@@ -872,6 +894,28 @@ export function CampaignEditor(props: Props) {
         props={props}
         onSaved={setId}
       />
+      {row?.status === "published" && (
+        <div className="grid gap-2">
+          <p>Campaign ID: {row.id}</p>
+          {row.input.rule.kind === "voucher" && row.input.rule.vouchers.map((voucher) => (
+            <p key={voucher.id}>{voucher.code}: {voucher.id}</p>
+          ))}
+          <button type="button" disabled={props.busy} className="rounded border p-2"
+            onClick={() => void props.run(async () => {
+              const issued = await props.call<{ path: string; linkId: string }>(`/${row.id}/links`, { version: row.version });
+              setLink({ ...issued, campaignId: row.id });
+            })}>
+            Create shareable campaign link
+          </button>
+          {link?.campaignId === row.id && (
+            <>
+              <input readOnly aria-label="Shareable campaign link" className={fieldClass}
+                value={new URL(link.path, window.location.origin).href} />
+              <p>Link ID: {link.linkId}</p>
+            </>
+          )}
+        </div>
+      )}
       {row?.status === "published" &&
         !row.hasDraft &&
         row.input.rule.kind === "grant" &&

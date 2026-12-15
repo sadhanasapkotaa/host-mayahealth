@@ -124,11 +124,11 @@ export default function AuthForm({ initialMode = "login" }: { initialMode?: Mode
         body: JSON.stringify({ phoneNumber, otp, purpose: mode }),
       });
       saveSession(result);
-      router.push(
-        new URLSearchParams(window.location.search).get("next") === "family"
-          ? "/family"
-          : "/dashboard",
-      );
+      const params = new URLSearchParams(window.location.search);
+      const campaignToken = params.get("campaignToken") ?? "";
+      router.push(/^[a-f0-9]{64}$/.test(campaignToken)
+        ? `/campaign-link?token=${campaignToken}`
+        : params.get("next") === "family" ? "/family" : "/dashboard");
     } catch (cause) {
       showError(cause);
     } finally {

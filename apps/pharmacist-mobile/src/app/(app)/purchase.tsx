@@ -1,4 +1,5 @@
 import { validMedicineSchedule } from "@mayahealth/types/medication";
+import { ApiResponseError } from "@mayahealth/api";
 import { message as uiMessage } from "@mayahealth/i18n/core";
 import {
   LocalizedText as Text,
@@ -35,9 +36,20 @@ type PurchaseLineItem = VisitItem & { clientLineId: string };
 type PurchaseVisitRequest = CreateVisit & {
   pointsToRedeem?: number;
   lineAmounts?: number[];
+  voucherCode?: string;
+  quoteFingerprint?: string;
+};
+type VoucherQuote = {
+  voucherAvailable: boolean;
+  voucherEligible: boolean;
+  winner: string;
+  points: number;
+  payablePaisa: number;
+  quoteFingerprint: string;
+  reason?: string;
 };
 type PurchaseVisitResult = Omit<VisitResult, "purchase"> & {
-  purchase: { cashPaidAmount?: number };
+  purchase: { cashPaidAmount?: number; rewardDecision?: { discountPaisa?: number } };
   reward: VisitResult["reward"] & { pointsSpent: number };
 };
 export default function PurchaseScreen() {
@@ -59,6 +71,12 @@ export default function PurchaseScreen() {
   const [strength, setStrength] = useState("");
   const [form, setForm] = useState("");
   const [price, setPrice] = useState("");
+  const [voucherCode, setVoucherCode] = useState("");
+  const [voucher, setVoucher] = useState<VoucherQuote | null>(null);
+  const [voucherAvailable, setVoucherAvailable] = useState(false);
+  const [checkingVoucher, setCheckingVoucher] = useState(false);
+  const [voucherNeedsRecheck, setVoucherNeedsRecheck] = useState(false);
+  const quoteRevision = useRef(0);
   const [pointsToRedeem, setPointsToRedeem] = useState("");
   const [availablePoints, setAvailablePoints] = useState<number | null>(null);
   const [lineAmounts, setLineAmounts] = useState<Record<string, string>>({});
@@ -117,8 +135,52 @@ export default function PurchaseScreen() {
     ...confirmed.map((line) => ({ key: `rx:${line.lineId}`, name: line.value.n ?? "Medicine" })),
   ];
   const ready = (!active || Boolean(review)) && count > 0;
+  useEffect(() => {
+    const revision = ++quoteRevision.current;
+    setVoucher(null);
+    setVoucherAvailable(false);
+    setCheckingVoucher(false);
+    if (!memberId || step !== "price" || !/^\d+(?:\.\d{1,2})?$/.test(price.trim())) return;
+    const paisa = Math.round(Number(price) * 100);
+    void apiClient.request<VoucherQuote>("/health/checkout/quote", {
+      method: "POST",
+      body: JSON.stringify({ memberId, eligiblePaisa: paisa, paidPaisa: paisa }),
+    }).then((quote) => {
+      if (revision === quoteRevision.current) setVoucherAvailable(quote.voucherAvailable);
+    }).catch(() => {});
+    return () => { ++quoteRevision.current; };
+  }, [memberId, step, price, items, review, lineAmounts, medicineDetails]);
+
+  async function applyVoucher() {
+    const revision = ++quoteRevision.current;
+    setCheckingVoucher(true);
+    setVoucher(null);
+    setMessage("");
+    const paisa = Math.round(Number(price) * 100);
+    try {
+      const quote = await apiClient.request<VoucherQuote>("/health/checkout/quote", {
+        method: "POST",
+        body: JSON.stringify({ memberId, eligiblePaisa: paisa, paidPaisa: paisa, voucherCode }),
+      });
+      if (revision === quoteRevision.current) {
+        setVoucher(quote);
+        if (submitted.current && quote.voucherEligible) {
+          submitted.current.voucherCode = voucherCode;
+          submitted.current.quoteFingerprint = quote.quoteFingerprint;
+        }
+      }
+    } catch {
+      if (revision === quoteRevision.current) setMessage("pharmacist-purchase:voucher_unavailable");
+    } finally {
+      if (revision === quoteRevision.current) setCheckingVoucher(false);
+    }
+  }
   async function save() {
-    if (saving.current || result) return;
+    if (saving.current || result || checkingVoucher) return;
+    if (!submitted.current && voucherCode.trim() && !voucher?.voucherEligible) {
+      setMessage("pharmacist-purchase:voucher_unavailable");
+      return;
+    }
     if (!memberId || !ready) {
       setMessage(
         "pharmacist-purchase:select_a_customer_and_add_or_confirm_at_least_one_medicine_7b7d76",
@@ -145,7 +207,7 @@ export default function PurchaseScreen() {
       pointsToRedeem.trim() &&
       (!/^\d+(?:\.\d{1,2})?$/.test(pointsToRedeem.trim()) ||
         !Number.isFinite(Number(pointsToRedeem)) ||
-        Number(pointsToRedeem) > Number(price))
+        Number(pointsToRedeem) > (voucher ? voucher.payablePaisa / 100 : Number(price)))
     ) {
       setMessage("pharmacist-purchase:invalid_points_tender");
       return;
@@ -184,6 +246,7 @@ export default function PurchaseScreen() {
       totalPrice: Number(price),
       pointsToRedeem: Number(pointsToRedeem || 0),
       lineAmounts: priceLines.map((line) => Number(lineAmounts[line.key])),
+      ...(voucher?.voucherEligible ? { voucherCode, quoteFingerprint: voucher.quoteFingerprint } : {}),
       extractionReview: review ?? undefined,
       manualReason: manualReason || undefined,
       items: items.map((item) => ({
@@ -219,6 +282,13 @@ export default function PurchaseScreen() {
         }),
       );
     } catch (error) {
+      if (error instanceof ApiResponseError && error.status === 409 &&
+          error.body.includes('"pharmacist-purchase:voucher_recheck"')) {
+        setVoucher(null);
+        setVoucherNeedsRecheck(true);
+        setMessage("pharmacist-purchase:voucher_recheck");
+        return;
+      }
       setMessage(
         error instanceof Error
           ? error.message
@@ -258,6 +328,13 @@ export default function PurchaseScreen() {
               <Text style={styles.body}>
                 {"pharmacist-purchase:points_earned"} {result.reward.pointsEarned.toFixed(2)}
               </Text>
+              {Boolean(result.purchase.rewardDecision?.discountPaisa) && (
+                <Text style={styles.body}>
+                  {uiMessage("pharmacist-purchase:voucher_discount", {
+                    discount: ((result.purchase.rewardDecision?.discountPaisa ?? 0) / 100).toFixed(2),
+                  })}
+                </Text>
+              )}
               {result.reward.pointsSpent > 0 ? (
                 <Text style={styles.body}>
                   {"pharmacist-purchase:points_redeemed"} {result.reward.pointsSpent.toFixed(2)}
@@ -579,6 +656,30 @@ export default function PurchaseScreen() {
                       />
                     </View>
                   ))}
+                  {voucherAvailable || voucherCode ? (
+                    <>
+                      <TextInput accessibilityLabel="pharmacist-purchase:voucher_code"
+                        placeholder="pharmacist-purchase:voucher_code" value={voucherCode}
+                        style={styles.input} editable={!submittedOnce || voucherNeedsRecheck} maxLength={40}
+                        onChangeText={(code) => {
+                          ++quoteRevision.current;
+                          setCheckingVoucher(false);
+                          setVoucher(null);
+                          setVoucherCode(code);
+                          if (submitted.current && !code.trim()) {
+                            delete submitted.current.voucherCode;
+                            delete submitted.current.quoteFingerprint;
+                          }
+                        }} />
+                      <SecondaryButton label="pharmacist-purchase:apply_voucher"
+                        disabled={!voucherAvailable || !voucherCode.trim() || busy || checkingVoucher}
+                        onPress={applyVoucher} />
+                      {voucher && <Notice>{voucher.reason ?? uiMessage(
+                        voucher.winner === "voucher" ? "pharmacist-purchase:voucher_wins" : "pharmacist-purchase:voucher_loses",
+                        { points: voucher.points, total: (voucher.payablePaisa / 100).toFixed(2) },
+                      )}</Notice>}
+                    </>
+                  ) : null}
                   <Text style={styles.sectionTitle}>
                     {"pharmacist-purchase:points_to_redeem"}
                   </Text>
@@ -603,6 +704,7 @@ export default function PurchaseScreen() {
                         : "pharmacist-purchase:save_visit_088088"
                     }
                     loading={busy}
+                    disabled={checkingVoucher || Boolean(voucherCode.trim() && !voucher?.voucherEligible)}
                     onPress={save}
                   />
                   <SecondaryButton

@@ -46,6 +46,7 @@ import { RewardsModule } from '../rewards/reward.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { CampaignsModule } from '../campaigns/campaigns.module.js';
 import { PurchaseSettlementService } from './purchase-settlement.service.js';
+import { CheckoutQuoteController } from './checkout-quote.controller.js';
 
 @Module({
   imports: [
@@ -96,6 +97,7 @@ import { PurchaseSettlementService } from './purchase-settlement.service.js';
     DeliveryController,
     HealthController,
     PurchaseReturnController,
+    CheckoutQuoteController,
     ReportController,
     PrescriptionController,
     MemberPrescriptionController,

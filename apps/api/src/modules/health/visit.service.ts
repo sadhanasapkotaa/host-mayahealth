@@ -23,7 +23,7 @@ import { Member } from '../identity/member.schema.js';
 import { Medicine } from './medicine.schema.js';
 import { Purchase } from './purchase.schema.js';
 import { CampaignsService } from '../campaigns/campaigns.service.js';
-import { PurchaseSettlementService } from './purchase-settlement.service.js';
+import { PurchaseSettlementService, type VoucherCheckout } from './purchase-settlement.service.js';
 
 @Injectable()
 export class VisitService {
@@ -58,7 +58,7 @@ export class VisitService {
 
   async save(
     staffUser: { staffId: string; pharmacyId: string },
-    dto: CreateVisit & { pointsToRedeem?: number; lineAmounts?: number[] },
+    dto: CreateVisit & VoucherCheckout & { pointsToRedeem?: number; lineAmounts?: number[] },
   ) {
     const actor = {
       staffId: staffUser.staffId,
@@ -92,9 +92,12 @@ export class VisitService {
       throw new ServiceUnavailableException('Points redemption is disabled');
     const key = { ...actor, clientVisitId: dto.clientVisitId };
     const fingerprint = createHash('sha256')
-      .update(JSON.stringify(dto))
+      .update(JSON.stringify({ ...dto, voucherCode: undefined, quoteFingerprint: undefined }))
       .digest('hex');
     let visit = await this.visits.findOne(key).lean();
+    if (!visit?.complete && !(visit && await this.purchases.exists({ _id: visit.purchaseId })))
+      await this.settlement?.checkVoucher(dto, dto.memberId, actor.pharmacyId,
+        Math.round(dto.totalPrice * 100), Math.round(dto.totalPrice * 100));
     if (!visit) {
       for (const item of dto.items) {
         if (
@@ -327,6 +330,7 @@ export class VisitService {
             pointsEarned: decision.points,
             purchasedAt: existingPurchase?.purchasedAt ?? purchasedAt,
             rewardDecision,
+            requestFingerprint: dto.voucherCode?.trim().toUpperCase(),
           };
       if (this.settlement) {
         await this.settlement.settle(
@@ -334,6 +338,7 @@ export class VisitService {
           purchasePayload,
           dto.pointsToRedeem ?? 0,
           actor.staffId,
+          dto,
         );
       } else {
         await this.purchases.updateOne(
@@ -360,6 +365,8 @@ export class VisitService {
       );
     }
     const settledPurchase = await this.purchases.findById(visit.purchaseId).lean();
+    if (settledPurchase?.requestFingerprint !== dto.voucherCode?.trim().toUpperCase())
+      throw new ConflictException('Visit already completed with a different voucher');
     return {
       message: 'Visit saved',
       visitId: String(visit._id),

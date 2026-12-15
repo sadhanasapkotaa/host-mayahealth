@@ -14,7 +14,7 @@ import {
   View,
 } from "react-native";
 import { isAxiosError } from "axios";
-import { router } from "expo-router";
+import { router, useLocalSearchParams, type Href } from "expo-router";
 import { requestOtp, verifyOtp } from "@/services/auth.service";
 import { saveSession } from "@/lib/auth-storage";
 import { customerSessionStore } from "@/lib/session-store";
@@ -52,6 +52,7 @@ function AuthLink({
   );
 }
 export default function LoginScreen() {
+  const { campaignToken } = useLocalSearchParams<{ campaignToken?: string }>();
   const [mode, setMode] = useState<Mode>("login");
   const [step, setStep] = useState<"details" | "otp">("details");
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -161,7 +162,9 @@ export default function LoginScreen() {
       queryClient.clear();
       await saveSession(result);
       customerSessionStore.getState().setUser(result.member);
-      router.replace("/(app)");
+      if (typeof campaignToken === "string" && /^[a-f0-9]{64}$/.test(campaignToken))
+        router.replace(`/campaign-link?token=${campaignToken}` as Href);
+      else router.replace("/(app)");
     } catch (cause) {
       showError(cause);
     } finally {

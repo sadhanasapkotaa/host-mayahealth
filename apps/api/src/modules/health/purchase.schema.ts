@@ -55,6 +55,10 @@ export class Purchase {
     points: number;
     regularPoints: number;
     campaignPoints: number;
+    voucherId?: string;
+    discountPaisa?: number;
+    earnRegularPoints?: boolean;
+    voucherBenefit?: { kind: string; points?: number; factor?: number };
     ruleSnapshot?: Record<string, unknown>;
   };
   @Prop({ type: [Number] }) returnedQuantities?: number[];
@@ -68,6 +72,7 @@ export class Purchase {
     fingerprint: string;
     earnedLoss: number;
     pointsRefunded: number;
+    cashRefundPaisa?: number;
     recordedAt: Date;
   }[];
   @Prop() visitId?: string;
