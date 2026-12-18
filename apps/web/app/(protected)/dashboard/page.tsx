@@ -15,6 +15,7 @@ import {
   HealthOverviewSkeleton,
 } from "@/components/dashboard/health-overview";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
+import { CampaignAnnouncement } from "@/components/campaign-announcement";
 import {
   DashboardCards,
   TrustFooter,
@@ -72,6 +73,7 @@ export default function DashboardPage() {
           </span>
         </Link>
       </div>
+      <CampaignAnnouncement />
       <LocalizedValue value={member ? <MayaIdCard member={member} /> : <MayaIdSkeleton />} />
       <div className="dashboard-section">
         <LocalizedValue value={error ? (

@@ -1,5 +1,8 @@
 import {
+  BadRequestException,
+  ConflictException,
   ForbiddenException,
+  NotFoundException,
   Injectable,
   UnauthorizedException,
   Optional,
@@ -37,6 +40,8 @@ import {
 import {
   AddStaffDto,
   ChangePasswordDto,
+  CreateManagedStaffDto,
+  UpdateManagedStaffDto,
   StaffLoginDto,
   StaffPreferencesDto,
 } from './dto/staff-auth.dto.js';
@@ -179,6 +184,97 @@ export class StaffAuthService {
     };
   }
 
+  async listManagedStaff(user: StaffAuthUser) {
+    this.requireSuperadmin(user);
+    const staff = await this.staffModel
+      .find({ role: { $in: ['admin', 'pharmacist'] } })
+      .sort({ pharmacyName: 1, staffId: 1 });
+    return staff.map((member) => this.toManagedStaffResponse(member));
+  }
+
+  async createManagedStaff(user: StaffAuthUser, dto: CreateManagedStaffDto) {
+    this.requireSuperadmin(user);
+    if (Buffer.byteLength(dto.password, 'utf8') > 72)
+      throw new BadRequestException('Password must be at most 72 bytes');
+
+    try {
+      const staff = await this.staffModel.create({
+        staffId: dto.staffId,
+        fullName: dto.fullName.trim(),
+        email: dto.email.toLowerCase(),
+        pharmacyId: dto.pharmacyId,
+        pharmacyName: dto.pharmacyName.trim(),
+        role: dto.role,
+        isActive: true,
+        passwordHash: await bcrypt.hash(dto.password, 12),
+      });
+      return this.toManagedStaffResponse(staff);
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000)
+        throw new ConflictException('Staff ID or email is already in use');
+      throw error;
+    }
+  }
+
+  async updateManagedStaff(user: StaffAuthUser, staffId: string, dto: UpdateManagedStaffDto) {
+    this.requireSuperadmin(user);
+    const staff = await this.staffModel.findOneAndUpdate(
+      { staffId, role: { $in: ['admin', 'pharmacist'] } },
+      {
+        $set: {
+          pharmacyId: dto.pharmacyId,
+          pharmacyName: dto.pharmacyName.trim(),
+          role: dto.role,
+          isActive: dto.isActive,
+        },
+        $inc: { accessVersion: 1 },
+      },
+      { returnDocument: 'after', runValidators: true },
+    );
+    if (!staff) throw new NotFoundException('Staff account not found');
+    return this.toManagedStaffResponse(staff);
+  }
+
+  async updateCampaignPublisher(user: StaffAuthUser, staffId: string, enabled: boolean) {
+    this.requireSuperadmin(user);
+    const staff = await this.staffModel.findOneAndUpdate(
+      { staffId, role: 'admin' },
+      { $set: { campaignPublisher: enabled } },
+      { returnDocument: 'after' },
+    );
+    if (!staff) throw new NotFoundException('Staff admin account not found');
+    return this.toManagedStaffResponse(staff);
+  }
+
+  async canManageCampaigns(user: StaffAuthUser): Promise<boolean> {
+    if (user.role === 'superadmin') return true;
+    if (user.role !== 'admin') return false;
+    const staff = await this.staffModel
+      .findOne({ staffId: user.staffId, role: 'admin', isActive: true })
+      .select('staffId campaignPublisher')
+      .lean();
+    return staff !== null && this.hasPublisherPermission(staff);
+  }
+
+  private hasPublisherPermission(staff: Pick<Staff, 'staffId' | 'campaignPublisher'>) {
+    return staff.campaignPublisher ?? this.config
+      .get<string>('CAMPAIGN_PUBLISHER_STAFF_IDS', '')
+      .split(',')
+      .some((id) => id.trim() === staff.staffId);
+  }
+
+  private toManagedStaffResponse(staff: StaffDocument) {
+    return {
+      ...this.toStaffResponse(staff),
+      campaignPublisher: staff.role === 'admin' && this.hasPublisherPermission(staff),
+    };
+  }
+
+  private requireSuperadmin(user: StaffAuthUser) {
+    if (user.role !== 'superadmin')
+      throw new ForbiddenException('Superadmin access required');
+  }
+
   async changePassword(
     user: StaffAuthUser,
     dto: ChangePasswordDto,
@@ -257,6 +353,7 @@ export class StaffAuthService {
     let payload: {
       staffId: string;
       sessionId: string;
+      accessVersion?: number;
     };
 
     try {
@@ -299,11 +396,8 @@ export class StaffAuthService {
         isActive: true,
       });
 
-    if (!staff) {
-      throw new UnauthorizedException(
-        'Staff account is inactive',
-      );
-    }
+    if (!staff || (staff.accessVersion ?? 0) !== (payload.accessVersion ?? 0))
+      throw new UnauthorizedException('Staff session expired');
 
     const tokens = await this.issueTokens(
       staff,
@@ -401,7 +495,7 @@ export class StaffAuthService {
       pharmacyId: staff.pharmacyId,
 
       role: staff.role,
-
+      accessVersion: staff.accessVersion ?? 0,
       sessionId,
     };
 

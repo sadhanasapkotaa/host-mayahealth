@@ -7,11 +7,11 @@ import type {
 } from "@mayahealth/types/customer";
 import { api } from "@/lib/api/client";
 import { useLanguage } from "@/components/language/language-provider";
+import { OrganizationMemberImport } from "./organization-member-import";
 
 function Roster({ organization }: { organization: OrganizationSummary }) {
   const { localize: t } = useLanguage();
   const [members, setMembers] = useState<OrganizationRosterEntry[]>([]);
-  const [mayaId, setMayaId] = useState("");
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const path = "/organizations/" + organization.id + "/members";
@@ -29,7 +29,18 @@ function Roster({ organization }: { organization: OrganizationSummary }) {
     }
   }
   useEffect(() => {
-    void update();
+    const controller = new AbortController();
+    void api<OrganizationRosterEntry[]>(path, { signal: controller.signal })
+      .then((rows) => {
+        if (!controller.signal.aborted) setMembers(rows);
+      })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "common:retry_error");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setBusy(false);
+      });
+    return () => controller.abort();
   }, [path]);
 
   return (
@@ -37,33 +48,7 @@ function Roster({ organization }: { organization: OrganizationSummary }) {
       <h2 className="text-xl font-semibold">
         {organization.name} · {t("common:org_roster")}
       </h2>
-      <form
-        className="flex flex-wrap items-end gap-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void update(async () => {
-            await api(path, {
-              method: "POST",
-              body: JSON.stringify({ mayaId: mayaId.trim() }),
-            });
-            setMayaId("");
-          });
-        }}
-      >
-        <label>
-          {t("common:org_member_id")}
-          <input
-            required
-            maxLength={100}
-            className="block rounded border p-2"
-            value={mayaId}
-            onChange={(e) => setMayaId(e.target.value)}
-          />
-        </label>
-        <button className="button-primary" disabled={busy || !mayaId.trim()}>
-          {t("common:org_add")}
-        </button>
-      </form>
+      <OrganizationMemberImport organizationId={organization.id} onImported={update} />
       {error && (
         <p role="alert">
           {t(error)}{" "}

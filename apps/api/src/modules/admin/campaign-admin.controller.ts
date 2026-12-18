@@ -10,7 +10,6 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import {
   Allow,
   IsInt,
@@ -23,7 +22,7 @@ import {
   IsDateString,
 } from 'class-validator';
 import { StaffJwtGuard } from '../staff/staff-jwt.guard.js';
-import { StaffAdminGuard } from './admin.controller.js';
+import { StaffAuthService, type StaffAuthUser } from '../staff/staff-auth.service.js';
 import { CampaignsService } from '../campaigns/campaigns.service.js';
 import { CampaignGrantsService } from '../campaigns/campaign-grants.service.js';
 import { WalletService } from '../rewards/wallet.service.js';
@@ -31,27 +30,23 @@ import { IsUUID, MinLength } from 'class-validator';
 
 @Injectable()
 export class CampaignPublisherGuard implements CanActivate {
-  constructor(private readonly config: ConfigService) {}
+  constructor(private readonly staff: StaffAuthService) {}
   canActivate(context: ExecutionContext) {
-    const publisherIds = this.config
-      .get<string>('CAMPAIGN_PUBLISHER_STAFF_IDS', '')
-      .split(',')
-      .map((id) => id.trim())
-      .filter(Boolean);
-    return publisherIds.includes(
-      context.switchToHttp().getRequest<StaffRequest>().user.staffId,
+    return this.staff.canManageCampaigns(
+      context.switchToHttp().getRequest<StaffRequest>().user,
     );
   }
 }
-type StaffRequest = { user: { staffId: string } };
+type StaffRequest = { user: StaffAuthUser };
 class Version {
   @IsInt() @Min(1) version: number;
 }
 class Draft {
   @Allow() input: unknown;
+  @Allow() form?: unknown;
 }
-class Edit extends Version {
-  @Allow() input: unknown;
+class Edit extends Draft {
+  @IsInt() @Min(1) version: number;
 }
 class Sample extends Version {
   @IsInt() @Min(0) @Max(1e12) eligiblePaisa: number;
@@ -72,7 +67,7 @@ class GrantStart extends GrantSelection {
   @IsUUID('4') runId: string;
 }
 @Controller('admin/campaigns')
-@UseGuards(StaffJwtGuard, StaffAdminGuard, CampaignPublisherGuard)
+@UseGuards(StaffJwtGuard, CampaignPublisherGuard)
 export class CampaignAdminController {
   constructor(
     private readonly campaigns: CampaignsService,
@@ -124,15 +119,18 @@ export class CampaignAdminController {
   @Get() list() {
     return this.campaigns.list();
   }
+  @Get(':id/analysis') analysis(@Param('id') id: string) {
+    return this.campaigns.analysis(id);
+  }
   @Post() create(@Body() dto: Draft, @Req() req: StaffRequest) {
-    return this.campaigns.save(dto.input, req.user.staffId);
+    return this.campaigns.save(dto.input, req.user.staffId, undefined, undefined, dto.form);
   }
   @Post(':id/draft') edit(
     @Param('id') id: string,
     @Body() dto: Edit,
     @Req() req: StaffRequest,
   ) {
-    return this.campaigns.save(dto.input, req.user.staffId, id, dto.version);
+    return this.campaigns.save(dto.input, req.user.staffId, id, dto.version, dto.form);
   }
   @Post(':id/preview') preview(@Param('id') id: string, @Body() dto: Sample) {
     return this.campaigns.preview(

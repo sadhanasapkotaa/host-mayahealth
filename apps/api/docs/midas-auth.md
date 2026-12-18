@@ -11,10 +11,10 @@ Build the API with `pnpm --filter api build` before running the administrative c
 The partner generates its own RSA pair and supplies the SPKI public PEM. If an operator receives private material, have the partner generate a new pair.
 
 ```sh
-pnpm --filter api midas:partner:create --name "POS partner" --scopes points:read,points:earn --public-key-file partner-public.pem
+pnpm --filter api midas:partner:create --name "POS partner" --scopes customers:create,points:read --public-key-file partner-public.pem
 pnpm --filter api midas:partner:key:add --client-id CLIENT_ID --public-key-file next-public.pem
 pnpm --filter api midas:partner:key:revoke --client-id CLIENT_ID --kid OLD_KID
-pnpm --filter api midas:partner:scopes:set --client-id CLIENT_ID --scopes points:read
+pnpm --filter api midas:partner:scopes:set --client-id CLIENT_ID --scopes customers:create,points:read
 pnpm --filter api midas:partner:tokens:invalidate --client-id CLIENT_ID
 pnpm --filter api midas:partner:suspend --client-id CLIENT_ID
 pnpm --filter api midas:partner:activate --client-id CLIENT_ID
@@ -30,5 +30,20 @@ Send a JSON or form-encoded POST to `/midas/v1/auth/token` with `grant_type=clie
 Midas controllers use `@UseGuards(PartnerAuthGuard, ScopesGuard)` in that order and declare their permissions with `@RequireScopes(...)`. Read the authenticated context with `@CurrentPartner()`.
 
 To rotate the Midas signing key, first deploy the new public key alongside the old one on every instance. Then deploy the new private key and signing key ID. Retain the old public key through the last old token's expiration plus clock tolerance.
+
+## Read a customer's points
+
+Send `GET /midas/v1/customers/{memberId}/points` with `Authorization: Bearer <access_token>`. Use the `memberId` returned by `POST /midas/v1/customers`. The token needs `points:read` and the customer must be active and enrolled by that partner. Exchange a new assertion to get a token with the updated scopes after changing the partner's permissions.
+
+A successful request returns the available points balance, which can be fractional or zero.
+
+```json
+{
+  "memberId": "507f1f77bcf86cd799439011",
+  "points": 42.5
+}
+```
+
+A missing or invalid token returns `401`. A token without `points:read` returns `403`. An invalid or unknown member ID, deactivated account, or customer enrolled elsewhere returns `404`.
 
 Run `pnpm --filter api test:e2e test/midas --runInBand` against a local MongoDB instance or set `MIDAS_TEST_MONGODB_URI`. The suite creates and removes an isolated database.

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Midas partner authentication",
-    "description": "Midas exposes POST /midas/v1/auth/token. Set token_endpoint_url to the exact public token URL configured on the API, plus client_id and partner_kid from provisioning. In Postman Desktop, add the partner PKCS#8 private PEM as partner_private_key in Vault, enable Vault scripts and grant this collection access. Send either Get access token request. The response contains the Bearer token, granted scope and configured lifetime. The script also saves the token as midas_access_token in Vault.\n\nValidation examples target a local/test environment using the default 60-second assertion lifetime and 5-second tolerance. The default rate limit is 10 requests per rolling minute per IP and issuer. In Collection Runner, use a 6500 ms delay. A 429 response includes Retry-After in seconds.\n\nPartner creation, key rotation, scope changes, suspension, activation, revocation and invalidation use the midas:partner:* CLI commands. Customer and points routes have not been implemented.",
+    "description": "Midas exposes POST /midas/v1/auth/token. Set token_endpoint_url to the exact public token URL configured on the API, plus client_id and partner_kid from provisioning. In Postman Desktop, add the partner PKCS#8 private PEM as partner_private_key in Vault, enable Vault scripts and grant this collection access. Send either Get access token request. The response contains the Bearer token, granted scope and configured lifetime. The script also saves the token as midas_access_token in Vault.\n\nValidation examples target a local/test environment using the default 60-second assertion lifetime and 5-second tolerance. The default rate limit is 10 requests per rolling minute per IP and issuer. In Collection Runner, use a 6500 ms delay. A 429 response includes Retry-After in seconds.\n\nPartner creation, key rotation, scope changes, suspension, activation, revocation and invalidation use the midas:partner:* CLI commands. Use the customer folder to enroll a customer and read their available points. The token needs customers:create for enrollment and points:read for the balance request.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -790,7 +790,7 @@
       ]
     },
     {
-      "name": "Create customer as a partner",
+      "name": "Partner customers",
       "auth": {
         "type": "bearer",
         "bearer": [
@@ -890,6 +890,25 @@
               "raw": "{\n  \"phone\": \"{{local_customer_phone}}\",\n  \"requestId\": \"{{request_id}}\",\n  \"consentAccepted\": true,\n  \"fullName\": \"{{full_name}}\",\n  \"verificationProof\": \"{{verification_proof}}\"\n}"
             },
             "url": "{{base_url}}/midas/v1/customers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) pm.environment.set('midas_customer_member_id', pm.response.json().memberId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read customer points",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/midas/v1/customers/{{midas_customer_member_id}}/points",
+            "description": "Requires points:read. Use the member ID returned when this partner enrolled the customer."
           }
         }
       ]

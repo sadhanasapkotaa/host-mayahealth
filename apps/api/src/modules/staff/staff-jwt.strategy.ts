@@ -4,13 +4,14 @@ import { ConfigService } from '@nestjs/config';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Staff } from './staff.schema.js';
+import { Staff, type StaffRole } from './staff.schema.js';
 
 export interface StaffJwtPayload {
   sub: string;
   staffId: string;
   pharmacyId: string;
-  role: 'pharmacist' | 'admin';
+  role: StaffRole;
+  accessVersion?: number;
 }
 
 @Injectable()
@@ -36,6 +37,7 @@ export class StaffJwtStrategy extends PassportStrategy(Strategy, 'staff-jwt') {
       pharmacyId: payload.pharmacyId,
       role: payload.role,
       isActive: true,
+      accessVersion: payload.accessVersion || { $in: [0, null] },
     });
     if (!active) throw new UnauthorizedException('Staff access revoked');
     return payload;

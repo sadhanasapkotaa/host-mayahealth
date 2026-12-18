@@ -25,11 +25,23 @@ export class OrganizationsService {
 
   async directory(managerId?: string) {
     const rows = await this.organizations
-      .find(managerId ? { managerId } : {})
+      .find({ isActive: { $ne: false }, ...(managerId && { managerId }) })
       .select('name')
       .sort({ nameKey: 1 })
       .lean();
     return rows.map((row) => ({ id: String(row._id), name: row.name }));
+  }
+
+  async adminDirectory() {
+    const rows = await this.organizations.find().select('name isActive').sort({ nameKey: 1 }).lean();
+    return rows.map((row) => ({ id: String(row._id), name: row.name, isActive: row.isActive !== false }));
+  }
+
+  async setActive(id: string, isActive: boolean) {
+    if (!isObjectIdOrHexString(id)) throw new NotFoundException('Organization not found');
+    const row = await this.organizations.findByIdAndUpdate(id, { $set: { isActive } }, { returnDocument: 'after' });
+    if (!row) throw new NotFoundException('Organization not found');
+    return { id: String(row._id), name: row.name, isActive: row.isActive };
   }
 
   private async findMember(mayaId: string) {
@@ -67,15 +79,17 @@ export class OrganizationsService {
       const row = await this.organizations
         .findOne({ nameKey, managerId, createdByStaffId: staffId })
         .lean();
+      if (row?.isActive === false)
+        throw new ConflictException('Organization is inactive. Reactivate it from the directory.');
       if (row) return { id: String(row._id), name: row.name };
       throw new ConflictException('Organization name is already in use');
     }
   }
 
-  private async requireManager(organizationId: string, managerId: string) {
+  async requireManager(organizationId: string, managerId: string) {
     if (
       !isObjectIdOrHexString(organizationId) ||
-      !(await this.organizations.exists({ _id: organizationId, managerId }))
+      !(await this.organizations.exists({ _id: organizationId, managerId, isActive: { $ne: false } }))
     )
       throw new NotFoundException('Managed organization not found');
   }
@@ -109,17 +123,23 @@ export class OrganizationsService {
   async add(organizationId: string, managerId: string, mayaId: string) {
     await this.requireManager(organizationId, managerId);
     const memberId = await this.findMember(mayaId);
+    await this.linkMember(organizationId, memberId, managerId);
+  }
+
+  async linkMember(organizationId: string, memberId: string, addedBy: string, invitationId?: string) {
     const filter = { organizationId, memberId, endedAt: null };
     try {
-      await this.memberships.updateOne(
+      const result = await this.memberships.updateOne(
         filter,
         {
-          $setOnInsert: { ...filter, joinedAt: new Date(), addedBy: managerId },
+          $setOnInsert: { ...filter, joinedAt: new Date(), addedBy, ...(invitationId && { invitationId }) },
         },
         { upsert: true },
       );
+      return result.upsertedCount > 0;
     } catch (error) {
       if ((error as { code?: number }).code !== 11000) throw error;
+      return false;
     }
   }
 
@@ -141,7 +161,7 @@ export class OrganizationsService {
       rows.map((row) => [row.organizationId, row.joinedAt]),
     );
     const organizations = await this.organizations
-      .find({ _id: { $in: [...joined.keys()] } })
+      .find({ _id: { $in: [...joined.keys()] }, isActive: { $ne: false } })
       .sort({ nameKey: 1 })
       .lean();
     return organizations.map((row) => ({

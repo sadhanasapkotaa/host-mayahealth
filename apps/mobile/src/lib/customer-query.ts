@@ -8,16 +8,17 @@ export function useCustomerQuery<T>(
   queryFn: (signal?: AbortSignal) => Promise<T>,
 ) {
   const member = useCustomerSession((state) => state.user);
+  const memberKey = member?.memberId ?? member?.mayaId;
   const query = useQuery({
-    queryKey: ["customer-portal", member?.memberId ?? member?.mayaId, name],
+    queryKey: ["customer-portal", memberKey, name],
     queryFn: ({ signal }) => queryFn(signal),
-    enabled: Boolean(member),
+    enabled: Boolean(memberKey),
   });
   const refetch = query.refetch;
   useFocusEffect(
     useCallback(() => {
-      if (member) void refetch();
-    }, [refetch, member]),
+      if (memberKey) void refetch();
+    }, [refetch, memberKey]),
   );
   return query;
 }

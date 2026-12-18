@@ -21,6 +21,9 @@ import {
 import {
   AddStaffDto,
   ChangePasswordDto,
+  CreateManagedStaffDto,
+  UpdateCampaignPublisherDto,
+  UpdateManagedStaffDto,
   StaffLoginDto,
   StaffTokenDto,
   StaffPreferencesDto,
@@ -79,6 +82,38 @@ export class StaffAuthController {
       request.user,
       dto,
     );
+  }
+
+  @Get('managed-staff')
+  @UseGuards(StaffJwtGuard)
+  listManagedStaff(@Req() request: StaffRequest) {
+    return this.staffAuthService.listManagedStaff(request.user);
+  }
+
+  @Post('managed-staff')
+  @UseGuards(StaffJwtGuard)
+  createManagedStaff(@Req() request: StaffRequest, @Body() dto: CreateManagedStaffDto) {
+    return this.staffAuthService.createManagedStaff(request.user, dto);
+  }
+
+  @Patch('managed-staff/:staffId')
+  @UseGuards(StaffJwtGuard)
+  updateManagedStaff(
+    @Req() request: StaffRequest,
+    @Param('staffId') staffId: string,
+    @Body() dto: UpdateManagedStaffDto,
+  ) {
+    return this.staffAuthService.updateManagedStaff(request.user, staffId, dto);
+  }
+
+  @Patch('managed-staff/:staffId/campaign-publisher')
+  @UseGuards(StaffJwtGuard)
+  updateCampaignPublisher(
+    @Req() request: StaffRequest,
+    @Param('staffId') staffId: string,
+    @Body() dto: UpdateCampaignPublisherDto,
+  ) {
+    return this.staffAuthService.updateCampaignPublisher(request.user, staffId, dto.enabled);
   }
 
   @Post('staff')

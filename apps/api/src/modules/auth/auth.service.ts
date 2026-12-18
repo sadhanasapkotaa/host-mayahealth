@@ -13,7 +13,7 @@ import { maskPhone, normalizePhone } from '../../common/phone.util.js';
 import type { OtpPurpose } from '@mayahealth/types/customer';
 import { RefreshTokenService } from '../auth/refresh-token.service.js';
 import { OrganizationsService } from '../organizations/organizations.service.js';
-import { LOCAL_CUSTOMER_MAYA_ID, localOrganizationCustomers } from '../../otp.config.js';
+import { LOCAL_CUSTOMER_MAYA_ID, localCustomerMayaId, localOrganizationCustomers } from '../../otp.config.js';
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -92,7 +92,11 @@ export class AuthService implements OnModuleInit {
     });
     if (member && testLogin) {
       const fixture = localOrganizationCustomers.find(user => user.phone === verified.phone);
-      if (member.mayaId !== (fixture?.mayaId ?? LOCAL_CUSTOMER_MAYA_ID) || !this.eligible(member))
+      const matchesFixture = fixture
+        ? member.mayaId === fixture.mayaId
+        : member.mayaId === localCustomerMayaId(verified.phone) ||
+          member.mayaId === LOCAL_CUSTOMER_MAYA_ID;
+      if (!matchesFixture || !this.eligible(member))
         throw new UnauthorizedException(
           'Unable to continue with this account.',
         );
@@ -128,7 +132,7 @@ export class AuthService implements OnModuleInit {
         );
       try {
         member = await this.memberModel.create({
-          mayaId: testLogin ? LOCAL_CUSTOMER_MAYA_ID : generateMayaId(),
+          mayaId: testLogin ? localCustomerMayaId(verified.phone) : generateMayaId(),
           fullName: verified.fullName,
           phone_number: verified.phone,
           preferredLanguage: 'en',

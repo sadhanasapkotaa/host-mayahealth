@@ -791,6 +791,34 @@
           ]
         },
         {
+          "name": "Staff admin cannot change organization status",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{org_admin_jwt}}", "type": "string" }
+              ]
+            },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"isActive\": false}" },
+            "url": {
+              "raw": "{{base_url}}/admin/organizations/{{org_a_id}}/status",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "organizations", "{{org_a_id}}", "status"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Staff admin cannot change organization status', () => pm.response.to.have.status(403));"]
+              }
+            }
+          ]
+        },
+        {
           "name": "Admin directory includes both organizations",
           "request": {
             "method": "GET",

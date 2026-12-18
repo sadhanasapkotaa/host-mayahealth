@@ -48,7 +48,13 @@ Run `pnpm --filter api test --runInBand organizations-http.spec.ts` with `RUN_OR
 
 ## Phase 2 — Campaigns, audiences and visible offers
 
-Set the API's `CAMPAIGN_PUBLISHER_STAFF_IDS` to comma-separated active staff admin IDs (for example, `org-admin-a` locally). Open **Manage campaigns** at `/admin`. Save a draft before previewing or publishing. Preview counts use current memberships. The rewards screens load published offers via `GET /members/me/offers`. Purchase campaigns may specify participating pharmacy IDs or cover all pharmacies.
+Superadmins can open **Manage campaigns** at `/admin`. To delegate access to a staff admin, open **Staff accounts**, load the staff list, and choose **Grant campaign access**. Choose **Revoke campaign access** to remove it. The API equivalent is `PATCH /staff-auth/managed-staff/:staffId/campaign-publisher` with `{"enabled":true}` or `{"enabled":false}`. A saved choice takes precedence over the legacy `CAMPAIGN_PUBLISHER_STAFF_IDS` environment setting.
+
+Save a draft before previewing or publishing. Preview counts use current memberships. The rewards screens load published offers via `GET /members/me/offers`. Purchase campaigns may specify participating pharmacy IDs or cover all pharmacies.
+
+Campaigns can specify a start and end time in Nepal time. Leaving the start time blank uses midnight. Leaving the end time blank includes the entire last day. The analysis page counts unique members served the offer, total offer deliveries, voucher redemptions, and link claims. Offer deliveries are recorded when a signed-in member loads an offers feed that includes the campaign. Historical feed requests before tracking was enabled are unavailable.
+
+Superadmins can deactivate or reactivate an organization from its directory. Deactivation suspends roster access and organization-based campaign eligibility while preserving memberships and campaign history.
 
 - Add a small `campaigns` module with a campaign schema, validated DTOs, a pure rule evaluator and an audience service. Use typed predicates and discriminated rule types. Keep Mongo filters server-owned. Use existing Nest controller/service/schema/spec conventions and shared response types.
 - Store localized offer title/terms, status, revision, display window, earning window, visibility audience, earning audience, trigger, reward rule and priority. Begin with individual Maya IDs (resolved to member IDs), Maya join-date ranges, and active organization IDs. Add organization join-date ranges against the matching membership. Combine populated filter groups with AND and IDs within a group with OR. Deduplicate members who match multiple organizations.

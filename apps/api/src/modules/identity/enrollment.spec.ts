@@ -7,7 +7,7 @@ import {
 import { MembersService } from './members.service.js';
 import { EnrollmentVerificationService } from './enrollment-verification.service.js';
 
-const actor = { staffId: 'staff-a', pharmacyId: 'pharmacy-a' };
+const actor = { staffId: 'staff-a', pharmacyId: 'pharmacy-a', role: 'pharmacist' } as const;
 const input = {
   requestId: 'd00e8c63-1234-4234-8234-123456789abc',
   fullName: 'Customer',
@@ -162,14 +162,14 @@ describe('enrollment verification', () => {
     };
     const config: Record<string, unknown> = {
       USE_SMS: useSms,
-      LOCAL_ENROLLMENT_PHONE: input.phone,
-      LOCAL_CUSTOMER_PHONE: '9800000001',
+      LOCAL_ENROLLMENT_PHONE: [input.phone, '9800000008'],
+      LOCAL_CUSTOMER_PHONE: ['9800000001', '9800000009'],
+      LOCAL_TEST_OTP: '999999',
       OTP_HMAC_SECRET: Buffer.alloc(32, 1).toString('base64'),
     };
     const service = new EnrollmentVerificationService(
       {
         getOrThrow: (key: string) => config[key],
-        get: (key: string) => config[key],
       } as never,
       otp as never,
       members as never,
@@ -178,14 +178,25 @@ describe('enrollment verification', () => {
   }
   it('uses the self-registration fixture for local partner enrollment and sign-in', async () => {
     const partner = { partnerId: 'partner-a' };
-    const customer = { ...input, phone: '9800000001' };
+    const customer = { ...input, phone: '9800000009' };
     const { service, otp } = setupProof(false);
     await expect(service.request(partner, input, 'ip')).rejects.toThrow(UnauthorizedException);
-    await service.request(partner, customer, 'ip');
+    const requested = await service.request(partner, customer, 'ip');
+    expect(requested).toMatchObject({
+      message: 'Use the test verification code in this response.',
+      otp: '999999',
+      expiresIn: 300,
+      retryAfter: 60,
+    });
+    if (!('otp' in requested)) throw new Error('Missing local test OTP');
     otp.verify.mockResolvedValue({
       phone: customer.phone, verifiedVia: 'test', consentAcceptedAt: new Date(),
     });
-    const { verificationProof } = await service.verify(partner, { ...customer, otp: '999999' }, 'ip');
+    const { verificationProof } = await service.verify(
+      partner,
+      { ...customer, otp: requested.otp },
+      'ip',
+    );
     const proof = service.assert(verificationProof, partner, customer.phone, customer.requestId);
     expect(proof.testEnrollment).toBe(true);
     expect(() => setupProof(true).service.assert(verificationProof, partner, customer.phone, customer.requestId))
@@ -193,17 +204,17 @@ describe('enrollment verification', () => {
     const members = setup();
     members.verification.assert.mockReturnValue(proof);
     const created = await members.service.enroll(partner, { ...customer, verificationProof });
-    expect(created).toMatchObject({ mayaId: 'MAYA-LOCAL-CUSTOMER', phoneVerified: false });
+    expect(created).toMatchObject({ mayaId: expect.stringMatching(/^MAYA-LOCAL-CUSTOMER-/), phoneVerified: false });
     expect(members.model.create.mock.calls[0][0]).toMatchObject({ createdByPartnerId: partner.partnerId });
   });
-  it('limits test enrollment to the local pharmacist and rejects its proof in SMS mode', async () => {
+  it('limits staff test enrollment to superadmins and rejects its proof in SMS mode', async () => {
     const { service, otp } = setupProof(false);
-    const localActor = { staffId: 'pharmacist01', pharmacyId: 'city-care-01' };
+    const superadmin = { ...actor, role: 'superadmin' } as const;
     const code = { ...input, otp: '999999' };
     for (const other of [
-      { ...actor, staffId: localActor.staffId },
-      { ...actor, pharmacyId: localActor.pharmacyId },
-    ]) {
+      { staffId: 'pharmacist01', pharmacyId: 'city-care-01', role: 'pharmacist' },
+      { ...actor, role: 'admin' },
+    ] as const) {
       await expect(service.request(other, input, 'ip')).rejects.toThrow(
         UnauthorizedException,
       );
@@ -212,32 +223,39 @@ describe('enrollment verification', () => {
       );
     }
     await expect(
-      service.request(localActor, { ...input, phone: '9800000003' }, 'ip'),
+      service.request(superadmin, { ...input, phone: '9800000003' }, 'ip'),
     ).rejects.toThrow(UnauthorizedException);
     expect(otp.request).not.toHaveBeenCalled();
-    await service.request(localActor, input, 'ip');
+    const enrollment = { ...input, phone: '9800000008' };
+    await service.request(superadmin, enrollment, 'ip');
     otp.verify.mockResolvedValue({
-      phone: input.phone,
+      phone: enrollment.phone,
       verifiedVia: 'test',
       consentAcceptedAt: new Date(),
     });
-    const { verificationProof } = await service.verify(localActor, code, 'ip');
+    const { verificationProof } = await service.verify(
+      superadmin,
+      { ...enrollment, otp: code.otp },
+      'ip',
+    );
     expect(
       service.assert(
         verificationProof,
-        localActor,
-        input.phone,
+        superadmin,
+        enrollment.phone,
         input.requestId,
       ).testEnrollment,
     ).toBe(true);
     expect(() =>
       setupProof().service.assert(
         verificationProof,
-        localActor,
-        input.phone,
+        superadmin,
+        enrollment.phone,
         input.requestId,
       ),
     ).toThrow(UnauthorizedException);
+    expect(() => service.assert(verificationProof, actor, enrollment.phone, input.requestId))
+      .toThrow(UnauthorizedException);
   });
   it('binds challenges and proof to staff, pharmacy, phone and request', async () => {
     const { service, otp } = setupProof();

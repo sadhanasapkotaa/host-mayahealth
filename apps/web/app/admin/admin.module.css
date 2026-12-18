@@ -1,0 +1,264 @@
+.shell {
+  display: grid;
+  min-height: 100vh;
+  background: color-mix(in srgb, var(--image-surface) 60%, var(--card));
+}
+
+.sidebar {
+  background: var(--brand-deep);
+  color: var(--brand-foreground);
+  padding: 1rem;
+}
+
+.navigation {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 1rem;
+}
+
+.navButton {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.625rem;
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.75rem;
+  color: var(--brand-muted);
+  text-align: left;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.navButton:hover {
+  background: var(--toggle-surface);
+  color: var(--brand-foreground);
+}
+
+.navButton[data-current="true"] {
+  background: var(--accent-soft);
+  color: var(--brand-deep);
+  font-weight: 700;
+}
+
+.subnav {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.375rem 0 0.5rem 1.25rem;
+}
+
+.subnav a {
+  display: block;
+  border-radius: var(--radius-sm);
+  padding: 0.375rem 0.625rem;
+  color: var(--brand-foreground);
+  font-size: 0.8125rem;
+}
+
+.subnav a:hover, .subnav a[aria-current="page"] {
+  background: var(--toggle-surface);
+  color: var(--brand-foreground);
+}
+
+.navButton:focus-visible {
+  outline-color: var(--accent);
+}
+
+.topbar {
+  display: flex;
+  min-height: 4.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--card);
+  padding: 0.75rem clamp(1rem, 3.5vw, 3.25rem);
+}
+
+.content {
+  width: min(100%, 90rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 3.5vw, 3.25rem);
+}
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(105deg, var(--card) 32%, var(--image-surface));
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.hero::after {
+  position: absolute;
+  z-index: -1;
+  top: -9rem;
+  right: -4rem;
+  width: 22rem;
+  height: 22rem;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2rem var(--border-subtle), 0 0 0 4rem var(--border-subtle);
+  content: "";
+  pointer-events: none;
+}
+
+.shell .hero h1 {
+  font-size: clamp(1.875rem, 3.6vw, 3rem);
+  line-height: 1.1;
+}
+
+.shell .card h2 {
+  font-size: 1.125rem;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.shell .card h3 {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.login .card h1 {
+  font-size: 1.875rem;
+  line-height: 1.15;
+}
+
+.card {
+  min-width: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: 0 1px 3px var(--border-subtle);
+}
+
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.875rem;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 1.125rem 1.25rem;
+}
+
+.cardBody {
+  padding: 1.25rem;
+}
+
+.iconTile {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--image-surface);
+  color: var(--brand);
+}
+
+.button, .primaryButton {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  padding: 0.5rem 0.875rem;
+  color: var(--brand);
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.primaryButton {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.button:hover {
+  background: var(--image-surface);
+}
+
+.primaryButton:hover {
+  filter: brightness(0.96);
+}
+
+.shell button:disabled, .login button:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+.input {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  padding: 0.625rem 0.75rem;
+  color: var(--foreground);
+  font: inherit;
+}
+
+.input:focus {
+  border-color: var(--ring);
+  outline: 2px solid var(--focus);
+}
+
+.input.searchInput {
+  padding-inline-start: 2.25rem;
+}
+
+.login {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 1.25rem;
+  background: radial-gradient(ellipse at 50% 0%, var(--image-surface), var(--background) 65%);
+}
+
+@media (min-width: 64rem) {
+  .shell {
+    grid-template-columns: 14rem minmax(0, 1fr);
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    padding: 1.75rem 1rem;
+  }
+
+  .navigation {
+    display: grid;
+    margin-top: 2rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .sidebar {
+    padding: 0.875rem 1rem;
+  }
+
+  .topbar {
+    min-height: auto;
+  }
+
+  .hero {
+    gap: 1rem;
+  }
+
+  .hero::after {
+    opacity: 0.28;
+  }
+}

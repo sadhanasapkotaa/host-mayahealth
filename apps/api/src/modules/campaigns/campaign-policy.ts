@@ -5,11 +5,11 @@ import type {
 import type { ActionFilter } from './campaign-actions.js';
 
 export function nepalWindow(dates: CampaignInput['display']) {
-  const midnight = (date: string) =>
-    new Date(date + 'T00:00:00+05:45').getTime();
+  const at = (date: string, time = '00:00') =>
+    new Date(`${date}T${time}:00+05:45`).getTime();
   return {
-    start: new Date(midnight(dates.from)),
-    end: new Date(midnight(dates.through) + 86400000),
+    start: new Date(at(dates.from, dates.fromTime)),
+    end: new Date(at(dates.through, dates.throughTime) + (dates.throughTime ? 0 : 86400000)),
   };
 }
 type Window = ReturnType<typeof nepalWindow>;

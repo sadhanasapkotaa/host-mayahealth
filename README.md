@@ -42,12 +42,12 @@ Fill in `.env` values (below), then run `pnpm dev` inside each app dir you need 
 
 ```sh
 pnpm --filter api seed:local-pharmacist   # prints the local pharmacist's staff ID and password
-pnpm --filter api seed:local-customer     # MAYA-LOCAL-CUSTOMER, phone LOCAL_CUSTOMER_PHONE, SMS login
+pnpm --filter api seed:local-customer     # Seed login fixtures for LOCAL_CUSTOMER_PHONE
 ```
 
 Overrides: `LOCAL_PHARMACIST_*`, `LOCAL_CUSTOMER_*` in `apps/api/.env`.
 
-On a development or test API with a dedicated test database, set `USE_SMS=false` and a private six-digit `LOCAL_TEST_OTP` in `apps/api/.env`, then restart the API. Request a code and enter the configured value for the local customer (`9800000001`) or at the local pharmacist's new customer enrollment prompt (`9800000002`). SMS is enabled by default. [OTP configuration and test accounts](apps/api/docs/customer-sms-otp.md)
+On a development or test API with a dedicated test database, set `USE_SMS=false` and a private six-digit `LOCAL_TEST_OTP` in `apps/api/.env`, then restart the API. Use the configured code for local customer sign-in (`9800000001`) or staff enrollment as a superadmin (`9800000002`). SMS is enabled by default. [OTP configuration and test accounts](apps/api/docs/customer-sms-otp.md)
 
 ## Notes
 

@@ -1,14 +1,23 @@
 # Staff admin and organization tests
 
+| Phase | Postman test folder |
+| --- | --- |
+| 1 | [Staff admin and organizations](https://go.postman.co/workspace/418dc810-4b9b-4725-8c96-054fbb30b7cb/folder/60757174-e209bbdf-9d62-40ba-ae72-d8d3b8431a7e) |
+| 2 | [Campaign authoring, audiences and offers](https://go.postman.co/workspace/418dc810-4b9b-4725-8c96-054fbb30b7cb/folder/60757174-cf39ed63-bd39-4cf6-b9d4-99eac8db27ab) |
+| 3 | [Wallet, targeted grants and returns](https://go.postman.co/workspace/418dc810-4b9b-4725-8c96-054fbb30b7cb/folder/60757174-d7c9e71a-d340-4a4a-9ff8-6e35ba5df1d0) |
+| 4 | [Purchase and visit settlement](https://go.postman.co/workspace/418dc810-4b9b-4725-8c96-054fbb30b7cb/folder/60757174-b1d1402c-7070-4fa3-8fa6-69fbe95dfca1) |
+| 5 | [Voucher checkout and campaign links](https://go.postman.co/workspace/418dc810-4b9b-4725-8c96-054fbb30b7cb/folder/60757174-e97f7382-1103-4ef5-a09b-3c831eb7ec30) |
+
 ## Campaign integrations
 
-In **Midas Auth - Tests**, select **Midas local** and run any of the three campaign folders from its first request. Each folder logs in its own actors. Its tests save returned JWTs, member and pharmacy IDs, campaign versions and revisions, grant runs, orders, and returns to environment variables prefixed with `p2_`, `p3_`, or `p4_`. Individual **Send** requests can reuse those values. In Collection Runner, enable **Keep variable values** to reuse them after the run. Each folder can run independently. Repeating the same member login immediately can encounter the API's OTP cooldown.
+In **Midas Auth - Tests**, select **Midas local** and run any campaign folder from its first request. Each folder logs in its own actors. Its tests save returned JWTs, member and pharmacy IDs, campaign versions and revisions, grant runs, orders, and returns to environment variables prefixed with `p2_`, `p3_`, `p4_`, or `p5_`. Individual **Send** requests can reuse those values. In Collection Runner, enable **Keep variable values** to reuse them after the run. Each folder can run independently. Repeating the same member login immediately can encounter the API's OTP cooldown.
 
 | Folder | Main checks |
 | --- | --- |
 | Phase 2 – Campaign authoring, audiences and offers | Publisher permissions, version conflicts, visible and hidden offers, spend-band boundaries, scoped and unrestricted vouchers, membership changes and duplicate voucher codes |
 | Phase 3 – Wallet, targeted grants and returns | Individual and bulk selection, budget and member limits, control-group exclusions, paused runs, wallet balances, pharmacy permissions, return retries and audit history |
 | Phase 4 – Purchase and visit settlement | Both checkout paths, ordinary and promotional earnings, discounts, points tender, idempotency conflicts, partial and full returns, replay after pause and balance reconciliation |
+| Phase 5 – Voucher checkout and campaign links | Shareable links, sign-in handoff, claim retries, claim and redemption audiences, quotes, direct and visit voucher usage, checkout retries and use limits |
 
 The campaign fixture API listens on `127.0.0.1:3102`. It uses synthetic accounts and a disposable database on a loopback MongoDB replica set. Its public demo password and OTP work only with that fixture setup. To create the replica set on a fresh machine, run these commands with Docker available, waiting for MongoDB to accept connections before initializing it.
 

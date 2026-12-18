@@ -127,9 +127,9 @@ export class OtpService implements OnModuleInit {
 
   private isTestPhone(phone: string, purpose: RequestCode['purpose']) {
     if (purpose === 'login' && localOrganizationCustomers.some(user => user.phone === phone)) return true;
-    return phone === this.config.getOrThrow<string>('LOCAL_CUSTOMER_PHONE') ||
+    return this.config.getOrThrow<string[]>('LOCAL_CUSTOMER_PHONE').includes(phone) ||
       (purpose === 'enrollment' &&
-        phone === this.config.getOrThrow<string>('LOCAL_ENROLLMENT_PHONE'));
+        this.config.getOrThrow<string[]>('LOCAL_ENROLLMENT_PHONE').includes(phone));
   }
 
   private async reserveIp(ip: string, verification = false) {

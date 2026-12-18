@@ -108,8 +108,8 @@ function setup(useSms = true) {
   const settings: Record<string, unknown> = {
     USE_SMS: useSms,
     LOCAL_TEST_OTP: '999999',
-    LOCAL_CUSTOMER_PHONE: phone,
-    LOCAL_ENROLLMENT_PHONE: '9800000002',
+    LOCAL_CUSTOMER_PHONE: [phone, '9800000009'],
+    LOCAL_ENROLLMENT_PHONE: ['9800000002', '9800000008'],
     OTP_HMAC_SECRET: Buffer.alloc(32, 7).toString('base64'),
   };
   const config = { getOrThrow: (name: string) => settings[name] };
@@ -150,6 +150,17 @@ describe('purpose-bound customer OTPs', () => {
       await expect(verify('999999')).rejects.toThrow(UnauthorizedException);
     },
   );
+
+  it.each([
+    { phoneNumber: '9800000009', purpose: 'login', context: undefined },
+    { phoneNumber: '9800000008', purpose: 'enrollment', context: 'enrollment-request' },
+  ] as const)('uses the shared OTP for $phoneNumber', async ({ context, ...request }) => {
+    const { service, channel } = setup(false);
+    await service.request(request, 'ip', true, context);
+    await expect(service.verify({ ...request, otp: '999999' }, 'ip', context))
+      .resolves.toMatchObject({ phone: request.phoneNumber, verifiedVia: 'test' });
+    expect(channel.send).not.toHaveBeenCalled();
+  });
 
   it('rejects an outstanding test challenge after switching to SMS', async () => {
     const local = setup(false);

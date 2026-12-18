@@ -8,6 +8,7 @@ import {
 import type { CampaignOffer } from "@mayahealth/types/campaign";
 import { api } from "@/lib/api/client";
 import type { Rewards } from "@mayahealth/types/customer";
+import styles from "./campaign-offer.module.css";
 
 const sectionLabels = {
   identity: "common:points_section_identity",
@@ -16,6 +17,71 @@ const sectionLabels = {
   bloodGroup: "common:points_section_blood_group",
   allergies: "common:points_section_allergies",
 };
+
+function SpendPointsCard({ rows }: { rows: { minPaisa: number; maxPaisa: number; points: number }[] }) {
+  const money = new Intl.NumberFormat("en-NP", { maximumFractionDigits: 0 });
+  return (
+    <section className={styles.rewardCard}>
+      <h3 className={styles.cardTitle}><LocalizedValue value="common:campaign_rate" /></h3>
+      <table className={styles.rewardTable}>
+        <thead><tr>
+          <th scope="col"><LocalizedValue value="common:campaign_spend_limit" /></th>
+          <th scope="col"><LocalizedValue value="common:campaign_points" /></th>
+        </tr></thead>
+        <tbody>{rows.map((row, index) => (
+          <tr key={`${row.minPaisa}-${row.maxPaisa}-${index}`}>
+            <td>NPR {money.format(row.minPaisa / 100)} – {money.format(row.maxPaisa / 100)}</td>
+            <td>{row.points}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+    </section>
+  );
+}
+
+function CampaignRewards({ offer }: { offer: CampaignOffer }) {
+  const rule = offer.rule;
+  const uses = offer.voucherRestrictions?.map((scope) => scope.maxUsesPerMember);
+  return (
+    <div className={styles.rewardGrid}>
+      {rule?.kind === "bands" && <SpendPointsCard rows={rule.bands} />}
+      {rule?.kind === "band" && <SpendPointsCard rows={[rule]} />}
+      {rule?.kind === "multiplier" && (
+        <section className={styles.rewardCard}>
+          <h3 className={styles.cardTitle}><LocalizedValue value="common:campaign_rate_multiplier" /></h3>
+          <p className={styles.multiplier}>{rule.factor}×</p>
+        </section>
+      )}
+      {rule?.kind === "grant" && (
+        <section className={styles.rewardCard}>
+          <h3 className={styles.cardTitle}><LocalizedValue value="common:campaign_fixed_points" /></h3>
+          <p className={styles.multiplier}>{rule.points} <LocalizedValue value="common:campaign_points" /></p>
+          {rule.maxAwardsPerMember && <p className={styles.note}>
+            <LocalizedValue value="common:campaign_member_limit" />: {rule.maxAwardsPerMember}
+          </p>}
+        </section>
+      )}
+      {offer.voucherOffer && (
+        <section className={styles.rewardCard}>
+          <h3 className={styles.cardTitle}><LocalizedValue value="common:campaign_voucher_based" /></h3>
+          {offer.voucherRestrictions?.map((scope, index) => <div className={styles.note} key={index}>
+            {scope.requiresMembership && <p>{scope.organizationGroups.map((group) => group.join(" / ")).join(" + ") ||
+              <LocalizedValue value="common:voucher_membership" />}</p>}
+            {scope.pharmacyIds.length > 0 && <p>
+              <LocalizedValue value="common:voucher_pharmacies" />: {scope.pharmacyIds.join(", ")}
+            </p>}
+          </div>)}
+          {uses?.length ? uses.map((limit, index) => (
+            <p className={styles.voucherValue} key={index}>
+              {limit === null ? <LocalizedValue value="common:campaign_unlimited_uses" /> : limit ?? 1}
+              <span className={styles.note}> <LocalizedValue value="common:campaign_uses_per_member" /></span>
+            </p>
+          )) : <p className={styles.note}><LocalizedValue value="common:campaign_voucher_details_at_checkout" /></p>}
+        </section>
+      )}
+    </div>
+  );
+}
 
 export default function RewardPage() {
   const [summary, setSummary] = useState<Rewards | null>(null);
@@ -73,7 +139,7 @@ export default function RewardPage() {
 
   return (
     <main className="flex flex-col gap-6">
-      <h1 className="text-3xl font-semibold">
+      <h1 className="scroll-mt-24 text-3xl font-semibold" id="campaign-offers">
         <LocalizedValue value="common:maya_points" />
       </h1>
       {offerError && (
@@ -81,47 +147,30 @@ export default function RewardPage() {
           <LocalizedValue value="common:retry_error" />
         </p>
       )}
+      {offers.length > 0 && <h2 className="text-xl font-semibold"><LocalizedValue value="common:campaign_offers" /></h2>}
       {offers.map((offer) => (
-        <article className="panel p-5" key={offer.id}>
-          <h2 className="text-xl font-semibold">{offer.title[language]}</h2>
-          <p>{offer.terms[language]}</p>
-          {offer.voucherOffer && (
-            <p>
-              <LocalizedValue value="common:voucher_offer" />
-            </p>
-          )}
-          {offer.voucherRestrictions?.map((scope, index) => (
-            <div key={index} className="mt-2 text-sm">
-              {scope.requiresMembership && (
-                <p>
-                  {scope.organizationGroups
-                    .map((group) => group.join(" / "))
-                    .join(" + ") || (
-                    <LocalizedValue value="common:voucher_membership" />
-                  )}
-                </p>
-              )}
-              {scope.pharmacyIds.length > 0 && (
-                <p>
-                  <LocalizedValue value="common:voucher_pharmacies" /> ·{" "}
-                  {scope.pharmacyIds.join(", ")}
-                </p>
-              )}
-              <p>
-                <LocalizedValue value="common:voucher_uses" /> ·{" "}
-                {scope.maxUsesPerMember ?? (
-                  <LocalizedValue value="common:voucher_unlimited" />
-                )}
-              </p>
+        <article className={styles.offer} key={offer.id}>
+          <header className={styles.offerHeader}>
+            <div>
+              <h2>{offer.title[language]}</h2>
+              <p>{offer.terms[language]}</p>
             </div>
-          ))}
-          <p>
-            {offer.earning.from} – {offer.earning.through}
+            <p className={styles.dateRange}>
+              {offer.earning.from}{offer.earning.fromTime && ` · ${offer.earning.fromTime}`}
+              {" – "}
+              {offer.earning.through}{offer.earning.throughTime && ` · ${offer.earning.throughTime}`}
+            </p>
+          </header>
+          <p className={styles.note}>
+            <LocalizedValue value={offer.voucherOffer ? "common:campaign_use_voucher" :
+              offer.rule?.kind === "grant" ? "common:campaign_use_grant" : "common:campaign_use_purchase"} />
           </p>
-          <p>{offer.pharmacyIds.join(", ")}</p>
+          {!offer.voucherOffer && offer.pharmacyIds.length > 0 && <p className={styles.note}>
+            <LocalizedValue value="common:voucher_pharmacies" /> {offer.pharmacyIds.join(", ")}
+          </p>}
+          <CampaignRewards offer={offer} />
         </article>
-      ))}
-      <p className="text-muted-foreground">
+      ))}      <p className="text-muted-foreground">
         <LocalizedValue value="common:points_conversion" />
       </p>
       <button

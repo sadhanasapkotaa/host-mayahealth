@@ -1,16 +1,24 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Fragment, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { ChevronDown, Megaphone } from "lucide-react";
 import type {
   CampaignAudience,
+  CampaignDraftForm,
+  CampaignStep,
   CampaignVoucher,
   CampaignEditorRow,
-  CampaignInput,
   CampaignPreview,
 } from "@mayahealth/types/campaign";
+import { campaignSteps as steps } from "@mayahealth/types/campaign";
 import type { OrganizationSummary } from "@mayahealth/types/customer";
+import styles from "@/app/admin/admin.module.css";
+import { OrganizationPicker } from "@/app/admin/organization-picker";
+import { useLanguage } from "@/components/language/language-provider";
 
 type Props = {
+  row?: CampaignEditorRow;
+  onSaved: (id: string) => void;
   rows: CampaignEditorRow[];
   organizations: OrganizationSummary[];
   busy: boolean;
@@ -18,7 +26,7 @@ type Props = {
   call: <T>(path: string, body?: object) => Promise<T>;
   setRows: (rows: CampaignEditorRow[]) => void;
 };
-const fieldClass = "block w-full rounded-md border p-2";
+const fieldClass = styles.input + " mt-1 block";
 type ActionAudience = CampaignAudience & {
   action?: { kind: string; campaignId: string; actionId: string; purchaseId?: string; from?: string; through?: string };
 };
@@ -53,65 +61,50 @@ function AudienceFields({
   prefix,
   value,
   organizations,
+  onChange,
 }: {
   prefix: string;
   value?: ActionAudience;
   organizations: OrganizationSummary[];
+  onChange: () => void;
 }) {
+  const { localize: t } = useLanguage();
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <Field
-        label="Maya IDs (comma-separated)"
-        name={prefix + "maya"}
-        value={value?.mayaIds.join(", ")}
-      />
-      <label>
-        Organizations (select any)
-        <select
-          multiple
-          className={fieldClass}
-          name={prefix + "org"}
-          defaultValue={value?.organizationIds ?? []}
-        >
-          {organizations.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.name}
-            </option>
+    <div className="grid gap-4">
+      <OrganizationPicker name={prefix + "org"} organizations={organizations}
+        initial={value?.organizationIds} onChange={onChange} />
+      <details className="group rounded-xl border border-[#eee8da] bg-white">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold text-[#1f3864] marker:content-none">
+          {t("common:campaign_advanced_preferences")}
+          <ChevronDown aria-hidden="true" className="size-4 shrink-0 transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="grid gap-3 border-t border-[#eee8da] p-4 sm:grid-cols-2">
+          <Field label="Maya IDs (comma-separated)" name={prefix + "maya"} value={value?.mayaIds.join(", ")} />
+          {(["mayaJoined", "organizationJoined"] as const).map((key) => (
+            <fieldset key={key} className="grid gap-1">
+              <legend className="mb-1 text-sm font-semibold">
+                {key === "mayaJoined" ? "Joined Maya" : "Joined organization"}
+              </legend>
+              <Field label="From" name={prefix + key + "from"} type="date" value={value?.[key]?.from} />
+              <Field label="Through" name={prefix + key + "through"} type="date" value={value?.[key]?.through} />
+            </fieldset>
           ))}
-        </select>
-      </label>
-      {(["mayaJoined", "organizationJoined"] as const).map((key) => (
-        <fieldset key={key} className="grid gap-1">
-          <legend>
-            {key === "mayaJoined" ? "Joined Maya" : "Joined organization"}
-          </legend>
-          <Field
-            label="From"
-            name={prefix + key + "from"}
-            type="date"
-            value={value?.[key]?.from}
-          />
-          <Field
-            label="Through"
-            name={prefix + key + "through"}
-            type="date"
-            value={value?.[key]?.through}
-          />
-        </fieldset>
-      ))}
-      <label>
-        Required prior action
-        <select className={fieldClass} name={prefix + "action"} defaultValue={value?.action?.kind ?? ""}>
-          <option value="">None</option>
-          <option value="voucher">Redeemed a voucher</option>
-          <option value="link">Claimed a campaign link</option>
-        </select>
-      </label>
-      <Field label="Source campaign ID" name={prefix + "actionCampaign"} value={value?.action?.campaignId} />
-      <Field label="Voucher or link ID" name={prefix + "actionId"} value={value?.action?.actionId} />
-      <Field label="Purchase ID (optional, vouchers only)" name={prefix + "actionPurchase"} value={value?.action?.purchaseId} />
-      <Field label="Action from" name={prefix + "actionfrom"} type="date" value={value?.action?.from} />
-      <Field label="Action through" name={prefix + "actionthrough"} type="date" value={value?.action?.through} />
+          <label>
+            Required prior action
+            <select className={fieldClass} name={prefix + "action"} defaultValue={value?.action?.kind ?? ""}>
+              <option value="">None</option>
+              <option value="voucher">Redeemed a voucher</option>
+              <option value="link">Claimed a campaign link</option>
+            </select>
+          </label>
+          <Field label="Source campaign ID" name={prefix + "actionCampaign"} value={value?.action?.campaignId} />
+          <Field label="Voucher or link ID" name={prefix + "actionId"} value={value?.action?.actionId} />
+          <Field label="Purchase ID (optional, vouchers only)" name={prefix + "actionPurchase"} value={value?.action?.purchaseId} />
+          <Field label="Action from" name={prefix + "actionfrom"} type="date" value={value?.action?.from} />
+          <Field label={t("common:campaign_action_through")} name={prefix + "actionthrough"} type="date" value={value?.action?.through} />
+          <p className="text-sm text-muted-foreground sm:col-span-2">{t("common:campaign_action_window_help")}</p>
+        </div>
+      </details>
     </div>
   );
 }
@@ -124,11 +117,24 @@ function Fields({
   props: Props;
   onSaved: (id: string) => void;
 }) {
+  const { localize: t } = useLanguage();
   const input = row?.input;
-  const [kind, setKind] = useState<CampaignInput["rule"]["kind"]>(
-    input?.rule.kind === "band" ? "bands" : (input?.rule.kind ?? "grant"),
+  const stepLabels: Record<CampaignStep, string> = {
+    details: "common:campaign_tab_details",
+    schedule: "common:campaign_tab_schedule",
+    audience: "common:campaign_tab_audience",
+    reward: "common:campaign_tab_reward",
+    review: "common:campaign_tab_review",
+  };
+  const [initialForm] = useState(row?.draftForm);
+  const [step, setStep] = useState<CampaignStep>(initialForm?.step ?? "details");
+  const [stepError, setStepError] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
+  const [kind, setKind] = useState<CampaignDraftForm["kind"]>(
+    initialForm?.kind ?? (input?.rule.kind === "band" ? "bands" : (input?.rule.kind ?? "grant")),
   );
-  const [custom, setCustom] = useState(!!input?.eligibility);
+  const [custom, setCustom] = useState(initialForm?.customAudience ?? !!input?.eligibility);
   const [dirty, setDirty] = useState(false);
   const [preview, setPreview] = useState<CampaignPreview | null>(null);
   const [eligible, setEligible] = useState("150");
@@ -145,7 +151,7 @@ function Fields({
         : rule?.kind === "band"
           ? [rule]
           : [{ minPaisa: 0, maxPaisa: 10000, points: 1 }]
-    ).map((band, index) => ({ ...band, key: String(index) }));
+    ).map((band, index) => ({ ...band, key: initialForm?.bandKeys[index] ?? String(index) }));
   });
   const [vouchers, setVouchers] = useState<
     { id: string; original?: CampaignVoucher }[]
@@ -154,107 +160,80 @@ function Fields({
       ? input.rule.vouchers.map((v) => ({ id: v.id, original: v }))
       : [],
   );
+  useLayoutEffect(() => {
+    if (!initialForm || !formRef.current) return;
+    for (const field of Array.from(formRef.current.elements)) {
+      if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement) ||
+          !field.name || (field instanceof HTMLInputElement && field.type === "hidden")) continue;
+      const values = Object.hasOwn(initialForm.values, field.name) ? initialForm.values[field.name] : [];
+      if (field instanceof HTMLInputElement && field.type === "checkbox") field.checked = values.includes(field.value);
+      else if (values.length) field.value = values[0];
+    }
+  }, [initialForm]);
+
   function invalidate() {
     setDirty(true);
     setPreview(null);
+    setStepError(false);
+    setSaveError("");
   }
-  function save(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    const val = (name: string) => String(data.get(name) ?? "").trim();
-    const ids = (name: string) =>
-      val(name)
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
-    const dates = (key: string) => ({
-      from: val(key + "from"),
-      through: val(key + "through"),
+  function goTo(target: CampaignStep) {
+    setStep(target);
+    setStepError(false);
+    setSaveError("");
+  }
+  function save(target: CampaignStep, advance = false) {
+    const form = formRef.current;
+    if (!form || props.busy) return;
+    setSaveError("");
+    const invalid = advance && Array.from(form.querySelectorAll<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >("[data-campaign-step] input, [data-campaign-step] select, [data-campaign-step] textarea")).find((field) => {
+      const section = field.closest<HTMLElement>("[data-campaign-step]")?.dataset.campaignStep as CampaignStep;
+      if (steps.indexOf(section) >= steps.indexOf(target)) return false;
+      const unlimited = field.dataset.unlimitedField && form.elements.namedItem(field.dataset.unlimitedField);
+      if (unlimited instanceof HTMLInputElement && unlimited.checked) return false;
+      return !field.checkValidity() || (field.required && !field.value.trim());
     });
-    const optionalDates = (key: string) =>
-      val(key + "from") || val(key + "through") ? dates(key) : undefined;
-    const audience = (p: string): ActionAudience => ({
-      mayaIds: ids(p + "maya"),
-      organizationIds: data.getAll(p + "org").map(String),
-      mayaJoined: optionalDates(p + "mayaJoined"),
-      organizationJoined: optionalDates(p + "organizationJoined"),
-      action: val(p + "action") ? {
-        kind: val(p + "action"), campaignId: val(p + "actionCampaign"),
-        actionId: val(p + "actionId"), purchaseId: val(p + "actionPurchase") || undefined,
-        ...optionalDates(p + "action"),
-      } : undefined,
-    });
-    const points = Number(val("points"));
-    const rule: CampaignInput["rule"] =
-      kind === "bands" || kind === "band"
-        ? {
-            kind: "bands",
-            bands: bands.map(({ key }) => ({
-              minPaisa: Math.round(Number(val(key + "min")) * 100),
-              maxPaisa: Math.round(Number(val(key + "max")) * 100),
-              points: Number(val(key + "points")),
-            })),
-          }
-        : kind === "voucher"
-          ? {
-              kind,
-              earnRegularPoints: data.has("regular"),
-              vouchers: vouchers.map(({ id }) => {
-                const benefitKind = val(id + "benefit");
-                const amount = Number(val(id + "amount"));
-                return {
-                  id,
-                  code: val(id + "code"),
-                  maxUsesPerMember: data.has(id + "unlimited")
-                    ? null
-                    : Number(val(id + "limit")),
-                  organizationScope: val(id + "scope") as
-                    "inherit" | "anyMember" | "selected",
-                  organizationIds:
-                    val(id + "scope") === "selected"
-                      ? data.getAll(id + "org").map(String)
-                      : [],
-                  pharmacyIds: ids(id + "pharmacies"),
-                  benefit:
-                    benefitKind === "percent"
-                      ? { kind: "percent", percent: amount }
-                      : benefitKind === "discount"
-                        ? { kind: "discount", paisa: Math.round(amount * 100) }
-                        : benefitKind === "multiplier"
-                          ? { kind: "multiplier", factor: amount }
-                          : { kind: "points", points: amount },
-                };
-              }),
-            }
-          : kind === "multiplier"
-            ? { kind, factor: points }
-            : {
-                kind,
-                points,
-                budgetPoints: val("grantBudget")
-                  ? Number(val("grantBudget"))
-                  : undefined,
-                maxAwardsPerMember: Number(val("grantLimit") || 1),
-              };
-    const draft: CampaignInput = {
-      title: { en: val("titleen"), ne: val("titlene") },
-      terms: { en: val("termsen"), ne: val("termsne") },
-      priority: Number(val("priority")),
-      visibility: audience("v"),
-      eligibility: custom ? audience("e") : undefined,
-      display: dates("display"),
-      earning: dates("earning"),
-      pharmacyIds: kind === "grant" ? [] : ids("pharmacies"),
-      rule,
+    if (invalid) {
+      const invalidStep = invalid.closest<HTMLElement>("[data-campaign-step]")?.dataset.campaignStep as CampaignStep | undefined;
+      if (invalidStep) setStep(invalidStep);
+      setStepError(true);
+      requestAnimationFrame(() => {
+        const details = invalid.closest("details");
+        if (details) details.open = true;
+        invalid.focus();
+        invalid.reportValidity();
+      });
+      return;
+    }
+    setStepError(false);
+    const values: CampaignDraftForm["values"] = Object.create(null);
+    for (const [name, value] of new FormData(form)) {
+      (values[name] ??= []).push(String(value));
+    }
+    const draft: CampaignDraftForm = {
+      step: target, kind, customAudience: custom, values,
+      bandKeys: bands.map(({ key }) => key),
+      voucherIds: vouchers.map(({ id }) => id),
     };
     void props.run(async () => {
       const next = await props.call<CampaignEditorRow>(
         row ? "/" + row.id + "/draft" : "",
-        { version: row?.version, input: draft },
-      );
+        { version: row?.version, form: draft },
+      ).catch((error: unknown) => {
+        setSaveError(error instanceof Error ? error.message : "common:retry_error");
+      });
+      if (!next) return;
       props.setRows([next, ...props.rows.filter((r) => r.id !== next.id)]);
+      setDirty(false);
+      goTo(target);
       onSaved(next.id);
     });
+  }
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (step !== "review") save(steps[steps.indexOf(step) + 1], true);
   }
   async function action(command: "preview" | "publish" | "pause") {
     if (!row) return;
@@ -280,59 +259,97 @@ function Fields({
       props.setRows(props.rows.map((r) => (r.id === next.id ? next : r)));
     });
   }
+  const lastCheckedStep = !row || dirty ? step : (row.draftForm?.step ?? "review");
   return (
     <div className="space-y-4">
+      <nav role="tablist" aria-label={t("common:admin_campaign_create")} className="flex gap-2 overflow-x-auto border-b border-[#eee8da] pb-2">
+        {steps.map((tab, index) => (
+          <button key={tab} type="button" role="tab" aria-selected={step === tab}
+            aria-controls={`campaign-step-${tab}`} id={`campaign-tab-${tab}`}
+            disabled={props.busy || index > steps.indexOf(lastCheckedStep)}
+            onClick={() => goTo(tab)}
+            className={`shrink-0 rounded-lg px-3 py-2 text-sm font-semibold ${step === tab
+              ? "bg-[#f9f6ef] text-[#1f3864] ring-1 ring-[#eee8da]"
+              : "text-muted-foreground hover:bg-[#f9f6ef] hover:text-[#1f3864] disabled:opacity-50"}`}>
+            <span className="mr-1.5 text-xs opacity-60">{index + 1}</span>{t(stepLabels[tab])}
+          </button>
+        ))}
+      </nav>
+      {stepError && <p role="alert" className="rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+        {t("common:campaign_required_fields")}
+      </p>}
       <form
-        onSubmit={save}
-        onChange={() => {
-          setDirty(true);
-          setPreview(null);
-        }}
+        ref={formRef}
+        noValidate
+        onSubmit={submit}
+        onChange={invalidate}
         className="grid gap-4"
       >
         <fieldset disabled={props.busy} className="grid gap-3">
-          {(["en", "ne"] as const).map((lang) => (
-            <div key={lang} className="grid gap-2">
-              <Field
-                required
-                label={"Offer title (" + lang + ")"}
-                name={"title" + lang}
-                value={input?.title[lang]}
-              />
-              <label>
-                Terms ({lang})
-                <textarea
-                  className={fieldClass}
+          <div id="campaign-step-details" role="tabpanel" aria-labelledby="campaign-tab-details"
+            data-campaign-step="details" className={`grid gap-3 rounded-2xl border border-[#eee8da] bg-[#fcfbf8] p-4 sm:p-5 ${step === "details" ? "" : "hidden"}`}>
+          <h3 className="text-base font-bold text-[#1f3864]">{t(stepLabels.details)}</h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(["en", "ne"] as const).map((lang) => (
+              <div key={lang} lang={lang} className="grid gap-2 rounded-xl border border-border p-3.5">
+                <Field
                   required
-                  name={"terms" + lang}
-                  defaultValue={input?.terms[lang]}
+                    label={`${t("common:admin_offer_title")} (${t(lang === "en" ? "common:english" : "common:nepali")})`}
+                  name={"title" + lang}
+                  value={input?.title[lang]}
                 />
-              </label>
-            </div>
-          ))}
-          {(["display", "earning"] as const).map((key) => (
-            <fieldset key={key} className="grid gap-2 sm:grid-cols-2">
-              <legend>
-                {key === "display"
-                  ? "Display dates (Nepal)"
-                  : "Earning dates (Nepal)"}
-              </legend>
-              <Field
-                required
-                type="date"
-                label="From"
-                name={key + "from"}
-                value={input?.[key].from}
-              />
-              <Field
-                required
-                type="date"
-                label="Through"
-                name={key + "through"}
-                value={input?.[key].through}
-              />
-            </fieldset>
-          ))}
+                <label>
+                    {t("common:admin_offer_terms")} ({t(lang === "en" ? "common:english" : "common:nepali")})
+                  <textarea
+                    className={fieldClass}
+                    required
+                    name={"terms" + lang}
+                    defaultValue={input?.terms[lang]}
+                  />
+                </label>
+              </div>
+            ))}
+          </div>
+          </div>
+          <div id="campaign-step-schedule" role="tabpanel" aria-labelledby="campaign-tab-schedule"
+            data-campaign-step="schedule" className={`grid gap-3 rounded-2xl border border-[#eee8da] bg-[#fcfbf8] p-4 sm:p-5 ${step === "schedule" ? "" : "hidden"}`}>
+          <h3 className="text-base font-bold text-[#1f3864]">{t(stepLabels.schedule)}</h3>
+            <p className="text-sm text-muted-foreground">
+              Nepal time. Leave the end time blank to include the full last day.
+            </p>
+            {(["display", "earning"] as const).map((key) => (
+              <fieldset key={key} className="min-w-0">
+                <legend className="mb-1 font-semibold">
+                  {key === "display" ? "Display window" : "Earning window"}
+                </legend>
+                <div className="grid gap-3 xl:grid-cols-2">
+                  {([
+                    { label: "Start", date: "from", time: "fromTime" },
+                    { label: "End", date: "through", time: "throughTime" },
+                  ] as const).map(({ label, date, time }) => (
+                    <div key={date} className="grid grid-cols-2 items-end gap-2 text-sm [&>label]:min-w-0">
+                      <Field
+                        required
+                        type="date"
+                        label={label + " date"}
+                        name={key + date}
+                        value={input?.[key][date]}
+                      />
+                      <Field
+                        type="time"
+                        label={label + " time (optional)"}
+                        name={key + time}
+                        value={input?.[key][time]}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </fieldset>
+            ))}
+          </div>
+          <div id="campaign-step-audience" role="tabpanel" aria-labelledby="campaign-tab-audience"
+            data-campaign-step="audience" className={`grid gap-3 rounded-2xl border border-[#eee8da] bg-[#fcfbf8] p-4 sm:p-5 ${step === "audience" ? "" : "hidden"}`}>
+          <h3 className="text-base font-bold text-[#1f3864]">{t(stepLabels.audience)}</h3>
           <fieldset>
             <legend>
               Who can see the offer (empty filters include all members)
@@ -341,6 +358,7 @@ function Fields({
               prefix="v"
               value={input?.visibility}
               organizations={props.organizations}
+              onChange={invalidate}
             />
           </fieldset>
           <label>
@@ -349,7 +367,7 @@ function Fields({
               checked={custom}
               onChange={(e) => setCustom(e.target.checked)}
             />{" "}
-            Set a separate earning audience
+            Use a separate earning audience
           </label>
           {custom && (
             <fieldset>
@@ -358,9 +376,14 @@ function Fields({
                 prefix="e"
                 value={input?.eligibility}
                 organizations={props.organizations}
+                onChange={invalidate}
               />
             </fieldset>
           )}
+          </div>
+          <div id="campaign-step-reward" role="tabpanel" aria-labelledby="campaign-tab-reward"
+            data-campaign-step="reward" className={`grid gap-3 rounded-2xl border border-[#eee8da] bg-[#fcfbf8] p-4 sm:p-5 ${step === "reward" ? "" : "hidden"}`}>
+          <h3 className="text-base font-bold text-[#1f3864]">{t(stepLabels.reward)}</h3>
           <label>
             Reward rule
             <select
@@ -368,7 +391,7 @@ function Fields({
               value={kind}
               onChange={(e) => setKind(e.target.value as typeof kind)}
             >
-              <option value="grant">Fixed audience grant</option>
+              <option value="grant">Rate-limited points grant</option>
               <option value="multiplier">Purchase multiplier</option>
               <option value="bands">Purchase spend bands</option>
               <option value="voucher">Voucher campaign</option>
@@ -392,47 +415,43 @@ function Fields({
           )}
           {kind === "bands" && (
             <fieldset className="grid gap-2">
-              <legend>Spend bands (inclusive)</legend>
-              {bands.map((band, index) => (
-                <fieldset key={band.key} className="grid gap-2 border p-3">
-                  <legend>Band {index + 1}</legend>
-                  <Field
-                    required
-                    type="number"
-                    label="Minimum paid (NPR)"
-                    name={band.key + "min"}
-                    value={band.minPaisa / 100}
-                  />
-                  <Field
-                    required
-                    type="number"
-                    label="Maximum paid (NPR)"
-                    name={band.key + "max"}
-                    value={band.maxPaisa / 100}
-                  />
-                  <Field
-                    required
-                    type="number"
-                    label="Total points"
-                    name={band.key + "points"}
-                    value={band.points}
-                  />
-                  <button
-                    type="button"
-                    disabled={bands.length === 1}
-                    onClick={() => {
-                      setBands((rows) =>
-                        rows.filter((b) => b.key !== band.key),
-                      );
-                      invalidate();
-                    }}
-                  >
-                    Remove band
-                  </button>
-                </fieldset>
-              ))}
+              <legend className="mb-1 font-semibold">{t("common:campaign_spend_bands")}</legend>
+              <p className="text-sm text-muted-foreground">{t("common:campaign_spend_hint")}</p>
+              <div className="overflow-x-auto rounded-xl border border-[#eee8da] bg-white">
+                <table className="w-full min-w-[38rem] text-left text-sm text-[#1f3864]">
+                  <thead className="bg-[#f9f6ef]">
+                    <tr>
+                      <th scope="col" className="px-3 py-2.5 font-semibold">{t("common:campaign_min_spend")}</th>
+                      <th scope="col" className="px-3 py-2.5 font-semibold">{t("common:campaign_max_spend")}</th>
+                      <th scope="col" className="px-3 py-2.5 font-semibold">{t("common:campaign_points_per_band")}</th>
+                      <th scope="col" className="px-3 py-2.5"><span className="sr-only">Actions</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {bands.map((band) => (
+                      <tr key={band.key} className="border-t border-[#eee8da]">
+                        <td className="px-2 py-2"><input required type="number" min="0" step="any"
+                          aria-label={t("common:campaign_min_spend")} className={fieldClass} name={band.key + "min"} defaultValue={band.minPaisa / 100} /></td>
+                        <td className="px-2 py-2"><input required type="number" min="0" step="any"
+                          aria-label={t("common:campaign_max_spend")} className={fieldClass} name={band.key + "max"} defaultValue={band.maxPaisa / 100} /></td>
+                        <td className="px-2 py-2"><input required type="number" min="1" step="1"
+                          aria-label={t("common:campaign_points_per_band")} className={fieldClass} name={band.key + "points"} defaultValue={band.points} /></td>
+                        <td className="px-2 py-2 text-right">
+                          <button type="button" disabled={bands.length === 1}
+                            onClick={() => { setBands((rows) => rows.filter((item) => item.key !== band.key)); invalidate(); }}
+                            className="whitespace-nowrap rounded-lg px-2 py-1 text-sm font-semibold text-destructive hover:bg-destructive/5 disabled:opacity-40">
+                            {t("common:campaign_remove_voucher")}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
               <button
                 type="button"
+                disabled={bands.length >= 100}
+                className="justify-self-start rounded-lg border border-[#eee8da] bg-white px-3 py-2 text-sm font-semibold text-[#1f3864] hover:bg-[#f9f6ef]"
                 onClick={() => {
                   setBands((rows) => [
                     ...rows,
@@ -446,138 +465,98 @@ function Fields({
                   invalidate();
                 }}
               >
-                Add spend band
+                {t("common:campaign_add_band")}
               </button>
             </fieldset>
           )}
           {kind === "voucher" && (
-            <fieldset className="grid gap-2">
-              <legend>Vouchers</legend>
-              <label>
-                <input
-                  type="checkbox"
-                  name="regular"
-                  defaultChecked={
-                    input?.rule.kind === "voucher" &&
-                    input.rule.earnRegularPoints
-                  }
-                />{" "}
-                Earn regular purchase points with this voucher
+            <fieldset className="grid gap-3">
+              <legend className="font-semibold">{t("common:campaign_vouchers")}</legend>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="regular"
+                  defaultChecked={input?.rule.kind === "voucher" && input.rule.earnRegularPoints} />
+                {t("common:campaign_voucher_regular_points")}
               </label>
-              {vouchers.map(({ id, original }) => {
-                const benefit = original?.benefit;
-                const amount =
-                  benefit?.kind === "percent"
-                    ? benefit.percent
-                    : benefit?.kind === "discount"
-                      ? benefit.paisa / 100
-                      : benefit?.kind === "points"
-                        ? benefit.points
-                        : benefit?.factor;
-                return (
-                  <fieldset key={id} className="grid gap-2 border p-3">
-                    <legend>Voucher</legend>
-                    <Field
-                      required
-                      name={id + "code"}
-                      label="Voucher code"
-                      value={original?.code}
-                    />
-                    <label>
-                      Benefit
-                      <select
-                        className={fieldClass}
-                        name={id + "benefit"}
-                        defaultValue={benefit?.kind}
-                      >
-                        <option value="percent">Percentage off</option>
-                        <option value="discount">Fixed discount (NPR)</option>
-                        <option value="points">Fixed bonus points</option>
-                        <option value="multiplier">Points multiplier</option>
-                      </select>
-                    </label>
-                    <Field
-                      required
-                      type="number"
-                      label="Benefit amount"
-                      name={id + "amount"}
-                      value={amount ?? 50}
-                    />
-                    <Field
-                      required
-                      type="number"
-                      label="Uses per member"
-                      name={id + "limit"}
-                      value={original?.maxUsesPerMember ?? 1}
-                    />
-                    <label>
-                      <input
-                        type="checkbox"
-                        name={id + "unlimited"}
-                        defaultChecked={original?.maxUsesPerMember === null}
-                      />{" "}
-                      Unlimited uses per member
-                    </label>
-                    <label>
-                      Organization scope
-                      <select
-                        className={fieldClass}
-                        name={id + "scope"}
-                        defaultValue={original?.organizationScope ?? "inherit"}
-                      >
-                        <option value="inherit">
-                          Inherit campaign audience
-                        </option>
-                        <option value="anyMember">
-                          Any active organization membership
-                        </option>
-                        <option value="selected">Selected organizations</option>
-                      </select>
-                    </label>
-                    <label>
-                      Organizations
-                      <select
-                        multiple
-                        className={fieldClass}
-                        name={id + "org"}
-                        defaultValue={original?.organizationIds ?? []}
-                      >
-                        {props.organizations.map((o) => (
-                          <option key={o.id} value={o.id}>
-                            {o.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <Field
-                      name={id + "pharmacies"}
-                      label="Pharmacy IDs (comma-separated, empty to inherit)"
-                      value={original?.pharmacyIds.join(", ")}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setVouchers((rows) => rows.filter((v) => v.id !== id));
-                        invalidate();
-                      }}
-                    >
-                      Remove voucher
-                    </button>
-                  </fieldset>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => {
-                  setVouchers((rows) => [...rows, { id: crypto.randomUUID() }]);
-                  invalidate();
-                }}
-              >
-                Add voucher
+              <div className="overflow-x-auto rounded-xl border border-[#eee8da] bg-white">
+                <table aria-label={t("common:campaign_vouchers")} className="w-full min-w-[58rem] text-left text-sm text-[#1f3864]">
+                  <thead className="bg-[#f9f6ef]">
+                    <tr>
+                      <th scope="col" className="px-3 py-2.5 font-semibold">{t("common:campaign_voucher_code")}</th>
+                      <th scope="col" className="px-3 py-2.5 font-semibold">{t("common:campaign_benefit")}</th>
+                      <th scope="col" className="px-3 py-2.5 font-semibold">{t("common:campaign_amount")}</th>
+                      <th scope="col" className="px-3 py-2.5 font-semibold">{t("common:campaign_voucher_uses")}</th>
+                      <th scope="col" className="px-3 py-2.5 font-semibold">{t("common:campaign_scope")}</th>
+                      <th scope="col" className="px-3 py-2.5"><span className="sr-only">{t("common:campaign_action")}</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {vouchers.map(({ id, original }) => {
+                      const benefit = original?.benefit;
+                      const amount = benefit?.kind === "percent" ? benefit.percent
+                        : benefit?.kind === "discount" ? benefit.paisa / 100
+                          : benefit?.kind === "points" ? benefit.points : benefit?.factor;
+                      return <Fragment key={id}>
+                        <tr className="border-t border-[#eee8da] align-top">
+                          <td className="px-2 py-2"><input required aria-label={t("common:campaign_voucher_code")}
+                            className={fieldClass} name={id + "code"} defaultValue={original?.code} /></td>
+                          <td className="px-2 py-2"><select aria-label={t("common:campaign_benefit")}
+                            className={fieldClass} name={id + "benefit"} defaultValue={benefit?.kind ?? "percent"}>
+                            <option value="percent">{t("common:campaign_percent_off")}</option>
+                            <option value="discount">{t("common:campaign_fixed_discount")}</option>
+                            <option value="points">{t("common:campaign_bonus_points")}</option>
+                            <option value="multiplier">{t("common:campaign_points_multiplier")}</option>
+                          </select></td>
+                          <td className="px-2 py-2"><input required type="number" min="0" step="any"
+                            aria-label={t("common:campaign_amount")} className={fieldClass} name={id + "amount"} defaultValue={amount ?? 50} /></td>
+                          <td className="px-2 py-2"><div className="grid gap-2">
+                            <input required type="number" min="1" step="1" aria-label={t("common:campaign_voucher_uses")}
+                              data-unlimited-field={id + "unlimited"}
+                              className={fieldClass} name={id + "limit"} defaultValue={original?.maxUsesPerMember ?? 1} />
+                            <label className="flex items-center gap-1.5 text-xs">
+                              <input type="checkbox" name={id + "unlimited"} defaultChecked={original?.maxUsesPerMember === null} />
+                              {t("common:campaign_unlimited_uses")}
+                            </label>
+                          </div></td>
+                          <td className="px-2 py-2"><select aria-label={t("common:campaign_scope")}
+                            className={fieldClass} name={id + "scope"} defaultValue={original?.organizationScope ?? "inherit"}>
+                            <option value="inherit">{t("common:campaign_scope_inherit")}</option>
+                            <option value="anyMember">{t("common:campaign_scope_any_member")}</option>
+                            <option value="selected">{t("common:campaign_scope_selected")}</option>
+                          </select></td>
+                          <td className="px-2 py-2 text-right"><button type="button"
+                            onClick={() => { setVouchers((rows) => rows.filter((voucher) => voucher.id !== id)); invalidate(); }}
+                            className="whitespace-nowrap rounded-lg px-2 py-1 text-sm font-semibold text-destructive hover:bg-destructive/5">
+                            {t("common:campaign_remove_band")}
+                          </button></td>
+                        </tr>
+                        <tr className="border-t border-[#eee8da] bg-[#fcfbf8]">
+                          <td colSpan={6} className="px-3 py-2">
+                            <details className="group">
+                              <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-[#1f3864] marker:content-none">
+                                {t("common:campaign_voucher_targeting")}
+                                <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180" />
+                              </summary>
+                              <div className="grid gap-3 pt-3 sm:grid-cols-2">
+                                <OrganizationPicker name={id + "org"} organizations={props.organizations}
+                                  initial={original?.organizationIds} onChange={invalidate} />
+                                <Field name={id + "pharmacies"} label={t("common:campaign_pharmacy_ids")}
+                                  value={original?.pharmacyIds.join(", ")} />
+                              </div>
+                            </details>
+                          </td>
+                        </tr>
+                      </Fragment>;
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <button type="button" disabled={vouchers.length >= 100}
+                className="justify-self-start rounded-lg border border-[#eee8da] bg-white px-3 py-2 text-sm font-semibold text-[#1f3864] hover:bg-[#f9f6ef]"
+                onClick={() => { setVouchers((rows) => [...rows, { id: crypto.randomUUID() }]); invalidate(); }}>
+                {t("common:campaign_add_voucher")}
               </button>
             </fieldset>
-          )}
-          {kind === "grant" && (
+          )}          {kind === "grant" && (
             <>
               <Field
                 type="number"
@@ -616,9 +595,30 @@ function Fields({
             name="priority"
             value={input?.priority ?? 0}
           />
-          <button className="button-primary">Save draft</button>
+          </div>
         </fieldset>
+        {saveError && <p role="alert" className="text-sm text-destructive">{t(saveError)}</p>}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#eee8da] pt-4">
+          <div className="text-sm text-muted-foreground">
+            <p>{t("common:campaign_tab_hint")}</p>
+            {!dirty && row?.draftForm && <p role="status">{t("common:campaign_draft_saved")}</p>}
+          </div>
+          <div className="flex gap-2">
+            {step !== "details" && <button type="button" className={styles.button} disabled={props.busy}
+              onClick={() => goTo(steps[steps.indexOf(step) - 1])}>{t("common:previous")}</button>}
+            {step !== "review" && <>
+              <button type="button" className={styles.button} disabled={props.busy}
+                onClick={() => save(step)}>{t("common:admin_save_draft")}</button>
+              <button type="submit" className={styles.primaryButton} disabled={props.busy}>
+                {t("common:campaign_save_continue")}
+              </button>
+            </>}
+          </div>
+        </div>
       </form>
+      <div id="campaign-step-review" role="tabpanel" aria-labelledby="campaign-tab-review"
+        data-campaign-step="review" className={`grid gap-4 rounded-2xl border border-[#eee8da] bg-[#fcfbf8] p-4 sm:p-5 ${step === "review" ? "" : "hidden"}`}>
+      <h3 className="text-base font-bold text-[#1f3864]">{t(stepLabels.review)}</h3>
       {row && (
         <fieldset disabled={props.busy || dirty} className="grid gap-3">
           {[
@@ -690,15 +690,15 @@ function Fields({
               }}
             />
           </label>
-          <div className="flex gap-4">
-            <button onClick={() => void action("preview")}>Preview</button>
+          <div className="flex flex-wrap gap-2">
+            <button className={styles.button} onClick={() => void action("preview")}>Preview</button>
             {row.hasDraft && (
-              <button onClick={() => void action("publish")}>
-                Publish draft
+              <button className={styles.primaryButton} onClick={() => void action("publish")}>
+                {t("common:admin_publish")}
               </button>
             )}
             {row.status === "published" && (
-              <button onClick={() => void action("pause")}>
+              <button className={styles.button} onClick={() => void action("pause")}>
                 Pause live offer
               </button>
             )}
@@ -733,6 +733,7 @@ function Fields({
           )}
         </fieldset>
       )}
+      </div>
     </div>
   );
 }
@@ -865,67 +866,59 @@ function GrantRuns({ row, props }: { row: CampaignEditorRow; props: Props }) {
   );
 }
 export function CampaignEditor(props: Props) {
-  const [id, setId] = useState("");
+  const { language, localize: t } = useLanguage();
   const [link, setLink] = useState<{ campaignId: string; path: string; linkId: string }>();
-  const row = props.rows.find((r) => r.id === id);
+  const { row } = props;
   return (
-    <section className="panel grid gap-4 p-5">
-      <h2 className="text-xl font-semibold">Campaigns</h2>
-      <label>
-        Campaign
-        <select
-          disabled={props.busy}
-          className={fieldClass}
-          value={id}
-          onChange={(e) => setId(e.target.value)}
-        >
-          <option value="">New draft</option>
-          {props.rows.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.input.title.en} · {r.status}
-              {r.hasDraft ? " (draft)" : ""}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Fields
-        key={(row?.id ?? "new") + ":" + row?.version}
-        row={row}
-        props={props}
-        onSaved={setId}
-      />
-      {row?.status === "published" && (
-        <div className="grid gap-2">
-          <p>Campaign ID: {row.id}</p>
-          {row.input.rule.kind === "voucher" && row.input.rule.vouchers.map((voucher) => (
-            <p key={voucher.id}>{voucher.code}: {voucher.id}</p>
-          ))}
-          <button type="button" disabled={props.busy} className="rounded border p-2"
-            onClick={() => void props.run(async () => {
-              const issued = await props.call<{ path: string; linkId: string }>(`/${row.id}/links`, { version: row.version });
-              setLink({ ...issued, campaignId: row.id });
-            })}>
-            Create shareable campaign link
-          </button>
-          {link?.campaignId === row.id && (
-            <>
-              <input readOnly aria-label="Shareable campaign link" className={fieldClass}
-                value={new URL(link.path, window.location.origin).href} />
-              <p>Link ID: {link.linkId}</p>
-            </>
-          )}
+      <section className={styles.card} aria-labelledby="campaign-editor">
+        <div className={styles.cardHeader}>
+          <div className="flex items-center gap-3">
+            <span className={styles.iconTile}><Megaphone aria-hidden="true" size={18} /></span>
+            <h2 id="campaign-editor" className="break-words text-lg font-bold">
+              {row ? row.input.title[language] || row.input.title[language === "en" ? "ne" : "en"] || t("common:campaign_untitled_draft") : t("common:admin_campaign_create")}
+            </h2>
+          </div>
         </div>
-      )}
-      {row?.status === "published" &&
-        !row.hasDraft &&
-        row.input.rule.kind === "grant" &&
-        row.input.rule.budgetPoints && (
-          <GrantRuns
-            key={row.id + ":" + row.revision}
+        <div className={styles.cardBody + " grid gap-4"}>
+          <Fields
+            key={row?.id ?? "new"}
             row={row}
             props={props}
+            onSaved={props.onSaved}
           />
-        )}
-    </section>
+          {row?.status === "published" && (
+            <div className="grid gap-2">
+              <p>Campaign ID: {row.id}</p>
+              {row.input.rule.kind === "voucher" && row.input.rule.vouchers.map((voucher) => (
+                <p key={voucher.id}>{voucher.code}: {voucher.id}</p>
+              ))}
+              <button type="button" disabled={props.busy} className={styles.button + " justify-self-start"}
+                onClick={() => void props.run(async () => {
+                  const issued = await props.call<{ path: string; linkId: string }>(`/${row.id}/links`, { version: row.version });
+                  setLink({ ...issued, campaignId: row.id });
+                })}>
+                Create shareable campaign link
+              </button>
+              {link?.campaignId === row.id && (
+                <>
+                  <input readOnly aria-label="Shareable campaign link" className={fieldClass}
+                    value={new URL(link.path, window.location.origin).href} />
+                  <p>Link ID: {link.linkId}</p>
+                </>
+              )}
+            </div>
+          )}
+          {row?.status === "published" &&
+            !row.hasDraft &&
+            row.input.rule.kind === "grant" &&
+            row.input.rule.budgetPoints && (
+              <GrantRuns
+                key={row.id + ":" + row.revision}
+                row={row}
+                props={props}
+              />
+            )}
+        </div>
+      </section>
   );
 }

@@ -141,21 +141,35 @@ try {
   );
   const baseUrl = await app.getUrl();
   if (campaignRun) {
+    // The fifth folder uses the standard local customer, with its own OTP cooldown.
+    execFileSync(
+      process.execPath,
+      ['--loader', 'ts-node/esm', 'scripts/seed-local-customer.ts'],
+      {
+        cwd: fileURLToPath(new URL('../../', import.meta.url)),
+        env: {
+          ...process.env,
+          NODE_ENV: 'test',
+          MONGODB_URI: uri,
+          LOCAL_CUSTOMER_PHONE: defaults.campaign_phase5_phone,
+          LOCAL_CUSTOMER_MAYA_ID: 'MAYA-LOCAL-CUSTOMER',
+        },
+        stdio: 'inherit',
+      },
+    );
     // Apply the enabled, migrated policy only to this randomly named fixture database.
-    await db
-      .collection('points_policy')
-      .insertOne({
-        _id: 'maya-points-mvp-v2',
-        enabled: true,
-        migratedAt: new Date(),
-        revision: 1,
-        clinicalApprovals: [],
-      });
+    await db.collection('points_policy').insertOne({
+      _id: 'maya-points-mvp-v2',
+      enabled: true,
+      migratedAt: new Date(),
+      revision: 1,
+      clinicalApprovals: [],
+    });
     await db
       .collection('members')
       .updateMany(
         { fixture: 'organization-demo' },
-        { $set: { pointsControlGroup: false } },
+        { $set: { pointsControlGroup: false, phoneVerified: true } },
       );
     await db
       .collection('members')

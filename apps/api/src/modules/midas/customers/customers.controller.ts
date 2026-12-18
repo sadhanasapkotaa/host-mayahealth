@@ -1,7 +1,9 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
+  Param,
   Post,
   Req,
   Res,
@@ -73,5 +75,14 @@ export class CustomersController {
       { partnerId: partner.id },
       { ...input, vitals: {} },
     );
+  }
+
+  @Get(':memberId/points')
+  @RequireScopes('points:read')
+  getPoints(
+    @CurrentPartner() partner: { id: string },
+    @Param('memberId') memberId: string,
+  ) {
+    return this.members.getPartnerCustomerPoints(partner.id, memberId);
   }
 }

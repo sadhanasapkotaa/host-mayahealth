@@ -3,7 +3,7 @@ import { HydratedDocument } from 'mongoose';
 
 export type StaffDocument = HydratedDocument<Staff>;
 
-export const STAFF_ROLES = ['pharmacist', 'admin'] as const;
+export const STAFF_ROLES = ['pharmacist', 'admin', 'superadmin'] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
 @Schema({ timestamps: true, collection: 'staff' })
@@ -34,8 +34,14 @@ export class Staff {
   @Prop({ type: String, required: true, enum: STAFF_ROLES })
   role: StaffRole;
 
+  @Prop({ type: Boolean })
+  campaignPublisher?: boolean;
+
   @Prop({ default: true })
   isActive: boolean;
+
+  @Prop({ default: 0 })
+  accessVersion: number;
 
   @Prop({ type: String, enum: ['en', 'ne'] })
   preferredLanguage?: 'en' | 'ne';

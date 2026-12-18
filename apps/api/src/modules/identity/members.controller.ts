@@ -13,6 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { StaffJwtGuard } from '../staff/staff-jwt.guard.js';
+import type { StaffAuthUser } from '../staff/staff-auth.service.js';
 
 import type { Request, Response } from 'express';
 
@@ -43,7 +44,7 @@ export class MembersController {
   @UseGuards(StaffJwtGuard)
   @Post('enroll')
   enroll(
-    @Req() request: Request & { user: { staffId: string; pharmacyId: string } },
+    @Req() request: Request & { user: StaffAuthUser },
     @Body() body: EnrollmentDto,
   ) {
     return this.membersService.enroll(request.user, body);
@@ -58,7 +59,7 @@ export class MembersController {
   @HttpCode(200)
   @Post('enrollment/otp/request')
   requestEnrollmentOtp(
-    @Req() request: Request & { user: { staffId: string; pharmacyId: string } },
+    @Req() request: Request & { user: StaffAuthUser },
     @Body() body: EnrollmentOtpRequestDto,
     @Res({ passthrough: true }) response: Response,
   ) {
@@ -74,7 +75,7 @@ export class MembersController {
   @HttpCode(200)
   @Post('enrollment/otp/verify')
   verifyEnrollmentOtp(
-    @Req() request: Request & { user: { staffId: string; pharmacyId: string } },
+    @Req() request: Request & { user: StaffAuthUser },
     @Body() body: EnrollmentOtpVerifyDto,
     @Res({ passthrough: true }) response: Response,
   ) {

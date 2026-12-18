@@ -689,7 +689,7 @@ pnpm setup                                # creates apps/*/.env from the example
 docker compose up -d mongodb
 # fill apps/api/.env: JWT_* secrets, OTP_HMAC_SECRET (32-byte base64), Sparrow values
 pnpm --filter api seed:local-pharmacist   # defaults: pharmacist01 / test@12345678
-pnpm --filter api seed:local-customer     # LOCAL_CUSTOMER_PHONE, default 9800000001
+pnpm --filter api seed:local-customer     # LOCAL_CUSTOMER_PHONE accepts a single number or a JSON array
 cd apps/api && pnpm dev                   # starts MongoDB too; http://localhost:3001
 cd apps/web && pnpm dev                   # http://localhost:3000
 cd apps/mobile && pnpm dev                # Metro on 8082

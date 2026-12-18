@@ -4,15 +4,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { Status } from "@/components/ui";
 import { PortalPage, portalStyles as s } from "@/components/portal";
 import { LocalizedText as Text } from "@/components/localized-text";
+import { message as uiMessage } from "@mayahealth/i18n/core";
 import { SettingsGroup } from "@/components/settings/settings-group";
-import { getRewards } from "@/services/health.service";
-import { api } from "@/lib/api/client";
+import { getCampaignOffers, getRewards } from "@/services/health.service";
 import { useLanguage } from "@/lib/language-context";
-import type { CampaignOffer } from "@mayahealth/types/campaign";
-const getOffers = (signal?: AbortSignal) =>
-  api
-    .get<CampaignOffer[]>("/members/me/offers", { signal })
-    .then((response) => response.data);
 import { useCustomerQuery } from "@/lib/customer-query";
 import { colors } from "@/constants/theme";
 import { fontFamilies } from "@mayahealth/theme";
@@ -101,8 +96,10 @@ function Row({
 export default function RewardsScreen() {
   const query = useCustomerQuery("rewards", getRewards);
   const rewards = query.data;
-  const offers = useCustomerQuery("offers", getOffers);
+  const offers = useCustomerQuery("offers", getCampaignOffers);
   const { language } = useLanguage();
+  const number = new Intl.NumberFormat(language);
+  const money = new Intl.NumberFormat(language, { style: "currency", currency: "NPR" });
   return (
     <PortalPage
       title="common:maya_points"
@@ -112,12 +109,30 @@ export default function RewardsScreen() {
       {(query.isError || offers.isError) && (
         <Text style={s.error}>{"common:retry_error"}</Text>
       )}
+      {!offers.isError && !!offers.data?.length && (
+        <Text accessibilityRole="header" style={s.label}>{"common:campaign_offers"}</Text>
+      )}
       {!offers.isError &&
         offers.data?.map((offer) => (
           <View key={offer.id} style={s.card}>
             <Text style={s.label}>{offer.title[language]}</Text>
             <Text>{offer.terms[language]}</Text>
             {offer.voucherOffer && <Text>{"common:voucher_offer"}</Text>}
+            {offer.rule?.kind === "multiplier" && (
+              <Text>{uiMessage("common:campaign_multiplier_value", { factor: number.format(offer.rule.factor) })}</Text>
+            )}
+            {offer.rule?.kind === "grant" && (
+              <Text>{uiMessage("common:campaign_points_value", { points: number.format(offer.rule.points) })}</Text>
+            )}
+            {(offer.rule?.kind === "bands" || offer.rule?.kind === "band") &&
+              (offer.rule.kind === "bands" ? offer.rule.bands : [offer.rule]).map((band) => (
+                <Text key={band.minPaisa}>{uiMessage("common:campaign_spend_band_value", {
+                  min: money.format(band.minPaisa / 100), max: money.format(band.maxPaisa / 100),
+                  points: number.format(band.points),
+                })}</Text>
+              ))}
+            <Text>{offer.voucherOffer ? "common:campaign_use_voucher" :
+              offer.rule?.kind === "grant" ? "common:campaign_use_grant" : "common:campaign_use_purchase"}</Text>
             {offer.voucherRestrictions?.map((scope, index) => (
               <View key={index}>
                 {scope.requiresMembership && (
@@ -140,7 +155,9 @@ export default function RewardsScreen() {
               </View>
             ))}
             <Text>
-              {offer.earning.from} – {offer.earning.through}
+              {offer.earning.from}{offer.earning.fromTime && ` · ${offer.earning.fromTime}`}
+              {" – "}
+              {offer.earning.through}{offer.earning.throughTime && ` · ${offer.earning.throughTime}`}
             </Text>
             {offer.pharmacyIds.length > 0 && (
               <Text>{offer.pharmacyIds.join(", ")}</Text>

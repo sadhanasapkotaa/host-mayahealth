@@ -43,7 +43,8 @@ describe('USE_SMS', () => {
         NODE_ENV: nodeEnv,
       });
       expect(config.USE_SMS).toBe(false);
-      expect(config.LOCAL_CUSTOMER_PHONE).toBe('9800000001');
+      expect(config.LOCAL_CUSTOMER_PHONE).toEqual(['9800000001']);
+      expect(config.LOCAL_ENROLLMENT_PHONE).toEqual(['9800000002']);
     },
   );
   it.each([undefined, '', '12345', 'abcdef', 123456])(
@@ -57,6 +58,26 @@ describe('USE_SMS', () => {
           LOCAL_TEST_OTP: value,
         }),
       ).toThrow('LOCAL_TEST_OTP');
+    },
+  );
+  it('normalizes and deduplicates both test phone lists', () => {
+    const config = validateOtpEnvironment({
+      ...env,
+      USE_SMS: 'false',
+      NODE_ENV: 'test',
+      LOCAL_TEST_OTP: '012345',
+      LOCAL_CUSTOMER_PHONE: '["9800000001", "+9779800000001", "9800000009"]',
+      LOCAL_ENROLLMENT_PHONE: '["9800000002", "9800000003"]',
+    });
+    expect(config.LOCAL_CUSTOMER_PHONE).toEqual(['9800000001', '9800000009']);
+    expect(config.LOCAL_ENROLLMENT_PHONE).toEqual(['9800000002', '9800000003']);
+  });
+  it.each(['[]', '[', '[9800000001]', '["invalid"]'])(
+    'rejects invalid test phone lists %s',
+    (value) => {
+      const settings = { ...env, USE_SMS: 'false', NODE_ENV: 'test', LOCAL_TEST_OTP: '012345' };
+      for (const key of ['LOCAL_CUSTOMER_PHONE', 'LOCAL_ENROLLMENT_PHONE'])
+        expect(() => validateOtpEnvironment({ ...settings, [key]: value })).toThrow(key);
     },
   );
   it('rejects fixture mode on a production deployment', () => {

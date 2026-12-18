@@ -5,6 +5,7 @@ import { AuthService } from './auth.service.js';
 import { AuthController } from './auth.controller.js';
 import { RequestOtpDto } from './dto/otp.dto.js';
 import { OtpRateLimitException } from './otp.service.js';
+import { localCustomerMayaId } from '../../otp.config.js';
 const phone = '9812345678';
 const member = {
   _id: 'member',
@@ -82,13 +83,23 @@ describe('customer SMS authentication', () => {
     });
     expect(registration.model.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        mayaId: 'MAYA-LOCAL-CUSTOMER',
+        mayaId: localCustomerMayaId(phone),
         phoneVerified: false,
       }),
     );
     expect(registration.model.create.mock.calls[0][0]).not.toHaveProperty(
       'verified_via',
     );
+  });
+  it('accepts newly registered test fixtures with distinct Maya IDs', async () => {
+    const otherPhone = '9800000009';
+    expect(localCustomerMayaId(otherPhone)).not.toBe(localCustomerMayaId(phone));
+    const fixture = setup({ ...member, phone_number: otherPhone, mayaId: localCustomerMayaId(otherPhone) });
+    await expect(fixture.auth.authenticateOtp({
+      phone: otherPhone,
+      purpose: 'login',
+      verifiedVia: 'test',
+    })).resolves.toHaveProperty('accessToken');
   });
   it('logs in existing members without passwords and marks their phone verified', async () => {
     const { auth, model } = setup();

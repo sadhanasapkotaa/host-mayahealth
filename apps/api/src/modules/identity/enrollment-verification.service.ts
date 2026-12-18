@@ -15,14 +15,13 @@ import type {
   EnrollmentOtpVerifyDto,
 } from './enrollment-otp.dto.js';
 import { normalizePhone } from '../../common/phone.util.js';
-import {
-  DEFAULT_LOCAL_PHARMACIST_ID,
-  LOCAL_PHARMACY_ID,
-} from '../../otp.config.js';
+import type { StaffAuthUser } from '../staff/staff-auth.service.js';
 
-export type EnrollmentActor =
-  { staffId: string; pharmacyId: string } | { partnerId: string };
-type Proof = EnrollmentActor & {
+type PartnerEnrollmentActor = { partnerId: string };
+type StaffEnrollmentIdentity = Pick<StaffAuthUser, 'staffId' | 'pharmacyId'>;
+type EnrollmentIdentity = StaffEnrollmentIdentity | PartnerEnrollmentActor;
+export type EnrollmentActor = StaffAuthUser | PartnerEnrollmentActor;
+type Proof = EnrollmentIdentity & {
   testEnrollment?: true;
   phone: string;
   requestId: string;
@@ -33,25 +32,21 @@ type Proof = EnrollmentActor & {
 @Injectable()
 export class EnrollmentVerificationService {
   private readonly key: Buffer;
-  private readonly testStaffId: string | null;
-  private readonly testPhone: string | null;
-  private readonly customerTestPhone: string | null;
+  private readonly testMode: boolean;
+  private readonly enrollmentTestPhones: string[];
+  private readonly customerTestPhones: string[];
   constructor(
     private readonly config: ConfigService,
     private readonly otp: OtpService,
     @InjectModel(Member.name) private readonly members: Model<Member>,
   ) {
-    const testMode = config.getOrThrow<boolean>('USE_SMS') === false;
-    this.testStaffId = testMode
-      ? (config.get<string>('LOCAL_PHARMACIST_STAFF_ID') ??
-        DEFAULT_LOCAL_PHARMACIST_ID)
-      : null;
-    this.testPhone = testMode
-      ? config.getOrThrow<string>('LOCAL_ENROLLMENT_PHONE')
-      : null;
-    this.customerTestPhone = testMode
-      ? config.getOrThrow<string>('LOCAL_CUSTOMER_PHONE')
-      : null;
+    this.testMode = config.getOrThrow<boolean>('USE_SMS') === false;
+    this.enrollmentTestPhones = this.testMode
+      ? config.getOrThrow<string[]>('LOCAL_ENROLLMENT_PHONE')
+      : [];
+    this.customerTestPhones = this.testMode
+      ? config.getOrThrow<string[]>('LOCAL_CUSTOMER_PHONE')
+      : [];
     this.key = createHmac(
       'sha256',
       Buffer.from(config.getOrThrow<string>('OTP_HMAC_SECRET'), 'base64'),
@@ -59,25 +54,25 @@ export class EnrollmentVerificationService {
       .update('mayahealth:pharmacist-enrollment:v1')
       .digest();
   }
-  private context(actor: EnrollmentActor, requestId: string) {
+  private context(actor: EnrollmentIdentity, requestId: string) {
     if ('partnerId' in actor)
       return JSON.stringify({ partnerId: actor.partnerId, requestId });
     return JSON.stringify([actor.staffId, actor.pharmacyId, requestId]);
   }
   private checkTestEnrollment(actor: EnrollmentActor, phone: string | null) {
-    if (this.testStaffId === null) return;
+    if (!this.testMode) return;
     if ('partnerId' in actor) {
-      if (!phone || phone !== this.customerTestPhone)
+      if (!phone || !this.customerTestPhones.includes(phone))
         throw new UnauthorizedException('Use the configured local customer phone.');
       return;
     }
     if (
-      actor.staffId !== this.testStaffId ||
-      actor.pharmacyId !== LOCAL_PHARMACY_ID ||
-      phone !== this.testPhone
+      actor.role !== 'superadmin' ||
+      !phone ||
+      !this.enrollmentTestPhones.includes(phone)
     )
       throw new UnauthorizedException(
-        'Use the local pharmacist and test enrollment phone.',
+        'Use a superadmin account and a configured test enrollment phone.',
       );
   }
   private signature(payload: string) {
@@ -102,8 +97,12 @@ export class EnrollmentVerificationService {
       true,
       this.context(actor, input.requestId),
     );
-    if (this.testStaffId !== null && 'partnerId' in actor)
-      return { ...result, otp: this.config.getOrThrow<string>('LOCAL_TEST_OTP') };
+    if (this.testMode && 'partnerId' in actor)
+      return {
+        ...result,
+        message: 'Use the test verification code in this response.',
+        otp: this.config.getOrThrow<string>('LOCAL_TEST_OTP'),
+      };
     return result;
   }
   async verify(
@@ -117,7 +116,7 @@ export class EnrollmentVerificationService {
       ip,
       this.context(actor, input.requestId),
     );
-    const testEnrollment = this.testStaffId !== null;
+    const testEnrollment = this.testMode;
     if (
       result.verifiedVia !== (testEnrollment ? 'test' : 'sms') ||
       !result.consentAcceptedAt
@@ -162,7 +161,7 @@ export class EnrollmentVerificationService {
         Buffer.from(payload, 'base64url').toString(),
       ) as Proof;
       if (
-        (proof.testEnrollment === true) !== (this.testStaffId !== null) ||
+        (proof.testEnrollment === true) !== this.testMode ||
         proof.phone !== phone ||
         this.context(proof, proof.requestId) !==
           this.context(actor, requestId) ||

@@ -9,7 +9,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import type { ClientSession } from 'mongoose';
 import { Member } from '../identity/member.schema.js';
-import type { Membership } from '../organizations/organization.schema.js';
+import type { Membership, Organization } from '../organizations/organization.schema.js';
 import { Reward } from '../rewards/reward.schema.js';
 import { RewardsService } from '../rewards/rewards.service.js';
 import { WalletService } from '../rewards/wallet.service.js';
@@ -50,6 +50,7 @@ export class CampaignGrantsService {
     private readonly members: Model<Member & { createdAt?: Date }>,
     @InjectModel('OrganizationMembership')
     private readonly memberships: Model<Membership>,
+    @InjectModel('Organization') private readonly organizations: Model<Organization>,
     @InjectModel(Reward.name) private readonly awards: Model<Reward>,
     private readonly rewards: RewardsService,
     private readonly wallet: WalletService,
@@ -116,9 +117,11 @@ export class CampaignGrantsService {
     session: ClientSession | undefined,
     consume: (ids: string[]) => Promise<void>,
   ) {
+    const activeOrganizations = await this.activeOrganizations(audience, session);
     const cursor = this.members
       .find({
         isActive: true,
+        phoneVerified: true,
         primaryMemberId: { $exists: false },
         ...(mayaId ? { mayaId } : {}),
       })
@@ -133,7 +136,7 @@ export class CampaignGrantsService {
           ? await this.memberships
               .find({
                 memberId: { $in: ids },
-                organizationId: { $in: audience.organizations },
+                organizationId: { $in: activeOrganizations },
               })
               .session(session ?? null)
               .lean()
@@ -162,6 +165,13 @@ export class CampaignGrantsService {
       },
       { batchSize: 250 },
     );
+  }
+  private async activeOrganizations(audience: Audience, session?: ClientSession) {
+    if (!audience.organizations.length) return [];
+    const rows = await this.organizations.find({
+      _id: { $in: audience.organizations }, isActive: { $ne: false },
+    }).select('_id').session(session ?? null).lean();
+    return rows.map((row) => String(row._id));
   }
   async preview(id: string, revision: number, mayaId?: string) {
     const { live, rule } = await this.definition(id, revision);
@@ -386,10 +396,11 @@ export class CampaignGrantsService {
       .session(session)
       .lean();
     if (!member) return 'inactive-member';
-    const memberships = await this.memberships
-      .find({ memberId })
-      .session(session)
-      .lean();
+    if (member.phoneVerified !== true) return 'unverified-phone';
+    const activeOrganizations = await this.activeOrganizations(run.audience, session);
+    const memberships = activeOrganizations.length
+      ? await this.memberships.find({ memberId, organizationId: { $in: activeOrganizations } }).session(session).lean()
+      : [];
     if (
       !matches(
         run.audience,

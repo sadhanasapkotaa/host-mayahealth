@@ -2,6 +2,7 @@ import {
   Injectable,
   BadRequestException,
   ConflictException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -10,11 +11,18 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { actionFilter, actionMembers, type ActionFilter } from './campaign-actions.js';
 import {
   campaignInput,
+  campaignDraftForm,
+  campaignInputFromForm,
+  campaignSteps,
+  type CampaignDraftForm,
+  type CampaignActivityEntry,
   type CampaignInput,
+  type CampaignAnalysis,
   type CampaignEditorRow,
   type CampaignOffer,
 } from '@mayahealth/types/campaign';
 import { Member } from '../identity/member.schema.js';
+import type { Staff } from '../staff/staff.schema.js';
 import type {
   Membership,
   Organization,
@@ -43,6 +51,8 @@ interface PreviewContext {
 
 @Injectable()
 export class CampaignsService {
+  private readonly logger = new Logger(CampaignsService.name);
+
   constructor(
     @InjectModel('Campaign') private readonly campaigns: Model<Campaign>,
     @InjectModel(Member.name) private readonly members: Model<Member>,
@@ -57,26 +67,53 @@ export class CampaignsService {
     await this.redemptions.createIndex({ campaignId: 1, voucherId: 1, memberId: 1, at: 1 });
     await this.claims.createIndex({ campaignId: 1, linkId: 1, memberId: 1, at: 1 });
     await this.links.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+    await this.reach.createIndex({ campaignId: 1 });
   }
 
-  private row(c: Campaign & { _id: unknown }): CampaignEditorRow {
-    return {
+  private async editorRows(
+    campaigns: (Campaign & { _id: unknown })[],
+  ): Promise<CampaignEditorRow[]> {
+    const staffIds = [...new Set(campaigns
+      .flatMap((c) => [c.createdBy, c.editedBy, c.live?.publishedBy, c.pausedBy])
+      .filter((id): id is string => !!id))];
+    const staff = staffIds.length
+      ? await this.campaigns.db
+          .collection<Pick<Staff, 'staffId' | 'fullName'>>('staff')
+          .find(
+            { staffId: { $in: staffIds } },
+            { projection: { staffId: 1, fullName: 1, _id: 0 } },
+          )
+          .toArray()
+      : [];
+    const names = new Map(staff.map((person) => [person.staffId, person.fullName]));
+    const entry = (at?: Date, id?: string): CampaignActivityEntry | undefined =>
+      at && { at: at.toISOString(), actor: id ? { id, name: names.get(id) } : undefined };
+
+    return campaigns.map((c) => ({
       id: String(c._id),
       version: c.version,
       status: c.status,
       revision: c.live?.revision ?? 0,
-      hasDraft: !!c.draft,
-      input: c.draft ?? c.live!.input,
-    };
+      hasDraft: !!(c.draft || c.draftForm),
+      input: c.draft ?? (c.draftForm ? campaignInputFromForm(c.draftForm) : c.live!.input),
+      draftForm: c.draftForm,
+      ...(c.live && { liveSchedule: { display: c.live.input.display, earning: c.live.input.earning } }),
+      activity: {
+        created: entry(c.createdAt, c.createdBy),
+        updated: entry(c.updatedAt, c.editedBy),
+        published: entry(c.live?.publishedAt, c.live?.publishedBy),
+        paused: entry(c.pausedAt, c.pausedBy),
+      },
+    }));
   }
   async list() {
-    return (
+    return this.editorRows(
       await this.campaigns
         .find()
         .select('-history')
         .sort({ updatedAt: -1 })
         .lean()
-    ).map((c) => this.row(c));
+    );
   }
 
   private async get(id: string, version: number) {
@@ -148,7 +185,7 @@ export class CampaignsService {
       earning: nepalWindow(input.earning),
     };
   }
-  async save(raw: unknown, actor: string, id?: string, version?: number) {
+  private parseInput(raw: unknown) {
     const source = raw as CampaignInput & {
       visibility: CampaignInput['visibility'] & { action?: ActionFilter };
       eligibility?: CampaignInput['visibility'] & { action?: ActionFilter };
@@ -169,19 +206,53 @@ export class CampaignsService {
     Object.assign(result.data.visibility, { action: actionFilter(source.visibility?.action) });
     if (result.data.eligibility)
       Object.assign(result.data.eligibility, { action: actionFilter(source.eligibility?.action) });
-    await this.resolve(result.data);
-    if (!id)
-      return this.row(
-        await this.campaigns.create({
-          draft: result.data,
-          version: 1,
-          status: 'draft',
-          editedBy: actor,
-        }),
-      );
+    return result.data;
+  }
+
+  private async validateDraftForm(form: CampaignDraftForm) {
+    const next = campaignSteps.indexOf(form.step);
+    if (next === 0) return;
+    const input = campaignInputFromForm(form);
+    // Validate the saved prefix with the same rules used when publishing.
+    const date = { from: '2000-01-01', through: '2000-01-01' };
+    const checked = this.parseInput({
+      ...input,
+      ...(next < 2 && { display: date, earning: date }),
+      ...(next < 3 && { visibility: { mayaIds: [], organizationIds: [] }, eligibility: undefined }),
+      ...(next < 4 && { rule: { kind: 'grant', points: 1 }, priority: 0, pharmacyIds: [] }),
+    });
+    if (next >= 3) await this.resolve(checked);
+    if (form.step === 'review') return checked;
+  }
+
+  async save(raw: unknown, actor: string, id?: string, version?: number, rawForm?: unknown) {
+    let draft: CampaignInput | undefined;
+    let draftForm: CampaignDraftForm | undefined;
+    if (rawForm === undefined) {
+      draft = this.parseInput(raw);
+      await this.resolve(draft);
+    } else {
+      const result = campaignDraftForm.safeParse(rawForm);
+      if (!result.success) throw new BadRequestException('Invalid campaign form');
+      draftForm = result.data;
+      draft = await this.validateDraftForm(draftForm);
+    }
+    if (!id) {
+      const created = await this.campaigns.create({
+        draft,
+        draftForm,
+        version: 1,
+        status: 'draft',
+        createdBy: actor,
+        editedBy: actor,
+      });
+      const [row] = await this.editorRows([created]);
+      return row;
+    }
     await this.get(id, version!);
     return this.change(id, version!, {
-      $set: { draft: result.data, editedBy: actor },
+      $set: { ...(draft && { draft }), ...(draftForm && { draftForm }), editedBy: actor },
+      $unset: { ...(!draft && { draft: 1 }), ...(!draftForm && { draftForm: 1 }) },
     });
   }
   private async change(
@@ -201,11 +272,14 @@ export class CampaignsService {
       throw new ConflictException(
         'Campaign changed. Reload before continuing.',
       );
-    return this.row(next);
+    const [row] = await this.editorRows([next]);
+    return row;
   }
   async publish(id: string, version: number, actor: string) {
     const c = await this.get(id, version);
-    if (!c.draft) throw new BadRequestException('Save a draft first');
+    if (!c.draft) throw new BadRequestException(
+      c.draftForm ? 'Complete the campaign form before publishing' : 'Save a draft first',
+    );
     const live: Revision = {
       ...(await this.resolve(c.draft)),
       revision: (c.live?.revision ?? 0) + 1,
@@ -226,6 +300,7 @@ export class CampaignsService {
         },
         $unset: {
           draft: 1,
+          draftForm: 1,
           ...(!codes.length ? { publishedVoucherCodes: 1 } : {}),
         },
         ...(c.live ? { $push: { history: c.live } } : {}),
@@ -243,7 +318,12 @@ export class CampaignsService {
     if (c.status !== 'published')
       throw new BadRequestException('Only published campaigns can be paused');
     return this.change(id, version, {
-      $set: { status: 'paused', editedBy: actor },
+      $set: {
+        status: 'paused',
+        editedBy: actor,
+        pausedBy: actor,
+        pausedAt: new Date(),
+      },
       $unset: { publishedVoucherCodes: 1 },
     });
   }
@@ -254,8 +334,16 @@ export class CampaignsService {
       .find({ memberId: { $in: rows.map((m) => String(m._id)) } })
       .session(session ?? null)
       .lean();
+    const organizationIds = [...new Set(links.map((link) => link.organizationId))]
+      .filter(isObjectIdOrHexString);
+    const inactive = organizationIds.length
+      ? await this.organizations.find({ _id: { $in: organizationIds }, isActive: false })
+        .select('_id').session(session ?? null).lean()
+      : [];
+    const inactiveOrganizations = new Set(inactive.map((organization) => String(organization._id)));
     const grouped = new Map<string, Membership[]>();
     for (const link of links) {
+      if (inactiveOrganizations.has(link.organizationId)) continue;
       const group = grouped.get(link.memberId) ?? [];
       group.push(link);
       grouped.set(link.memberId, group);
@@ -274,6 +362,7 @@ export class CampaignsService {
     context: PreviewContext = {},
   ) {
     const c = await this.get(id, version);
+    if (c.draftForm && !c.draft) throw new BadRequestException('Complete the campaign form before previewing');
     const r = await this.resolve(c.draft ?? c.live!.input);
     const at = new Date();
     let visible = 0,
@@ -581,6 +670,66 @@ export class CampaignsService {
 
   private get redemptions() {
     return this.campaigns.db.db!.collection('voucher_redemptions');
+  }
+
+  private get reach() {
+    return this.campaigns.db.db!.collection<{
+      _id: string;
+      campaignId: string;
+      deliveries: number;
+      firstDelivery: Date;
+      lastDelivery: Date;
+    }>('campaign_offer_reach');
+  }
+
+  async recordOfferDeliveries(memberId: string, offers: CampaignOffer[]) {
+    if (!offers.length) return;
+    const at = new Date();
+    try {
+      await this.reach.bulkWrite(offers.map(({ id }) => ({
+        updateOne: {
+          filter: { _id: createHash('sha256').update(JSON.stringify([id, memberId])).digest('hex') },
+          update: {
+            $setOnInsert: { campaignId: id },
+            $min: { firstDelivery: at },
+            $max: { lastDelivery: at },
+            $inc: { deliveries: 1 },
+          },
+          upsert: true,
+        },
+      })), { ordered: false });
+    } catch {
+      this.logger.warn('Failed to record campaign offer deliveries');
+    }
+  }
+
+  async analysis(campaignId: string): Promise<CampaignAnalysis> {
+    if (!isObjectIdOrHexString(campaignId) || !(await this.campaigns.exists({ _id: campaignId })))
+      throw new NotFoundException('Campaign not found');
+    const [reach, voucherRedemptions, linkClaims] = await Promise.all([
+      this.reach.aggregate<{
+        membersReached: number; offerDeliveries: number; firstDelivery: Date; lastDelivery: Date;
+      }>([
+        { $match: { campaignId } },
+        { $group: {
+          _id: null,
+          membersReached: { $sum: 1 },
+          offerDeliveries: { $sum: '$deliveries' },
+          firstDelivery: { $min: '$firstDelivery' },
+          lastDelivery: { $max: '$lastDelivery' },
+        } },
+      ]).next(),
+      this.redemptions.countDocuments({ campaignId }),
+      this.claims.countDocuments({ campaignId }),
+    ]);
+    return {
+      membersReached: reach?.membersReached ?? 0,
+      offerDeliveries: reach?.offerDeliveries ?? 0,
+      firstDelivery: reach?.firstDelivery.toISOString() ?? null,
+      lastDelivery: reach?.lastDelivery.toISOString() ?? null,
+      voucherRedemptions,
+      linkClaims,
+    };
   }
 
   private get claims() {

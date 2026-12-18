@@ -1,4 +1,5 @@
 import { api } from "@/lib/api/client";
+import type { CampaignOffer } from "@mayahealth/types/campaign";
 import type {
     AskMayaResponse,
     HealthOverview,
@@ -31,6 +32,11 @@ export async function createHealthRecord(payload: RecordPayload) {
 
 export async function getRewards() {
   const response = await api.get<Rewards>("/health/rewards");
+  return response.data;
+}
+
+export async function getCampaignOffers(signal?: AbortSignal) {
+  const response = await api.get<CampaignOffer[]>("/members/me/offers", { signal });
   return response.data;
 }
 

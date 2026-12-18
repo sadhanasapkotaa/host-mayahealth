@@ -10,6 +10,8 @@ import {
 } from "@/components/portal";
 import { LocalizedText as Text } from "@/components/localized-text";
 import { useMemberProfile } from "@/hooks/use-member-profile";
+import { CampaignAnnouncement } from "@/components/campaign-announcement";
+import { OrganizationInvitations } from "@/components/organization-invitations";
 export default function ProfileScreen() {
   const { profile, busy, message, saveProfile } = useMemberProfile();
   const [draft, setDraft] = useState<{
@@ -68,6 +70,8 @@ export default function ProfileScreen() {
           onPress={() => void profile.refetch()}
         />
       )}
+      <CampaignAnnouncement />
+      <OrganizationInvitations />
       <View style={s.card}>
         <SectionHeading>{"common:organizations"}</SectionHeading>
         {profile.data?.organizations?.map(org => <Text key={org.id} style={s.label}>{org.name}</Text>)}

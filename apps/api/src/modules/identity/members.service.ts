@@ -11,14 +11,14 @@ import {
 } from '@nestjs/common';
 import { type EnrollmentActor, EnrollmentVerificationService } from './enrollment-verification.service.js';
 import { EnrollmentDto } from './enrollment.dto.js';
-import { LOCAL_CUSTOMER_MAYA_ID } from '../../otp.config.js';
+import { localCustomerMayaId } from '../../otp.config.js';
 import { generateMayaId } from './mayaid.util.js';
 import { normalizePhone } from '../../common/phone.util.js';
 import type { FamilyMember } from '@mayahealth/types/family';
 import { CreateFamilyMemberDto } from './create-family-member.dto.js';
 
 import { InjectModel } from '@nestjs/mongoose'; 
-import { Model } from 'mongoose';
+import { isObjectIdOrHexString, Model } from 'mongoose';
 
 import { Member, MemberDocument } from './member.schema.js';
 
@@ -87,9 +87,7 @@ export class MembersService {
       );
     try {
       const member = await this.memberModel.create({
-        mayaId: proof.testEnrollment && 'partnerId' in actor
-          ? LOCAL_CUSTOMER_MAYA_ID
-          : generateMayaId(),
+        mayaId: proof.testEnrollment ? localCustomerMayaId(phone) : generateMayaId(),
         fullName: input.fullName.trim(),
         phone_number: phone,
         preferredLanguage: 'en',
@@ -115,6 +113,24 @@ export class MembersService {
         'Customer already exists. Use customer lookup.',
       );
     }
+  }
+
+  async getPartnerCustomerPoints(partnerId: string, memberId: string) {
+    if (!isObjectIdOrHexString(memberId))
+      throw new NotFoundException('Customer not found');
+
+    const customer = await this.memberModel.exists({
+      _id: memberId,
+      createdByPartnerId: partnerId,
+      isActive: { $ne: false },
+    });
+    if (!customer) throw new NotFoundException('Customer not found');
+
+    const customerId = String(customer._id);
+    return {
+      memberId: customerId,
+      points: await this.rewardsService.getTotalPoints(customerId),
+    };
   }
 
   async getProfile(memberId: string) {

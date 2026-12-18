@@ -4,6 +4,7 @@ import {
   type CampaignVoucher,
 } from '@mayahealth/types/campaign';
 import { previewPurchase } from './purchase-benefit.js';
+import { nepalWindow, within } from './campaign-policy.js';
 
 const dates = { from: '2026-01-01', through: '2026-12-31' };
 const campaign = (rule: CampaignInput['rule']): CampaignInput => ({
@@ -26,6 +27,17 @@ const voucher: CampaignVoucher = {
 };
 
 describe('Phase 2B campaign previews', () => {
+  it('keeps the final day inclusive by default and accepts explicit Nepal times', () => {
+    const date = '2026-12-17';
+    const window = nepalWindow({ from: date, through: date });
+    expect(window.end.toISOString()).toBe('2026-12-17T18:15:00.000Z');
+    const timed = { from: date, through: date, fromTime: '09:30', throughTime: '18:15' };
+    expect(within(new Date('2026-12-17T03:45:00.000Z'), nepalWindow(timed))).toBe(true);
+    expect(within(new Date('2026-12-17T12:30:00.000Z'), nepalWindow(timed))).toBe(false);
+    const input = campaign({ kind: 'multiplier', factor: 2 });
+    expect(campaignInput.safeParse({ ...input, earning: timed }).success).toBe(true);
+    expect(campaignInput.safeParse({ ...input, earning: { ...timed, throughTime: '09:00' } }).success).toBe(false);
+  });
   it('rejects inclusive overlap and compares bands at exact paisa boundaries', () => {
     const first = { minPaisa: 20000, maxPaisa: 29999, points: 5 };
     const second = { minPaisa: 30000, maxPaisa: 50000, points: 10 };

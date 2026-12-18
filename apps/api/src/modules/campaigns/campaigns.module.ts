@@ -12,8 +12,11 @@ import { RewardsModule } from '../rewards/reward.module.js';
 @UseGuards(JwtAuthGuard)
 class OffersController {
   constructor(private readonly campaigns: CampaignsService) {}
-  @Get() offers(@Req() req: { user: { memberId: string } }) {
-    return this.campaigns.offers(req.user.memberId);
+  @Get() async offers(@Req() req: { user: { memberId: string } }) {
+    const { memberId } = req.user;
+    const offers = await this.campaigns.offers(memberId);
+    await this.campaigns.recordOfferDeliveries(memberId, offers);
+    return offers;
   }
 }
 class LinkToken {

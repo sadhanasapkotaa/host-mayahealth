@@ -18,9 +18,18 @@ Set these values in `apps/api/.env` and the API deployment environment:
 
 SMS mode requires the Sparrow settings. Both modes require `OTP_HMAC_SECRET`. Keep the secret stable across restarts to preserve outstanding codes and IP budgets.
 
-Use a dedicated test database. Set `USE_SMS=false`, `NODE_ENV=development` or `test`, and a private six-digit `LOCAL_TEST_OTP` on the API, then restart it. Point both mobile preview builds (`EXPO_PUBLIC_API_BASE_URL`) and the web app (`NEXT_PUBLIC_API_BASE_URL`) at this API. Keep the code in API configuration only. In the customer app, request a code for `LOCAL_CUSTOMER_PHONE` (default `9800000001`) and enter the configured test code. Use Register the first time or sign in to the existing `MAYA-LOCAL-CUSTOMER` fixture. Test sessions preserve the member's phone-verification status. Production and unknown environments reject `USE_SMS=false` at startup.
+Use a dedicated test database. Set `USE_SMS=false`, `NODE_ENV=development` or `test`, and a private six-digit `LOCAL_TEST_OTP` on the API, then restart it. Point both mobile preview builds (`EXPO_PUBLIC_API_BASE_URL`) and the web app (`NEXT_PUBLIC_API_BASE_URL`) at this API. Keep the code in API configuration only. In the customer app, request a code for a phone in `LOCAL_CUSTOMER_PHONE` (default `9800000001`) and enter the configured test code. Use Register the first time or sign in to an existing local fixture. Test sessions preserve the member's phone-verification status. Production and unknown environments reject `USE_SMS=false` at startup.
 
-For pharmacist enrollment with `USE_SMS=false`, sign in with the local pharmacist's staff ID and password. Start a new customer enrollment using an unused `LOCAL_ENROLLMENT_PHONE` (default `9800000002`), record consent and enter the configured test code at the code prompt. The API checks the seeded pharmacist ID (`LOCAL_PHARMACIST_STAFF_ID`, default `pharmacist01`), pharmacy and enrollment request. A test enrollment saves the new customer with an unverified phone. To repeat a completed enrollment, configure another unused test number and restart the API.
+Both settings accept a single phone or a JSON array of phone strings. All entries use the same `LOCAL_TEST_OTP`.
+
+```dotenv
+LOCAL_CUSTOMER_PHONE=["9800000001","9800000003","9800000004","9800000005","9800000006"]
+LOCAL_ENROLLMENT_PHONE=["9800000002","9800000007","9800000008","9800000009","9800000010"]
+```
+
+Partner enrollment uses the customer list. Staff enrollment uses the enrollment list. To sign in as a customer enrolled by staff, include that phone in both lists. An enrollment requires a phone that has no member record.
+
+For staff enrollment with `USE_SMS=false`, use a superadmin bearer token for `POST /members/enrollment/otp/request`, `POST /members/enrollment/otp/verify`, and `POST /members/enroll`. Use an unused phone in `LOCAL_ENROLLMENT_PHONE` (default `9800000002`), record consent, and send the configured `LOCAL_TEST_OTP` to the verify endpoint. Use the same request ID throughout. A test enrollment saves the new customer with an unverified phone.
 
 The template lives in `src/modules/auth/otp-channel.ts`:
 
@@ -67,4 +76,4 @@ Automated tests mock SMS delivery and storage. They cover login and registration
 
 For manual checks on both clients, use a number you own: register → verify SMS code → sign out → login → verify SMS code. Also check existing enrolled accounts, wrong/expired codes, resend cooldown and blocked accounts. Native device/live-provider checks remain manual.
 
-The local customer seed script takes `LOCAL_CUSTOMER_PHONE`; use an owned number to sign in to that profile by SMS. It does not issue credentials or send an SMS.
+The local customer seed script reads `LOCAL_CUSTOMER_PHONE` and seeds one login fixture per phone. Leave a phone unseeded if you plan to test enrollment with it. For SMS delivery tests, use a number you own.

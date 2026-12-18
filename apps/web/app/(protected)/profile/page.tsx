@@ -9,6 +9,8 @@ import { api } from "@/lib/api/client";
 import { getMember, updateStoredMember } from "@/lib/auth/session";
 import { VitalsPanel } from "@/components/vitals-panel";
 import { OrganizationRosters } from "@/components/organization-rosters";
+import { OrganizationInvitations } from "@/components/organization-invitations";
+import { CampaignAnnouncement } from "@/components/campaign-announcement";
 import type { Member } from "@/types";
 
 const BLOOD_GROUPS = [
@@ -203,6 +205,12 @@ export default function ProfilePage() {
         {member?.organizations?.map(org => <p key={org.id}>{org.name}</p>)}
         {!loading && !error && !member?.organizations?.length && <p>{localize("common:org_none")}</p>}
       </section>
+      <CampaignAnnouncement />
+      <OrganizationInvitations onAccepted={async () => {
+        const next = await api<Member>("/members/me");
+        setMember(next);
+        updateStoredMember(next);
+      }} />
       <OrganizationRosters />
       <form onSubmit={submit} className="panel max-w-2xl p-6 sm:p-8">
         <div className="flex flex-col gap-6">

@@ -21,7 +21,7 @@ import { configureApp } from '../../app.setup.js';
 
 const phone = '9812345678';
 const requestId = 'd00e8c63-1234-4234-8234-123456789abc';
-const actor = { staffId: 'staff-a', pharmacyId: 'pharmacy-a' };
+const actor = { staffId: 'staff-a', pharmacyId: 'pharmacy-a', role: 'pharmacist' };
 const requestBody = { phone, requestId, consentAccepted: true };
 describe('staff enrollment HTTP flow', () => {
   let app: INestApplication;
@@ -31,8 +31,26 @@ describe('staff enrollment HTTP flow', () => {
     verify: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
   };
   let stored: Record<string, unknown> | null = null;
+  const rewards = {
+    getTotalPoints: jest.fn<(memberId: string) => Promise<number>>(),
+  };
   const model = {
-    exists: async () => (stored ? { _id: 'member-a' } : null),
+    exists: async (filter: {
+      _id?: string;
+      createdByPartnerId?: string;
+      isActive?: { $ne: boolean };
+    }) => {
+      if (!stored) return null;
+      if (
+        filter._id !== undefined &&
+        (filter._id !== stored._id ||
+          filter.createdByPartnerId !== stored.createdByPartnerId ||
+          (stored.isActive === false && filter.isActive?.$ne === false))
+      ) {
+        return null;
+      }
+      return { _id: stored._id };
+    },
     findOne: async () => stored,
     create: async (value: Record<string, unknown>) => {
       stored = { ...value, _id: 'member-a' };
@@ -48,7 +66,7 @@ describe('staff enrollment HTTP flow', () => {
     const members = new MembersService(
       verification,
       model as never,
-      {} as never,
+      rewards as never,
       {} as never,
     );
     const module = await Test.createTestingModule({
@@ -64,6 +82,10 @@ describe('staff enrollment HTTP flow', () => {
         canActivate: (context: any) => {
           const req = context.switchToHttp().getRequest();
           const id = req.headers.authorization?.split(' ')[1];
+          if (id === 'partner-a-read') {
+            req.midasPartner = { id: 'partner-a', scopes: ['points:read'] };
+            return true;
+          }
           if (!['partner-a', 'partner-b', 'read-only'].includes(id)) throw new UnauthorizedException();
           req.midasPartner = { id, scopes: id === 'read-only' ? ['points:read'] : ['customers:create'] };
           return true;
@@ -90,6 +112,7 @@ describe('staff enrollment HTTP flow', () => {
   });
   beforeEach(() => {
     stored = null;
+    rewards.getTotalPoints.mockReset().mockResolvedValue(42.5);
     otp.request
       .mockReset()
       .mockResolvedValue({ expiresIn: 300, retryAfter: 60 });
@@ -233,6 +256,42 @@ describe('staff enrollment HTTP flow', () => {
     expect(stored).toMatchObject({ createdByPartnerId: 'partner-a', phoneVerified: true });
     expect(stored).not.toHaveProperty('enrollmentStaffId');
     expect(await (await send('', details)).json()).toEqual(await created.json());
+  });
+  it('only returns points to a partner with read scope for its active customer', async () => {
+    const memberId = '507f1f77bcf86cd799439011';
+    stored = { _id: memberId, createdByPartnerId: 'partner-a', isActive: true };
+    const getPoints = (token?: string, id = memberId) =>
+      fetch(`${url}/midas/v1/customers/${id}/points`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+
+    expect((await getPoints()).status).toBe(401);
+    expect((await getPoints('partner-a')).status).toBe(403);
+    const otherPartner = await getPoints('read-only');
+    expect(otherPartner.status).toBe(404);
+    const unknownCustomer = await getPoints(
+      'partner-a-read',
+      '507f1f77bcf86cd799439012',
+    );
+    expect(unknownCustomer.status).toBe(404);
+    expect(await otherPartner.json()).toEqual(await unknownCustomer.json());
+    expect((await getPoints('partner-a-read', 'invalid')).status).toBe(404);
+    expect(rewards.getTotalPoints).not.toHaveBeenCalled();
+
+    const response = await getPoints('partner-a-read');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(await response.json()).toEqual({ memberId, points: 42.5 });
+    expect(rewards.getTotalPoints).toHaveBeenCalledWith(memberId);
+
+    rewards.getTotalPoints.mockResolvedValueOnce(0);
+    expect(await (await getPoints('partner-a-read')).json()).toEqual({
+      memberId,
+      points: 0,
+    });
+    stored.isActive = false;
+    expect((await getPoints('partner-a-read')).status).toBe(404);
+    expect(rewards.getTotalPoints).toHaveBeenCalledTimes(2);
   });
   it('propagates resend cooldowns with Retry-After', async () => {
     otp.request.mockRejectedValueOnce(new OtpRateLimitException(45));

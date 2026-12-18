@@ -1,6 +1,7 @@
 import { Schema } from 'mongoose';
 import type {
   CampaignInput,
+  CampaignDraftForm,
   CampaignEditorRow,
 } from '@mayahealth/types/campaign';
 import type { Audience, nepalWindow } from './campaign-policy.js';
@@ -19,9 +20,15 @@ export interface Campaign {
   version: number;
   status: CampaignEditorRow['status'];
   draft?: CampaignInput;
+  draftForm?: CampaignDraftForm;
   live?: Revision;
   history: Revision[];
+  createdAt?: Date;
+  createdBy?: string;
+  updatedAt?: Date;
   editedBy: string;
+  pausedAt?: Date;
+  pausedBy?: string;
   publishedVoucherCodes?: string[];
 }
 export const campaignSchema = new Schema<Campaign>(
@@ -33,9 +40,13 @@ export const campaignSchema = new Schema<Campaign>(
       required: true,
     },
     draft: Schema.Types.Mixed,
+    draftForm: Schema.Types.Mixed,
     live: Schema.Types.Mixed,
     history: [Schema.Types.Mixed],
+    createdBy: String,
     editedBy: { type: String, required: true },
+    pausedAt: Date,
+    pausedBy: String,
     publishedVoucherCodes: { type: [String], default: undefined },
   },
   { timestamps: true, collection: 'campaigns', minimize: false },

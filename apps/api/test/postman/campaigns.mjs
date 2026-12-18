@@ -9,6 +9,7 @@ export const defaults = {
   campaign_phase2_phone: '9800000011',
   campaign_phase3_phone: '9800000013',
   campaign_phase4_phone: '9800000012',
+  campaign_phase5_phone: '9800000001',
   campaign_outsider_phone: '9800000014',
 };
 
@@ -101,6 +102,7 @@ function staff(role, configuredId) {
       ),
       save(role + '_jwt', 'data.accessToken'),
       save(role + '_pharmacy', 'data.staff.pharmacyId'),
+      save(role + '_name', 'data.staff.fullName'),
     ],
     [
       "pm.variables.set('campaign_password_json', JSON.stringify(pm.environment.get('campaign_staff_password')));",
@@ -177,6 +179,13 @@ function state(key, status) {
 }
 const action = (key, name) => api + '/' + ref(key) + '/' + name;
 const version = (key) => ({ version: number(key + '_v') });
+function activity(entry) {
+  return [
+    equal(`${entry}.actor.id`, 'pm.environment.get("campaign_publisher")'),
+    equal(`${entry}.actor.name`, get('publisher_name')),
+    `pm.expect(new Date(${entry}.at).toISOString()).to.equal(${entry}.at);`,
+  ];
+}
 function draft(key, rule, overrides, pre) {
   request(
     'Create ' + key + ' draft',
@@ -185,7 +194,8 @@ function draft(key, rule, overrides, pre) {
     'publisher',
     201,
     { input: input(rule, overrides) },
-    state(key, 'draft'),
+    [...state(key, 'draft'), ...activity('data.activity.created'),
+      'pm.expect(data.activity).to.not.have.property("published");'],
     pre,
   );
 }
@@ -197,7 +207,8 @@ function publish(key, name = 'Publish ' + key) {
     'publisher',
     201,
     version(key),
-    state(key, 'published'),
+    [...state(key, 'published'), ...activity('data.activity.published'),
+      save(key + '_published_at', 'data.activity.published.at')],
   );
 }
 function pause(key) {
@@ -208,7 +219,8 @@ function pause(key) {
     'publisher',
     201,
     version(key),
-    state(key, 'paused'),
+    [...state(key, 'paused'), ...activity('data.activity.paused'),
+      equal('data.activity.published.at', get(key + '_published_at'))],
   );
 }
 function edit(key, rule, overrides, status = 'draft') {
@@ -219,7 +231,10 @@ function edit(key, rule, overrides, status = 'draft') {
     'publisher',
     201,
     { ...version(key), input: input(rule, overrides) },
-    state(key, status),
+    [...state(key, status), ...activity('data.activity.updated'),
+      ...(status === 'published'
+        ? [equal('data.activity.published.at', get(key + '_published_at'))]
+        : [])],
   );
 }
 function preview(key, name, extra, checks) {
@@ -314,17 +329,20 @@ request(
   200,
   null,
   [
-    'pm.expect(data.some(row => row.id === ' +
-      get('offer') +
-      ' && row.revision === ' +
-      get('offer_r') +
-      ')).to.equal(true);',
+    `const campaign = data.find(row => row.id === ${get('offer')});`,
+    equal('campaign.revision', get('offer_r')),
+    ...activity('campaign.activity.published'),
+    equal('campaign.activity.published.at', get('offer_published_at')),
   ],
 );
 offers('Member sees published bands', 'offer', true, 'member', [
   equal('offer.rule.kind', "'bands'"),
 ]);
 offers('Unselected member cannot see offer', 'offer', false, 'outsider');
+request('Count campaign deliveries and unique members reached', 'GET', action('offer', 'analysis'), 'publisher', 200, null, [
+  equal('data.membersReached', '1'),
+  'pm.expect(data.offerDeliveries).to.be.at.least(1);',
+]);
 edit(
   'offer',
   { kind: 'band', minPaisa: 10000, maxPaisa: 15000, points: 8 },
@@ -1022,6 +1040,191 @@ request(
   [equal('data.retainedPoints', '4.5')],
   [guid('visit_return')],
 );
+
+begin(5, 'Voucher checkout and campaign links');
+staff('pharmacist', 'pharmacist');
+const phase5Voucher = {
+  id: ref('voucher_id'),
+  code: ref('voucher_code'),
+  maxUsesPerMember: 2,
+  organizationScope: 'inherit',
+  organizationIds: [],
+  pharmacyIds: [],
+  benefit: { kind: 'percent', percent: 50 },
+};
+draft(
+  'promotion',
+  { kind: 'voucher', earnRegularPoints: false, vouchers: [phase5Voucher] },
+  {},
+  [
+    guid('voucher_id'),
+    save('voucher_code', get('voucher_id') + '.toUpperCase()'),
+  ],
+);
+publish('promotion');
+request(
+  'Publisher issues a shareable campaign link',
+  'POST',
+  action('promotion', 'links'),
+  'publisher',
+  201,
+  version('promotion'),
+  [
+    'pm.expect(data.path).to.match(/^\\/campaign-link\\?token=[a-f0-9]{64}$/);',
+    save('link_id', 'data.linkId'),
+    save('link_token', "data.path.split('token=')[1]"),
+  ],
+);
+const actionAudience = (kind, id) => ({
+  ...audience(),
+  action: {
+    kind,
+    campaignId: ref('promotion'),
+    actionId: ref(id),
+  },
+});
+const follower = { kind: 'grant', points: 1, budgetPoints: 10 };
+draft('claim_offer', follower, {
+  visibility: actionAudience('link', 'link_id'),
+});
+publish('claim_offer');
+offers('Link-only offer is hidden before claiming', 'claim_offer', false);
+request(
+  'Open a sign-in handoff',
+  'POST',
+  '/campaign-links/handoff',
+  null,
+  201,
+  { token: ref('link_token') },
+  [
+    'pm.expect(data.token).to.match(/^[a-f0-9]{64}$/);',
+    save('handoff', 'data.token'),
+  ],
+);
+const claim = { token: ref('handoff'), channel: 'web' };
+const claimPath = '/members/me/campaign-links/claim';
+request('Anonymous handoff cannot claim', 'POST', claimPath, null, 401, claim);
+request(
+  'Signed-in member claims the link',
+  'POST',
+  claimPath,
+  'member',
+  201,
+  claim,
+  [equal('data.linkId', get('link_id')), save('claim_time', 'data.claimedAt')],
+);
+request(
+  'App replay preserves the original claim',
+  'POST',
+  claimPath,
+  'member',
+  201,
+  { ...claim, channel: 'app' },
+  [equal('data.claimedAt', get('claim_time'))],
+);
+offers('Claim makes the linked offer visible', 'claim_offer', true);
+draft('redemption_offer', follower, {
+  visibility: actionAudience('voucher', 'voucher_id'),
+});
+publish('redemption_offer');
+const quotePath = '/health/checkout/quote';
+const quoteBody = {
+  memberId: ref('member_id'),
+  eligiblePaisa: 10000,
+  paidPaisa: 10000,
+  voucherCode: ref('voucher_code'),
+};
+request(
+  'Member cannot issue a checkout quote',
+  'POST',
+  quotePath,
+  'member',
+  401,
+  quoteBody,
+);
+request(
+  'Unknown code cannot discount a purchase',
+  'POST',
+  quotePath,
+  'pharmacist',
+  201,
+  { ...quoteBody, voucherCode: 'POSTMAN-MISSING' },
+  [equal('data.voucherEligible', 'false'), equal('data.discountPaisa', '0')],
+);
+for (const [index, path, body] of [
+  [0, 'purchases', purchaseBody('direct_key', 100)],
+  [1, 'visits', visitBody('visit_key', 100)],
+]) {
+  request(
+    'Quote voucher for ' + path,
+    'POST',
+    quotePath,
+    'pharmacist',
+    201,
+    quoteBody,
+    [
+      equal('data.voucherEligible', 'true'),
+      equal('data.remainingUses', String(2 - index)),
+      equal('data.payablePaisa', '5000'),
+      equal('data.points', '0'),
+      save('fingerprint', 'data.quoteFingerprint'),
+    ],
+  );
+  if (index === 0)
+    offers(
+      'Quote alone does not count as a redemption',
+      'redemption_offer',
+      false,
+    );
+  const charge = {
+    ...body,
+    voucherCode: ref('voucher_code'),
+    quoteFingerprint: ref('fingerprint'),
+  };
+  const salePath = '/health/' + path;
+  request(
+    'Complete discounted ' + path,
+    'POST',
+    salePath,
+    'pharmacist',
+    201,
+    charge,
+    [
+      equal('data.purchase.customerPaidAmount', '50'),
+      equal('data.reward.pointsEarned', '0'),
+      equal('data.purchase.rewardDecision.voucherId', get('voucher_id')),
+      save('sale_id', 'data.purchase._id'),
+    ],
+    [guid(index === 0 ? 'direct_key' : 'visit_key')],
+  );
+  request(
+    'Retry discounted ' + path,
+    'POST',
+    salePath,
+    'pharmacist',
+    201,
+    charge,
+    [equal('data.purchase._id', get('sale_id'))],
+  );
+  if (index === 0)
+    offers(
+      'Confirmed voucher use unlocks the redemption offer',
+      'redemption_offer',
+      true,
+    );
+}
+request(
+  'Two committed uses exhaust the voucher',
+  'POST',
+  quotePath,
+  'pharmacist',
+  201,
+  quoteBody,
+  [equal('data.remainingUses', '0'), equal('data.voucherEligible', 'false')],
+);
+pause('redemption_offer');
+pause('claim_offer');
+pause('promotion');
 
 export const campaigns = {
   info: {

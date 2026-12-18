@@ -1,6 +1,14 @@
 export type OrganizationSummary = { id: string; name: string };
 export type MemberOrganization = OrganizationSummary & { joinedAt: string };
 export type OrganizationRosterEntry = { id: string; mayaId: string; name: string; joinedAt: string };
+export const ORGANIZATION_IMPORT_LIMIT = 500;
+export type OrganizationImportRow = { mayaId?: string; phone?: string };
+export type OrganizationImportResult = {
+  row: number;
+  status: "ready_member" | "ready_invite" | "added" | "invited" | "already_member" | "already_invited" | "invalid" | "duplicate" | "no_match" | "verification_required";
+};
+export type OrganizationInvitation = { id: string; organization: OrganizationSummary; expiresAt: string };
+export type PendingOrganizationInvitation = { id: string; phone: string; expiresAt: string };
 
 export type Member = {
   organizations?: MemberOrganization[];

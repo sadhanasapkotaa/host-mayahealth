@@ -14,6 +14,7 @@ import { Screen } from "@mayahealth/theme/components";
 import { logoHorizontalInverse } from "@mayahealth/brand-assets";
 import { colors, radius, spacing } from "@/constants/theme";
 import { getHealthOverview } from "@/services/health.service";
+import { CampaignAnnouncement } from "@/components/campaign-announcement";
 import { createMemberCardLink } from "@/services/member-card.service";
 import { reportTitle } from "@/services/report-title";
 import { customerSessionStore, useCustomerSession } from "@/lib/session-store";
@@ -178,6 +179,8 @@ export default function HomeScreen() {
               />
             </View>
           </View>
+
+          <CampaignAnnouncement style={styles.campaignAnnouncement} />
 
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
@@ -366,6 +369,7 @@ function Metric({ label, value }: { label: string; value: number | string }) {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   screen: { flex: 1, backgroundColor: colors.background },
+  campaignAnnouncement: { marginTop: 16 },
   content: {
     paddingHorizontal: spacing.xxl,
     paddingTop: 12,
